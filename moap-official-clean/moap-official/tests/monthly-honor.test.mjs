@@ -15,7 +15,7 @@ const sampleMatches = [
   game("M01", "2026-01-03", "四人局", [result("A", 100, { isMvp: true }), result("B", 100, { isMvp: true }), result("C", 0), result("D", 10)]),
   game("M02", "2026-01-04", "五人局", [result("A", 80, { isMvp: true }), result("B", 0), result("C", 10), result("D", null, { isAbsent: true })]),
   game("M03", "2026-01-05", "四人局", [result("A", -20), result("B", -10), result("C", -10), result("D", null)]),
-  game("M04", "2026-01-06", "五人局", [result("A", 0), result("B", null, { isAbsent: true }), result("C", 30), result("D", 20)], { isSplitSession: true })
+  game("M04", "2026-01-06", "巅峰赛", [result("A", 0), result("B", null, { isAbsent: true }), result("C", 30), result("D", 20)])
 ];
 
 test("H004 includes four-player, five-player and peak matches; zero is valid and absent/null are excluded", () => {
