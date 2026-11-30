@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CERTIFIED_SNAPSHOT } from "../certified-data.js";
 import { aggregateMvpStars, calculateHonorSystem, getMvpStarLevel } from "../analytics-engine.js";
-import { buildDataLeaderboard } from "../records-engine.js";
-import { buildSeasonRace, seasonChoices } from "../season-race.js";
+import { buildDataLeaderboard, scoredSeasonIds } from "../records-engine.js";
+import { buildSeasonRace, seasonChoices, startedRaceSeasons } from "../season-race.js";
 
 const players = [
   { playerId: "A", name: "甲", joinSeason: "S1" },
@@ -34,6 +34,17 @@ const standing = rows => rows.map(row => [row.playerId, row.rank, row.total]);
 test("season choices merge archive and declared seasons without hard-coded IDs", () => {
   assert.deepEqual(seasonChoices(input).map(s => s.id), ["S1", "S2", "S3", "S4"]);
   assert.equal(seasonChoices(input)[1].status, "active");
+});
+
+test("public season filters exclude empty seasons and reveal them after the first valid score", () => {
+  const future = { ...input, seasons: seasons.map(season => season.id === "S4" ? { ...season, status: "active" } : season) };
+  assert.deepEqual(scoredSeasonIds(future.matches), ["S1", "S2"]);
+  assert.deepEqual(startedRaceSeasons(future).map(season => season.id), ["S1", "S2"]);
+  const firstGame = game("future", "S4", "2027-01-04", 1, [score("A", 0)]);
+  const started = { ...future, matches: [...matches, firstGame] };
+  assert.deepEqual(scoredSeasonIds(started.matches), ["S1", "S2", "S4"]);
+  assert.deepEqual(startedRaceSeasons(started).at(-1), { id: "S4", status: "active" });
+  assert.deepEqual(startedRaceSeasons({ seasons: future.seasons }), []);
 });
 
 test("scope excludes unplayed, absent, and null scores and includes zero", () => {

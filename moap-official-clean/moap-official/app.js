@@ -3,7 +3,7 @@ import { CERTIFIED_SNAPSHOT } from "./certified-data.js";
 const CERTIFIED_BASELINE_LABEL = `认证基线快照 · 截至 ${CERTIFIED_SNAPSHOT.meta.releaseDate} · ${CERTIFIED_SNAPSHOT.meta.matches} 场`;
 import { HONOR_CATALOG, CORE_HONOR_IDS } from "./honor-details.js";
 import { calculateHonorSystem, buildMoapStatusCenter, formatMvpStars } from "./analytics-engine.js?v=season-race-1";
-import { buildRecordCenter, buildDataLeaderboard } from "./records-engine.js?v=season-race-1";
+import { buildRecordCenter, buildDataLeaderboard, scoredSeasonIds } from "./records-engine.js?v=season-race-2";
 import { buildGoatSystem } from "./goat-engine.js";
 import { validateMoapData } from "./data-validation.js";
 import { MOAP_CONFIG } from "./config.js";
@@ -712,11 +712,10 @@ async function renderSeasonRace(selection) {
   const request = ++seasonRaceRequest;
   const root = $('.view[data-view="season-race"]');
   try {
-    const { createSeasonRace } = await import("./season-race.js?v=1");
+    const { createSeasonRace } = await import("./season-race.js?v=2");
     if (request !== seasonRaceRequest || currentView !== "season-race") return;
     seasonRaceController ??= createSeasonRace(root, {
       getState: () => state,
-      getCurrentSeason: latestActualSeason,
       getCurrentPlayer: () => currentPlayer,
       onOpenPlayer: playerId => {
         currentPlayer = playerId;
@@ -1173,8 +1172,7 @@ function populateSelects(){
   $("#playerSelect").innerHTML=opts;
   renderMatchPlayerOptions();
   const seasons=(state.seasons||[]).map(s=>s.id);
-  const querySeasons = [...new Set([...seasons, ...state.matches.map(match => match.season)].filter(Boolean))]
-    .sort((a,b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
+  const querySeasons = scoredSeasonIds(state.matches);
   $("#dataSeasonFilter").innerHTML = '<option value="all">全部赛季</option>' + querySeasons.map(season =>
     `<option value="${escapeHtml(season)}">${escapeHtml(season)}</option>`).join("");
   if(!querySeasons.includes(dataSeason)) dataSeason = "all";

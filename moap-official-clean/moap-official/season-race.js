@@ -1,5 +1,5 @@
 import { eligiblePlayers } from "./analytics-engine.js?v=season-race-1";
-import { buildDataLeaderboard, rankDataLeaderboard, sortedMatches } from "./records-engine.js?v=season-race-1";
+import { buildDataLeaderboard, rankDataLeaderboard, scoredSeasonIds, sortedMatches } from "./records-engine.js?v=season-race-2";
 import { CORE_HONOR_IDS, HONOR_CATALOG } from "./honor-details.js";
 import { isPeakMatch } from "./match-format.js";
 
@@ -27,6 +27,11 @@ export function seasonChoices({ seasons = [], matches = [] }) {
     if (season && !byId.has(season)) byId.set(season, { id: season });
   }
   return [...byId.values()].sort((a, b) => numericOrder.compare(a.id, b.id));
+}
+
+export function startedRaceSeasons(data) {
+  const knownSeasons = new Map(seasonChoices(data).map(season => [season.id, season]));
+  return scoredSeasonIds(data.matches).map(id => knownSeasons.get(id));
 }
 
 function roundHistory(matches, rows) {
@@ -295,10 +300,10 @@ function renderChart(root, history, type) {
   show(history.length - 1);
 }
 
-export function createSeasonRace(root, { getState, getCurrentSeason, getCurrentPlayer, onOpenPlayer }) {
+export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlayer }) {
   const workspace = root.querySelector("#seasonRaceWorkspace");
   const seasonSelect = root.querySelector("#raceSeasonFilter");
-  let tab = "overview", board = "seasonTotal", trend = "total", seasonId, spotlightId, model, currentSeason;
+  let tab = "overview", board = "seasonTotal", trend = "total", selectedSeason, spotlightId, model, currentSeason;
   workspace.innerHTML = `<div class="race-tabs" role="tablist" aria-label="赛季竞争模块">${tabs.map(([key, label]) =>
     `<button type="button" role="tab" id="race-tab-${key}" aria-controls="race-panel" data-race-tab="${key}">${label}</button>`).join("")}</div>
     <div id="race-panel" class="race-panel" role="tabpanel" tabindex="0"></div>`;
@@ -324,12 +329,11 @@ export function createSeasonRace(root, { getState, getCurrentSeason, getCurrentP
 
   function refresh(selection) {
     const data = getState();
-    const seasons = seasonChoices(data);
+    const seasons = startedRaceSeasons(data);
     const has = id => seasons.some(season => season.id === id);
-    const actual = getCurrentSeason();
-    currentSeason = seasons.filter(item => item.status === "active").at(-1)?.id
-      || (data.matches?.some(match => match.season === actual) ? actual : seasons.at(-1)?.id);
-    seasonId = [selection?.season, seasonId, currentSeason].find(has);
+    currentSeason = seasons.filter(item => item.status === "active").at(-1)?.id;
+    if (has(selection?.season)) selectedSeason = selection.season;
+    const seasonId = has(selectedSeason) ? selectedSeason : seasons.at(-1)?.id;
     if (selection?.tab) tab = selection.tab;
     if (selection?.board) board = selection.board;
     if (!data.players?.some(player => player.playerId === spotlightId)) spotlightId = getCurrentPlayer();

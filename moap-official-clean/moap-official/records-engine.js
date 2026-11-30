@@ -5,6 +5,14 @@ const mean = values => values.length ? sum(values) / values.length : 0;
 const eq = (a, b) => Math.abs(num(a) - num(b)) <= EPS;
 const seasonNumber = value => Number(String(value || "").replace(/\D/g, "")) || 0;
 
+export function scoredSeasonIds(matches = []) {
+  const ids = new Set();
+  for (const { season, results } of matches) {
+    if (season && results?.some(result => !result.isAbsent && Number.isFinite(result.score))) ids.add(season);
+  }
+  return [...ids].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
 export function sortedMatches(matches) {
   return [...(matches || [])].sort((a, b) =>
     String(a.date).localeCompare(String(b.date)) ||
