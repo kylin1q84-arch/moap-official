@@ -1,0 +1,179 @@
+[data-view="season-race"] {
+  --race-surface: rgba(10, 32, 27, .42);
+  --race-divider: rgba(168, 183, 177, .14);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-view="season-race"] .race-tabs,
+[data-view="season-race"] .race-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--race-divider);
+}
+
+[data-view="season-race"] .race-tabs button,
+[data-view="season-race"] .race-switch button {
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+}
+
+[data-view="season-race"] button[aria-selected="true"],
+[data-view="season-race"] button[aria-pressed="true"] {
+  border-color: var(--border-gold);
+  color: var(--gold2);
+  background: rgba(215, 178, 91, .07);
+}
+
+[data-view="season-race"] :is(button, summary, select):hover { color: var(--gold2); }
+[data-view="season-race"] :focus-visible { outline: 2px solid var(--gold2); outline-offset: 2px; }
+[data-view="season-race"] .race-panel { margin-top: 22px; min-width: 0; }
+[data-view="season-race"] .race-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px;
+}
+[data-view="season-race"] h3 { margin: 0; font-size: clamp(18px, 2vw, 23px); }
+[data-view="season-race"] .race-note,
+[data-view="season-race"] .race-empty { margin: 8px 0 12px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+[data-view="season-race"] .race-empty { padding: 14px 0; }
+[data-view="season-race"] .race-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 6px 0 0;
+  border-block: 1px solid var(--race-divider);
+}
+[data-view="season-race"] .race-kpis > div { padding: 16px 14px; min-width: 0; }
+[data-view="season-race"] .race-kpis > div + div { border-inline-start: 1px solid var(--race-divider); }
+[data-view="season-race"] dt { color: var(--muted); font-size: 12px; }
+[data-view="season-race"] dd { margin: 4px 0; overflow-wrap: anywhere; }
+[data-view="season-race"] .race-kpis dd { color: var(--gold2); font-size: clamp(16px, 2.3vw, 25px); font-weight: 750; }
+[data-view="season-race"] .race-kpis small,
+[data-view="season-race"] .race-field { color: var(--muted); font-size: 12px; }
+[data-view="season-race"] .race-field { display: grid; gap: 4px; }
+[data-view="season-race"] .race-field select {
+  min-height: 42px;
+  min-width: 136px;
+  padding: 7px 9px;
+  border: 1px solid var(--race-divider);
+  border-radius: 7px;
+  background: var(--bg2);
+  color: var(--text);
+}
+[data-view="season-race"] .race-spotlight { margin-top: 34px; }
+[data-view="season-race"] .race-ovr-grid {
+  display: grid;
+  grid-template-columns: minmax(145px, 1fr) minmax(0, 3fr);
+  gap: 16px;
+  margin: 13px 0 0;
+}
+[data-view="season-race"] .race-ovr-score { display: grid; gap: 2px; padding: 8px 0; align-content: start; }
+[data-view="season-race"] .race-ovr-score strong { color: var(--gold2); font-size: clamp(32px, 5vw, 54px); line-height: 1; }
+[data-view="season-race"] .race-ovr-score small { color: var(--muted); }
+[data-view="season-race"] .race-ovr-dimensions { margin: 0; }
+[data-view="season-race"] .race-ovr-dimensions > div {
+  display: grid;
+  grid-template-columns: 5em 3em minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  min-height: 34px;
+  border-bottom: 1px solid var(--race-divider);
+}
+[data-view="season-race"] .race-ovr-dimensions meter { width: 100%; min-width: 0; height: 7px; }
+[data-view="season-race"] .race-ovr-dimensions meter::-webkit-meter-optimum-value { background: var(--gold); }
+[data-view="season-race"] .race-ovr-dimensions meter::-moz-meter-bar { background: var(--gold); }
+[data-view="season-race"] .race-ovr-dimensions small { color: var(--muted); }
+
+[data-view="season-race"] .race-table-wrap { max-width: 100%; overflow-x: auto; margin-top: 12px; }
+[data-view="season-race"] .race-table { width: 100%; border-collapse: collapse; }
+[data-view="season-race"] .race-table :is(th, td) {
+  padding: 10px 12px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--race-divider);
+}
+[data-view="season-race"] .race-table thead th { color: var(--muted); background: var(--race-surface); font-size: 12px; }
+[data-view="season-race"] .race-table .race-first td:first-child,
+[data-view="season-race"] .race-primary-number { color: var(--gold2); font-weight: 750; }
+[data-view="season-race"] .race-player-link {
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--race-divider);
+  font: inherit;
+}
+
+[data-view="season-race"] .race-honors { display: grid; gap: 24px; }
+[data-view="season-race"] .race-honor {
+  padding: 16px;
+  background: var(--race-surface);
+  border: 1px solid var(--race-divider);
+  border-radius: 10px;
+}
+[data-view="season-race"] .race-honor header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+[data-view="season-race"] .race-badge {
+  background: rgba(168, 183, 177, .09);
+  padding: 3px 8px;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+[data-view="season-race"] .race-badge[data-tone="official"] { color: var(--gold2); background: rgba(215, 178, 91, .12); }
+[data-view="season-race"] .race-badge[data-tone="live"] { color: #a5d8bc; }
+[data-view="season-race"] .race-badge[data-tone="pending"] { color: var(--gold2); }
+[data-view="season-race"] .race-honor-lead { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 14px; margin: 13px 0; }
+[data-view="season-race"] .race-rules { margin-top: 13px; color: var(--muted); }
+[data-view="season-race"] .race-rules summary { cursor: pointer; padding: 5px 0; color: var(--text); }
+[data-view="season-race"] .race-rules p { font-size: 13px; line-height: 1.7; }
+
+[data-view="season-race"] .race-chart { max-width: 100%; }
+[data-view="season-race"] .race-chart-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 10px 0; color: var(--text); font-size: 12px; }
+[data-view="season-race"] .race-chart-legend span { display: inline-flex; gap: 5px; align-items: center; }
+[data-view="season-race"] .race-chart-legend span::before { content: ""; width: 13px; height: 2px; background: var(--race-series); }
+[data-view="season-race"] .race-chart-frame { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 5px; background: var(--race-surface); }
+[data-view="season-race"] .race-chart-frame svg { display: block; width: 100%; height: clamp(175px, 27vw, 285px); }
+[data-view="season-race"] .race-axis { position: relative; color: var(--muted); font-size: 11px; }
+[data-view="season-race"] .race-axis span { position: absolute; right: 0; transform: translateY(-50%); }
+[data-view="season-race"] .race-grid line { vector-effect: non-scaling-stroke; stroke: var(--race-divider); }
+[data-view="season-race"] .race-chart-cursor { vector-effect: non-scaling-stroke; stroke: var(--muted); stroke-dasharray: 3 4; }
+[data-view="season-race"] .race-series polyline { vector-effect: non-scaling-stroke; fill: none; stroke-width: 2; }
+[data-view="season-race"] .race-markers circle { vector-effect: non-scaling-stroke; stroke-width: 6; }
+[data-view="season-race"] .race-chart-dates { display: flex; justify-content: space-between; gap: 6px; padding-left: 43px; color: var(--muted); font-size: 12px; }
+[data-view="season-race"] .race-chart .race-field { margin-top: 12px; }
+[data-view="season-race"] .race-chart input { width: 100%; height: 30px; accent-color: var(--gold); }
+[data-view="season-race"] .race-chart-readout { margin-top: 7px; }
+[data-view="season-race"] .race-chart-readout small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+[data-view="season-race"] .race-chart-readout ul { list-style: none; margin: 8px 0 0; padding: 0; }
+[data-view="season-race"] .race-chart-readout li { display: grid; grid-template-columns: minmax(0, 1fr) 6em 3em; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--race-divider); }
+
+@media (max-width: 760px) {
+  [data-view="season-race"] .race-tabs,
+  [data-view="season-race"] .race-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  [data-view="season-race"] .race-tabs button,
+  [data-view="season-race"] .race-switch button { min-width: 0; padding-inline: 4px; font-size: 13px; }
+  [data-view="season-race"] .race-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-view="season-race"] .race-kpis > div { padding-inline: 9px; }
+  [data-view="season-race"] .race-kpis > div:nth-child(odd) { border-inline-start: 0; }
+  [data-view="season-race"] .race-kpis > div:nth-child(n+3) { border-top: 1px solid var(--race-divider); }
+  [data-view="season-race"] .race-kpis > div:last-child { grid-column: 1 / -1; }
+  [data-view="season-race"] .race-ovr-grid { grid-template-columns: 1fr; }
+  [data-view="season-race"] .race-honor { padding: 11px; }
+  [data-view="season-race"] .race-honor-lead { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-view="season-race"] .race-table :is(th, td) { padding-inline: 9px; }
+}
+
+#recordSeasonRaceLink { margin: 0 0 12px; }
+#recordSeasonRaceLink[hidden] { display: none; }

@@ -7,7 +7,8 @@
   <title>MOAP｜五人麻将数据系统</title>
   <meta name="description" content="MOAP 五人麻将数据系统 · 实时分析，记录牌局、牌手表现、历史纪录与对位数据。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061411'/%3E%3Cpath d='M16 46V18h7l9 13 9-13h7v28h-7V29l-9 13-9-13v17z' fill='%23f2d990'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/style.css?v=4.9.4-status-svg">
+  <link rel="stylesheet" href="/style.css?v=4.10.0-season-race">
+  <link rel="stylesheet" href="/season-race.css?v=1">
 </head>
 <body>
 
@@ -44,11 +45,10 @@
       <section class="view active" data-view="overview">
         <div class="hero overview-masthead page-identity">
           <div class="page-identity-copy">
-            <span class="overview-masthead-kicker page-identity-eyebrow">数据总览 / <b id="overviewSeasonCode">赛季 —</b></span>
+            <span class="overview-masthead-kicker page-identity-eyebrow">MOAP / 牌局档案</span>
             <h2 class="page-identity-title">数据总览</h2>
             <p class="page-identity-description">牌局数据实时更新</p>
           </div>
-          <div class="overview-season-progress page-identity-meta"><span>当前赛季</span><strong id="overviewSeasonProgress">—</strong></div>
         </div>
         <section class="league-command-scene command-goat-spotlight" aria-label="数据总览概览">
           <div class="league-command-grid">
@@ -65,13 +65,6 @@
         <section class="overview-open-section overview-editorial-recap">
           <header class="overview-section-head"><div><span>牌局数据简报</span><h3>最新牌局 · MOAP赛后简报</h3></div><small>自动读取最新牌局与纪录动态</small></header>
           <div id="latestAiRecap"></div>
-        </section>
-        <section class="overview-open-section overview-season-spotlight" aria-labelledby="overviewSeasonSpotlightTitle">
-          <header class="overview-section-head overview-season-spotlight-head">
-            <div><span>赛季观察</span><h3 id="overviewSeasonSpotlightTitle">当前赛季焦点</h3><small id="overviewCurrentSeasonPerformanceMeta">只统计当前赛季，不计历史赛季</small></div>
-            <label class="inline-filter overview-season-player-filter">牌手<select id="overviewSeasonPlayerSelect"></select></label>
-          </header>
-          <div id="overviewCurrentSeasonPerformance"></div>
         </section>
         <section class="overview-open-section monthly-report-card">
           <header class="overview-section-head monthly-report-head">
@@ -98,6 +91,7 @@
               <label>数据类型<select id="dataMetricFilter"><option value="points">积分</option><option value="mvp">MVP</option><option value="positive">正分</option><option value="negative">负分</option><option value="soloWin">独赢</option><option value="soloLoss">独输</option><option value="explosion">爆发</option><option value="explosionTier">爆发档位</option></select></label>
             </div>
           </header>
+          <button type="button" class="btn" id="recordSeasonRaceLink" hidden>查看赛季累计积分榜 →</button>
           <div class="records-table-surface records-desktop-ranking table-scroll"><table class="record-table"><thead id="dataLeaderboardHead"></thead><tbody id="dataLeaderboardBody"></tbody></table></div>
           <div class="records-mobile-ranking" id="dataLeaderboardMobile" aria-live="polite"></div>
         </section>
@@ -149,6 +143,18 @@
             <div class="analysis-method" id="statusMethodology"></div>
           </div>
         </section>
+      </section>
+
+      <section class="view" data-view="season-race">
+        <header class="hero page-identity">
+          <div class="page-identity-copy">
+            <span class="page-identity-eyebrow">SEASON RACE CENTER</span>
+            <h2 class="page-identity-title">赛季竞争中心</h2>
+            <p class="page-identity-description">赛季积分、官方荣誉与逐轮排名</p>
+          </div>
+          <label class="page-identity-meta page-identity-meta-control">选择赛季<select id="raceSeasonFilter"></select></label>
+        </header>
+        <div id="seasonRaceWorkspace" aria-busy="true"><p role="status">正在加载赛季数据…</p></div>
       </section>
 
       <section class="view" data-view="player">
@@ -371,6 +377,6 @@
 <div class="toast" id="toast"></div>
 
 
-  <script type="module" src="/app.js?v=4.9.9-player-compare-v2"></script>
+  <script type="module" src="/app.js?v=4.10.0-season-race"></script>
 </body>
 </html>

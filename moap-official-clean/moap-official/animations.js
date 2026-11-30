@@ -308,7 +308,7 @@ function prepareSectionReveals(root,view){
   revealObserver=null;
   if(!root?.querySelectorAll)return;
   const selectorByView={
-    overview:".overview-editorial-recap,.overview-season-spotlight,.monthly-report-card",
+    overview:".overview-editorial-recap,.monthly-report-card",
     status:".status-intelligence-stage"
   };
   const selector=selectorByView[view];

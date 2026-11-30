@@ -2549,7 +2549,6 @@ select.moap-native-select{
   font-weight:700;
   letter-spacing:.18em;
 }
-[data-view="overview"] .overview-masthead-kicker b{color:var(--gold);font-weight:760}
 [data-view="overview"] .overview-masthead h2{
   font-size:clamp(28px,2.3vw,36px);
   font-weight:760;
@@ -6199,46 +6198,6 @@ body main .view .page-identity .system-shield-icon{width:14px;height:14px}
 #matchModalBackdrop .match-detail-empty p{color:var(--muted);font-size:11px}
 
 /* MOAP 4.0 · Season Performance / Player Observatory reorganization */
-[data-view="overview"] .overview-season-spotlight{background:transparent;box-shadow:none}
-[data-view="overview"] .overview-season-spotlight-head{align-items:flex-end;margin-bottom:22px}
-[data-view="overview"] .overview-season-player-filter{width:180px;min-width:180px;margin:0}
-[data-view="overview"] #overviewCurrentSeasonPerformance{min-width:0}
-[data-view="overview"] .overview-season-performance-shell{display:grid;grid-template-columns:minmax(260px,.75fr) minmax(0,1.65fr);gap:0 34px;align-items:start}
-[data-view="overview"] .overview-season-performance-shell .season-rating-hero{display:block;min-width:0;padding:0 34px 0 0;border:0;border-right:1px solid var(--overview-rule)}
-[data-view="overview"] .overview-season-performance-shell .season-rating-anchor{min-width:0}
-[data-view="overview"] .overview-season-player-name{display:block;margin-bottom:10px;color:var(--text);font-size:22px;font-weight:750;letter-spacing:-.02em;line-height:1.2}
-[data-view="overview"] .overview-season-performance-shell .season-rating-hero>div:first-child>span:not(.overview-season-player-name){display:block;color:rgba(215,178,91,.72);font-size:11px;letter-spacing:.17em}
-[data-view="overview"] .overview-season-performance-shell .season-rating-hero>div:first-child>strong{display:inline-block;margin-top:9px;color:var(--gold2);font-size:clamp(72px,7vw,94px);font-weight:790;letter-spacing:-.075em;line-height:.82;font-variant-numeric:tabular-nums;text-shadow:0 10px 34px rgba(215,178,91,.08)}
-[data-view="overview"] .overview-season-performance-shell .season-rating-hero>div:first-child>b{display:inline-block;margin-left:16px;padding:0 0 6px;color:#dce6e2;font-size:12px}
-[data-view="overview"] .overview-season-performance-shell .season-compare{min-width:0;margin-top:28px;padding:17px 0 0;border-top:1px solid var(--overview-rule);border-left:0}
-[data-view="overview"] .overview-season-performance-shell .season-compare small{font-size:11px;letter-spacing:.08em}
-[data-view="overview"] .overview-season-performance-shell .season-compare b{font-size:25px;font-variant-numeric:tabular-nums}
-[data-view="overview"] .overview-season-performance-shell .season-compare span{font-size:12px}
-[data-view="overview"] .overview-season-performance-shell .season-dimension-grid{display:grid;grid-template-columns:1fr;gap:0}
-[data-view="overview"] .overview-season-performance-shell .season-dimension{min-width:0;display:grid;grid-template-columns:minmax(130px,.72fr) minmax(160px,1.6fr) 52px;gap:16px;align-items:center;padding:12px 0;border:0;border-bottom:1px solid var(--overview-rule);border-radius:0;background:none;box-shadow:none}
-[data-view="overview"] .overview-season-performance-shell .season-dimension:first-child{border-top:1px solid var(--overview-rule)}
-[data-view="overview"] .overview-season-performance-shell .season-dimension>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:9px;margin:0}
-[data-view="overview"] .overview-season-performance-shell .season-dimension span{color:rgba(220,230,226,.7);font-size:12px}
-[data-view="overview"] .overview-season-performance-shell .season-dimension b{color:var(--gold2);font-size:14px;font-variant-numeric:tabular-nums}
-[data-view="overview"] .overview-season-performance-shell .season-dimension .bar{height:3px;margin:0;border-radius:0;background:rgba(168,183,177,.13)}
-[data-view="overview"] .overview-season-performance-shell .season-dimension .bar>i{border-radius:0}
-[data-view="overview"] .overview-season-performance-shell .season-dimension small{margin:0;color:rgba(168,183,177,.46);font-size:11px;text-align:right}
-[data-view="overview"] .overview-season-performance-shell .season-core-stats,[data-view="overview"] .overview-season-performance-shell .season-performance-copy,[data-view="overview"] .overview-season-performance-shell .season-rating-method{grid-column:1/-1}
-[data-view="overview"] .overview-season-performance-shell .season-core-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:28px;border-top:1px solid var(--overview-rule);border-bottom:1px solid var(--overview-rule)}
-[data-view="overview"] .overview-season-performance-shell .season-core-stats>div{min-width:0;padding:13px 14px;border:0;border-left:1px solid var(--overview-rule);border-radius:0;background:none;text-align:left}
-[data-view="overview"] .overview-season-performance-shell .season-core-stats>div:nth-child(4n+1){padding-left:0;border-left:0}
-[data-view="overview"] .overview-season-performance-shell .season-core-stats>div:nth-child(n+5){border-top:1px solid var(--overview-rule)}
-[data-view="overview"] .overview-season-performance-shell .season-core-stats span{font-size:11px;letter-spacing:.04em}
-[data-view="overview"] .overview-season-performance-shell .season-core-stats b{font-size:14px;font-variant-numeric:tabular-nums}
-[data-view="overview"] .overview-season-performance-shell .season-performance-copy{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:21px}
-[data-view="overview"] .overview-season-performance-shell .season-performance-copy>div{min-width:0;padding:4px 20px 2px 0;border:0;border-radius:0;background:none}
-[data-view="overview"] .overview-season-performance-shell .season-performance-copy>div+div{padding-left:20px;border-left:1px solid var(--overview-rule)}
-[data-view="overview"] .overview-season-performance-shell .season-performance-copy strong{font-size:12px;letter-spacing:.05em}
-[data-view="overview"] .overview-season-performance-shell .season-performance-copy p{font-size:12px;line-height:1.75}
-[data-view="overview"] .overview-season-performance-shell .season-rating-method{margin-top:12px;padding-top:12px;border-top:1px solid var(--overview-rule);font-size:11px}
-[data-view="overview"] .season-performance-empty{padding:20px 0 4px;border-bottom:1px solid var(--overview-rule)}
-[data-view="overview"] .season-performance-empty span{display:block;color:var(--text);font-size:20px;font-weight:740}
-[data-view="overview"] .season-performance-empty p{margin-top:10px;color:rgba(168,183,177,.64);font-size:11px}
 
 [data-view="player"] .player-profile-stage{
   width:100%;
@@ -6333,28 +6292,6 @@ body main .view .page-identity .system-shield-icon{width:14px;height:14px}
   [data-view="player"] .player-profile-stage .profile-honors-home{grid-column:1 / -1;margin-top:22px!important;padding:18px 0 0;border-top:1px solid var(--player-rule);border-left:0}
 }
 @media(max-width:760px){
-  [data-view="overview"] .overview-season-spotlight-head{align-items:stretch;gap:12px}
-  [data-view="overview"] .overview-season-player-filter{width:100%;min-width:0}
-  [data-view="overview"] .overview-season-performance-shell{grid-template-columns:1fr;gap:0}
-  [data-view="overview"] .overview-season-performance-shell .season-rating-hero{padding:0 0 21px;border-right:0;border-bottom:1px solid var(--overview-rule)}
-  [data-view="overview"] .overview-season-player-name{font-size:19px;margin-bottom:8px}
-  [data-view="overview"] .overview-season-performance-shell .season-rating-hero>div:first-child>strong{font-size:64px}
-  [data-view="overview"] .overview-season-performance-shell .season-rating-hero>div:first-child>b{display:block;margin:8px 0 0;padding:0;font-size:12px}
-  [data-view="overview"] .overview-season-performance-shell .season-compare{margin-top:17px;padding:13px 0 0}
-  [data-view="overview"] .overview-season-performance-shell .season-dimension-grid{margin-top:18px}
-  [data-view="overview"] .overview-season-performance-shell .season-dimension{grid-template-columns:92px minmax(0,1fr) 44px;gap:8px;padding:9px 0}
-  [data-view="overview"] .overview-season-performance-shell .season-dimension span{font-size:11px}
-  [data-view="overview"] .overview-season-performance-shell .season-dimension b{font-size:11px}
-  [data-view="overview"] .overview-season-performance-shell .season-dimension small{font-size:11px}
-  [data-view="overview"] .overview-season-performance-shell .season-core-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:21px}
-  [data-view="overview"] .overview-season-performance-shell .season-core-stats>div{padding:12px 10px}
-  [data-view="overview"] .overview-season-performance-shell .season-core-stats>div:nth-child(4n+1){padding-left:10px;border-left:1px solid var(--overview-rule)}
-  [data-view="overview"] .overview-season-performance-shell .season-core-stats>div:nth-child(odd){padding-left:0;border-left:0}
-  [data-view="overview"] .overview-season-performance-shell .season-core-stats>div:nth-child(n+3){border-top:1px solid var(--overview-rule)}
-  [data-view="overview"] .overview-season-performance-shell .season-performance-copy{grid-template-columns:1fr;margin-top:17px}
-  [data-view="overview"] .overview-season-performance-shell .season-performance-copy>div{padding:4px 0 13px}
-  [data-view="overview"] .overview-season-performance-shell .season-performance-copy>div+div{padding:13px 0 2px;border-top:1px solid var(--overview-rule);border-left:0}
-  [data-view="overview"] .overview-season-performance-shell .season-rating-method{margin-top:8px}
   [data-view="player"] .player-profile-stage{margin-bottom:36px!important;padding-bottom:22px}
   [data-view="player"] .player-profile-stage .player-observatory-identity-column{display:flex;flex-direction:column;padding:22px 1px 0}
   [data-view="player"] .player-profile-stage #playerHeader{padding:0}
@@ -6453,67 +6390,6 @@ body main .view .page-identity .system-shield-icon{width:14px;height:14px}
 
 /* System and Entry retain audit/input boundaries; only page identity is normalized above. */
 
-/* MOAP 4.0 · Overview Spotlight + Match Result Transition refinement
-   Keep the two scoped surfaces open and editorial: whitespace, bars, and
-   metadata provide hierarchy while continuous data rows retain their scan
-   affordances. */
-[data-view="overview"] .overview-season-performance-shell .season-rating-hero{
-  background:none;
-  border-radius:0;
-  box-shadow:none;
-}
-[data-view="overview"] .overview-season-performance-shell .season-compare{
-  margin-top:24px;
-  padding-top:0;
-  border-top:0;
-}
-[data-view="overview"] .overview-season-performance-shell .season-dimension-grid{
-  row-gap:10px;
-}
-[data-view="overview"] .overview-season-performance-shell .season-dimension,
-[data-view="overview"] .overview-season-performance-shell .season-dimension:first-child{
-  padding-top:8px;
-  padding-bottom:8px;
-  border-top:0;
-  border-bottom:0;
-}
-[data-view="overview"] .overview-season-performance-shell .season-core-stats{
-  row-gap:18px;
-  border-top:0;
-  border-bottom:0;
-}
-[data-view="overview"] .overview-season-performance-shell .season-core-stats>div{
-  border-left-color:rgba(168,183,177,.07);
-}
-[data-view="overview"] .overview-season-performance-shell .season-core-stats>div:nth-child(n+5){border-top:0}
-[data-view="overview"] .overview-season-performance-shell .season-performance-copy{
-  grid-template-columns:1fr;
-  gap:0;
-  margin-top:22px;
-}
-[data-view="overview"] .overview-season-performance-shell .season-performance-copy>div{
-  padding:0;
-  border:0;
-  background:none;
-}
-[data-view="overview"] .overview-season-performance-shell .season-performance-copy>div:first-child{
-  margin-bottom:7px;
-}
-[data-view="overview"] .overview-season-performance-shell .season-performance-copy>div:first-child p{display:none}
-[data-view="overview"] .overview-season-performance-shell .season-performance-copy>div:first-child strong{
-  color:var(--gold2);
-  font-size:12px;
-}
-[data-view="overview"] .overview-season-performance-shell .season-performance-copy>div+div{
-  padding-left:0;
-  border-left:0;
-}
-[data-view="overview"] .overview-season-performance-shell .season-rating-method{
-  margin-top:16px;
-  padding-top:0;
-  border-top:0;
-}
-
 /* Matches: Result Meta is the single Query → Results transition rail. */
 [data-view="matches"] .match-query-stage{
   margin-bottom:34px;
@@ -6527,29 +6403,6 @@ body main .view .page-identity .system-shield-icon{width:14px;height:14px}
 [data-view="matches"] .match-ledger-row.is-latest{border-top-color:transparent;border-bottom-color:var(--match-rule)}
 
 @media(max-width:760px){
-  [data-view="overview"] .overview-season-performance-shell .season-rating-hero{
-    padding-bottom:0;
-    border-right:0;
-    border-bottom:0;
-  }
-  [data-view="overview"] .overview-season-performance-shell .season-compare{
-    margin-top:17px;
-    padding-top:0;
-  }
-  [data-view="overview"] .overview-season-performance-shell .season-dimension-grid{margin-top:24px;row-gap:8px}
-  [data-view="overview"] .overview-season-performance-shell .season-core-stats{
-    row-gap:14px;
-    margin-top:24px;
-  }
-  [data-view="overview"] .overview-season-performance-shell .season-core-stats>div{
-    padding:10px 10px;
-    border-left-color:rgba(168,183,177,.07);
-  }
-  [data-view="overview"] .overview-season-performance-shell .season-core-stats>div:nth-child(odd){padding-left:0;border-left:0}
-  [data-view="overview"] .overview-season-performance-shell .season-core-stats>div:nth-child(even){border-left:1px solid rgba(168,183,177,.07)}
-  [data-view="overview"] .overview-season-performance-shell .season-core-stats>div:nth-child(n+3){border-top:0}
-  [data-view="overview"] .overview-season-performance-shell .season-performance-copy{margin-top:20px}
-  [data-view="overview"] .overview-season-performance-shell .season-rating-method{margin-top:14px}
   [data-view="matches"] .match-query-stage{margin-bottom:34px;padding-bottom:0}
 }
 

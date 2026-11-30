@@ -7,6 +7,8 @@ const outputDir = join(projectRoot, 'dist')
 const sourceFiles = [
   'index.html',
   'app.js',
+  'season-race.js',
+  'season-race.css',
   'player-compare.js',
   'player-compare.css',
   'official-match-normalization.js',

@@ -5,7 +5,7 @@ const mean = values => values.length ? sum(values) / values.length : 0;
 const eq = (a, b) => Math.abs(num(a) - num(b)) <= EPS;
 const seasonNumber = value => Number(String(value || "").replace(/\D/g, "")) || 0;
 
-function sortedMatches(matches) {
+export function sortedMatches(matches) {
   return [...(matches || [])].sort((a, b) =>
     String(a.date).localeCompare(String(b.date)) ||
     num(a.round) - num(b.round) ||
@@ -316,10 +316,18 @@ function summaryRows(players, matches, season, type) {
 }
 
 export function buildDataLeaderboard(players, matches, { season = "all", type = "all", metric = "points" } = {}) {
-  const rows = summaryRows(players, matches, season, type);
+  return rankDataLeaderboard(summaryRows(players, matches, season, type), metric);
+}
+
+export function rankDataLeaderboard(rows, metric) {
   const cmpText = (a, b) => String(a.playerId).localeCompare(String(b.playerId));
   let comparator, sameRank;
-  if (metric === "mvp") {
+  if (metric === "seasonTotal" || metric === "average" || metric === "nonNegativeRate") {
+    const value = metric === "seasonTotal" ? row => row.total
+      : metric === "average" ? row => row.average : row => row.positive.rate;
+    comparator = (a,b) => eq(value(a), value(b)) ? cmpText(a,b) : value(b) - value(a);
+    sameRank = (a,b) => eq(value(a), value(b));
+  } else if (metric === "mvp") {
     comparator = (a,b)=>b.mvp.count-a.mvp.count || b.mvp.rate-a.mvp.rate || b.mvp.points-a.mvp.points || cmpText(a,b);
     sameRank = (a,b)=>a.mvp.count===b.mvp.count && eq(a.mvp.rate,b.mvp.rate) && eq(a.mvp.points,b.mvp.points);
   } else if (metric === "positive") {

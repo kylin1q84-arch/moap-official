@@ -1,0 +1,141 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { CERTIFIED_SNAPSHOT } from "../certified-data.js";
+import { aggregateMvpStars, calculateHonorSystem, getMvpStarLevel } from "../analytics-engine.js";
+import { buildDataLeaderboard } from "../records-engine.js";
+import { buildSeasonRace, seasonChoices } from "../season-race.js";
+
+const players = [
+  { playerId: "A", name: "甲", joinSeason: "S1" },
+  { playerId: "B", name: "乙", joinSeason: "S1" },
+  { playerId: "C", name: "丙", joinSeason: "S2" },
+  { playerId: "D", name: "丁", joinSeason: "S1" },
+  { playerId: "E", name: "戊", joinSeason: "S1" },
+];
+const score = (playerId, score, options = {}) => ({ playerId, score, isAbsent: false, isMvp: false, ...options });
+const game = (matchId, season, date, round, results, options = {}) => ({
+  matchId, season, date, round, matchType: "五人局", results, ...options,
+});
+const matches = [
+  game("M03", "S1", "2025-01-04", 2, [score("A", -5), score("B", 5), score("D", 0)]),
+  game("M02", "S1", "2025-01-02", 1, [score("A", 10), score("B", -10), score("E", 99, { isAbsent: true })]),
+  game("M01", "S1", "2025-01-02", 1, [score("A", 0), score("B", 0), score("D", null, { isMvp: true })]),
+  game("M04", "S1", "2025-01-07", 3, [score("A", null), score("B", -50, { isAbsent: true })]),
+  game("M05", "S2", "2026-01-02", 1, [score("A", 100, { isMvp: true }), score("B", 80, { isMvp: true })]),
+  game("M06", "S2", "2026-01-05", 2, [score("A", -10), score("B", 20, { isMvp: true }), score("C", -10)]),
+  game("M07", "S2", "2026-01-06", 3, [score("B", 20), score("C", 20)], { isSplitSession: true }),
+  game("M08", "S3", "2027-01-02", 1, [score("A", null), score("B", 50, { isAbsent: true })]),
+];
+const seasons = [{ id: "S4", status: "draft" }, { id: "S1", status: "closed" }, { id: "S2", status: "active" }];
+const honorBoard = calculateHonorSystem(players, matches).board;
+const input = { players, matches, seasons, honorBoard };
+const standing = rows => rows.map(row => [row.playerId, row.rank, row.total]);
+
+test("season choices merge archive and declared seasons without hard-coded IDs", () => {
+  assert.deepEqual(seasonChoices(input).map(s => s.id), ["S1", "S2", "S3", "S4"]);
+  assert.equal(seasonChoices(input)[1].status, "active");
+});
+
+test("scope excludes unplayed, absent, and null scores and includes zero", () => {
+  const s1 = buildSeasonRace(input, "S1"), s2 = buildSeasonRace(input, "S2");
+  assert.equal(s1.completed, 3);
+  assert.equal(s1.participants, 3);
+  assert.deepEqual(standing(s1.boards.seasonTotal), [["A", 1, 5], ["D", 2, 0], ["B", 3, -5]]);
+  assert.deepEqual(s1.boards.nonNegativeRate.map(row => [row.playerId, row.positive.count, row.games, row.positive.rate]),
+    [["D", 1, 1, 1], ["A", 2, 3, 2 / 3], ["B", 2, 3, 2 / 3]]);
+  assert.deepEqual(s1.boards.average.map(row => [row.playerId, row.average]), [["A", 5 / 3], ["D", 0], ["B", -5 / 3]]);
+  assert.equal(s2.participants, 3);
+  assert.equal(s2.boards.seasonTotal.find(row => row.playerId === "C").total, 10);
+});
+
+test("same-round games are combined once and late entrants start at their first valid game", () => {
+  const { history, boards } = buildSeasonRace(input, "S1");
+  assert.deepEqual(history.map(frame => [frame.round, frame.matchIds]), [[1, ["M01", "M02"]], [2, ["M03"]]]);
+  assert.deepEqual(standing(history[0].rows), [["A", 1, 10], ["B", 2, -10]]);
+  assert.deepEqual(standing(history[1].rows), standing(boards.seasonTotal));
+  assert.deepEqual(boards.seasonTotal.map(r => [r.playerId, r.previousRank, r.gap]), [["A", 1, null], ["D", null, 5], ["B", 2, 5]]);
+});
+
+test("rank history and cumulative leaderboard share tied ranks and leave rank gaps", () => {
+  const final = game("tie", "S1", "2025-02-01", 4, [score("A", -5), score("B", -1)]);
+  const result = buildSeasonRace({ ...input, matches: [...matches, final] }, "S1");
+  assert.deepEqual(standing(result.boards.seasonTotal), [["A", 1, 0], ["D", 1, 0], ["B", 3, -6]]);
+  assert.deepEqual(standing(result.history.at(-1).rows), standing(result.boards.seasonTotal));
+  assert.deepEqual(result.boards.average.map(row => [row.playerId, row.rank]), [["A", 1], ["D", 1], ["B", 3]]);
+});
+
+test("MVP stars and same-star resolution come directly from the official H003 ranking", () => {
+  assert.deepEqual([49,50,64,65,79,80,99,100].map(getMvpStarLevel), [1,2,2,3,3,4,4,5]);
+  const result = buildSeasonRace(input, "S2");
+  const mvp = honorBoard.find(row => row.scope === "S2" && row.honorId === "H003");
+  const expected = mvp.details.ranking.map(row => ({ playerId: row.playerId, player: row.player, rank: row.rank, ...row.metrics }));
+  assert.deepEqual(result.boards.mvpStars, expected);
+  assert.deepEqual(expected.map(row => [row.playerId, row.rank, row.totalStars]), [["A", 1, 5], ["B", 2, 5]]);
+  const entries = result.boards.seasonTotal.find(row => row.playerId === "B").entries;
+  assert.equal(aggregateMvpStars(entries).totalStars, expected[1].totalStars);
+  assert.match(result.honors[2].gapText, /五星MVP次数/);
+});
+
+test("three awards preserve source rank, status, and leaders across open and closed seasons", () => {
+  for (const id of ["S1", "S2"]) {
+    const result = buildSeasonRace(input, id);
+    assert.deepEqual(result.honors.map(row => row.honorId), ["H001", "H002", "H003"]);
+    for (const item of result.honors) {
+      const source = honorBoard.find(row => row.scope === id && row.honorId === item.honorId);
+      assert.deepEqual(item.ranking, source.details.ranking);
+      assert.deepEqual(item.leaders, source.winners);
+      if (source.winners.length) assert.equal(item.status, id === "S1" ? "正式获奖" : "实时暂列");
+      assert.equal(item.rule, source.details.rule);
+    }
+  }
+  const peak = buildSeasonRace(input, "S2").honors[1];
+  assert.deepEqual(peak.leaders, ["乙", "丙"]);
+  assert.deepEqual(peak.ranking.map(row => row.rank), [1, 1]);
+});
+
+test("missing peak and empty seasons distinguish waiting from an unawarded closed season", () => {
+  const closed = buildSeasonRace(input, "S1").honors[1];
+  assert.equal(closed.status, "本赛季不颁发");
+  const open = { ...input, seasons: seasons.map(season => season.id === "S1" ? { ...season, status: "active" } : season) };
+  assert.equal(buildSeasonRace(open, "S1").honors[1].status, "等待比赛");
+  for (const id of ["S3", "S4"]) {
+    const empty = buildSeasonRace(input, id);
+    assert.equal(empty.completed, 0);
+    assert.equal(empty.participants, 0);
+    assert.deepEqual(empty.history, []);
+    assert.ok(Object.values(empty.boards).every(rows => !rows.length));
+    assert.ok(empty.honors.every(row => row.status === "等待比赛"));
+  }
+});
+
+test("true deadlock stays pending and never becomes a formal winner", () => {
+  const games = [game("tie", "S2", "2026-01-02", 1, [score("A", 80, { isMvp: true }), score("B", 80, { isMvp: true })])];
+  const { board } = calculateHonorSystem(players, games);
+  const result = buildSeasonRace({ players, matches: games, seasons: [{ id: "S2", status: "closed" }], honorBoard: board }, "S2");
+  assert.deepEqual(result.boards.mvpStars.map(row => row.rank), [1, 1]);
+  assert.equal(result.honors[2].status, "待定");
+  assert.deepEqual(board.find(row => row.honorId === "H003").winners, []);
+});
+
+test("all five certified players keep existing per-season points, games, rates and official results", () => {
+  const { players, matches } = CERTIFIED_SNAPSHOT;
+  const computed = calculateHonorSystem(players, matches);
+  const original = JSON.stringify({ players, matches, board: computed.board });
+  for (const season of computed.seasons) {
+    const model = buildSeasonRace({ players, matches, honorBoard: computed.board }, season);
+    const legacy = buildDataLeaderboard(players, matches, { season, metric: "points" });
+    assert.equal(model.participants, legacy.length);
+    for (const row of legacy) {
+      const actual = model.boards.seasonTotal.find(item => item.playerId === row.playerId);
+      assert.deepEqual([actual.total, actual.games, actual.average, actual.positive], [row.total, row.games, row.average, row.positive]);
+    }
+    assert.deepEqual(standing(model.history.at(-1).rows), standing(model.boards.seasonTotal));
+    for (const item of model.honors) {
+      const source = computed.board.find(row => row.scope === season && row.honorId === item.honorId);
+      assert.deepEqual(item.ranking, source.details.ranking);
+      assert.deepEqual(item.leaders, source.winners.length ? source.winners : source.status === "PENDING_TIEBREAK"
+        ? source.details.ranking.filter(row => row.rank === 1).map(row => row.player) : []);
+    }
+  }
+  assert.equal(JSON.stringify({ players, matches, board: computed.board }), original);
+});

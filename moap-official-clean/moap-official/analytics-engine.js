@@ -62,7 +62,7 @@ function sortedMatches(matches) {
   );
 }
 
-function eligiblePlayers(players, season) {
+export function eligiblePlayers(players, season) {
   return players.filter(player => seasonNumber(player.joinSeason) <= seasonNumber(season));
 }
 
