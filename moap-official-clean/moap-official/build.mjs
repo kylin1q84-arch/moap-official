@@ -24,6 +24,7 @@ const sourceFiles = [
   'certified-data.js',
   'honor-details.js',
   'analytics-engine.js',
+  'monthly-honor-engine.js',
   'records-engine.js',
   'goat-engine.js',
   'data-validation.js',

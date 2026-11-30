@@ -1,8 +1,9 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.7/+esm";
 import { CERTIFIED_SNAPSHOT } from "./certified-data.js";
 const CERTIFIED_BASELINE_LABEL = `认证基线快照 · 截至 ${CERTIFIED_SNAPSHOT.meta.releaseDate} · ${CERTIFIED_SNAPSHOT.meta.matches} 场`;
-import { HONOR_CATALOG, CORE_HONOR_IDS } from "./honor-details.js";
+import { HONOR_CATALOG, OFFICIAL_HONOR_IDS } from "./honor-details.js";
 import { calculateHonorSystem, buildMoapStatusCenter, formatMvpStars } from "./analytics-engine.js?v=season-race-1";
+import { calculateMonthlyHonorSystem } from "./monthly-honor-engine.js?v=h004-monthly-1";
 import { buildRecordCenter, buildDataLeaderboard, scoredSeasonIds } from "./records-engine.js?v=season-race-2";
 import { buildGoatSystem } from "./goat-engine.js";
 import { validateMoapData } from "./data-validation.js";
@@ -132,12 +133,13 @@ function safeHonorName(item={}){
   return honorDisplayName(item?.honorId,"荣誉");
 }
 function officialHonorStats(honors=[]){
-  const official=honors.filter(h=>CORE_HONOR_IDS.has(h.honorId));
+  const official=honors.filter(h=>OFFICIAL_HONOR_IDS.has(h.honorId));
   return {
     honorCount:official.length,
     titles:official.filter(h=>h.honorId==="H001").length,
     peakTitles:official.filter(h=>h.honorId==="H002").length,
     mvAwards:official.filter(h=>h.honorId==="H003").length,
+    monthlyAwards:official.filter(h=>h.honorId==="H004").length,
     honorTypes:new Set(official.map(h=>h.honorId)).size
   };
 }
@@ -151,11 +153,17 @@ function officialHonorRanking(players,stats){
     return {...row,rank};
   });
 }
+function mergeMonthlyHonorSystem(system,players,matches){
+  const monthly=calculateMonthlyHonorSystem(players,matches);
+  const honors={...system.honors};
+  players.forEach(player=>{honors[player.playerId]=[...(system.honors?.[player.playerId]||[]),...(monthly.honors?.[player.playerId]||[])];});
+  return {...system,honors,board:[...(system.board||[]),...(monthly.board||[])]};
+}
 function applyAnalyticsToState(target){
   if(!target?.players || !target?.matches)return target;
   target.matches.forEach(match=>{match.venue=normalizedVenue(match.matchId,match.venue);});
   const orderedMatches=[...target.matches].sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.round||0)-Number(b.round||0)||String(a.matchId).localeCompare(String(b.matchId)));
-  const system=calculateHonorSystem(target.players,orderedMatches);
+  const system=mergeMonthlyHonorSystem(calculateHonorSystem(target.players,orderedMatches),target.players,orderedMatches);
   target.honors=system.honors;
   target.honorBoard=system.board;
   target.honorCatalog=system.catalog;
@@ -176,7 +184,7 @@ function applyAnalyticsToState(target){
   const goatBy=Object.fromEntries(target.goat.map(x=>[x.playerId,x]));
   (target.leaderboard||[]).forEach(row=>{
     const h=stats[row.playerId],g=goatBy[row.playerId];
-    if(h){row.honorCount=h.honorCount;row.titles=h.titles;row.peakTitles=h.peakTitles;row.mvAwards=h.mvAwards;}
+    if(h){row.honorCount=h.honorCount;row.titles=h.titles;row.peakTitles=h.peakTitles;row.mvAwards=h.mvAwards;row.monthlyAwards=h.monthlyAwards;}
     if(g){row.goatIndex=g.goatIndex;row.goatRank=g.rank;}
   });
   target.players.forEach(p=>{
@@ -302,7 +310,7 @@ function buildLiveState(db){
     sourceMatchIds:m.sourceMatchIds||[m.id],primarySourceMatchId:m.primarySourceMatchId||m.id,sourceOrdinalStart:m.sourceOrdinalStart??null,sourceRounds:m.sourceRounds||[m.round],isSplitSession:!!m.isSplitSession,
     results:(resultMap[m.id]||[]).map(r=>({playerId:r.player_id,player:nameBy[r.player_id]||r.player_id,score:r.score==null?null:Number(r.score),isMvp:!!r.is_mvp,isAbsent:!!r.is_absent}))
   }));
-  const honorSystem=calculateHonorSystem(players,matches);
+  const honorSystem=mergeMonthlyHonorSystem(calculateHonorSystem(players,matches),players,matches);
   const honors=honorSystem.honors;
   const seasonIds=[...new Set([...(db.seasons||[]).map(s=>s.id),...matches.map(m=>m.season)])].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
   const seasons=seasonIds.map(id=>{const x=(db.seasons||[]).find(s=>s.id===id);return {id,name:x?.name||id,status:x?.status||"closed"};});
@@ -333,7 +341,7 @@ function buildLiveState(db){
   const goatSystem=buildGoatSystem(players,matches,honors,recordCenter,previousGoat);
   const goat=goatSystem.rows;
   const goatBy=Object.fromEntries(goat.map(x=>[x.playerId,x]));
-  const leaderboard=players.map(p=>{const c=metrics(p.playerId),h=honorStats[p.playerId],g=goatBy[p.playerId];return {playerId:p.playerId,player:p.name,...c,honorCount:h.honorCount,titles:h.titles,peakTitles:h.peakTitles,mvAwards:h.mvAwards,goatIndex:g.goatIndex,goatRank:g.rank};});
+  const leaderboard=players.map(p=>{const c=metrics(p.playerId),h=honorStats[p.playerId],g=goatBy[p.playerId];return {playerId:p.playerId,player:p.name,...c,honorCount:h.honorCount,titles:h.titles,peakTitles:h.peakTitles,mvAwards:h.mvAwards,monthlyAwards:h.monthlyAwards,goatIndex:g.goatIndex,goatRank:g.rank};});
   const seasonStats={};seasonIds.forEach(s=>seasonStats[s]=players.map(p=>{const c=metrics(p.playerId,s);return {playerId:p.playerId,player:p.name,games:c.games,total:c.total,average:c.average,positiveRate:c.positiveRate,mvps:c.mvps,best:c.best,worst:c.worst,fourAverage:c.fourAverage,fiveAverage:c.fiveAverage,explosionCount:c.explosionCount,explosionPoints:c.explosionPoints,explosionAverage:c.explosionAverage,explosionRate:c.explosionRate};}));
   const profiles={};players.forEach(p=>{const c=metrics(p.playerId),h=honorStats[p.playerId];profiles[p.playerId]={name:p.name,games:c.games,total:c.total,average:c.average,positiveRate:c.positiveRate,mvps:c.mvps,absences:c.absences,best:c.best,worst:c.worst,honorRank:honorRank[p.playerId],...h};});
 
@@ -793,10 +801,6 @@ function monthLabel(month){
   if(!/^\d{4}-\d{2}$/.test(String(month)))return month||"—";
   const [y,m]=month.split("-");return `${y}年${Number(m)}月`;
 }
-function normalizeRows(rows,getter){
-  const values=rows.map(getter).map(Number),lo=Math.min(...values),hi=Math.max(...values);
-  return row=>Math.abs(hi-lo)<1e-9?(Math.abs(hi)<1e-9?0:.5):(Number(getter(row))-lo)/(hi-lo);
-}
 function monthlyPlayerStats(month){
   const matches=(state.matches||[]).filter(m=>String(m.date||"").startsWith(month));
   return (state.players||[]).map(p=>{
@@ -813,19 +817,6 @@ function monthlyPlayerStats(month){
     const explosionPoints=explosions.reduce((n,x)=>n+x.score,0);
     return {playerId:p.playerId,player:p.name,games:entries.length,total:entries.reduce((n,x)=>n+x.score,0),average:entries.reduce((n,x)=>n+x.score,0)/entries.length,mvpCount:mvps.length,mvpPoints:mvps.reduce((n,x)=>n+x.score,0),positiveCount:positive.length,positivePoints:positive.reduce((n,x)=>n+x.score,0),positiveRate:positive.length/entries.length,explosionCount:explosions.length,explosionPoints,explosionAverage:explosions.length?explosionPoints/explosions.length:0,explosionRate:explosions.length/entries.length,soloCount:solo.length,soloPoints:solo.reduce((n,x)=>n+x.score,0),best:Math.max(...entries.map(x=>x.score)),worst:Math.min(...entries.map(x=>x.score)),maxDominance:Math.max(...entries.map(x=>x.dominance)),entries};
   }).filter(Boolean);
-}
-function monthlyBestPlayer(rows){
-  if(!rows.length)return null;
-  const nTotal=normalizeRows(rows,r=>r.total),nAvg=normalizeRows(rows,r=>r.average),nMvpCount=normalizeRows(rows,r=>r.mvpCount),nMvpPoints=normalizeRows(rows,r=>r.mvpPoints),nPosCount=normalizeRows(rows,r=>r.positiveCount),nPosRate=normalizeRows(rows,r=>r.positiveRate),nExplosionRate=normalizeRows(rows,r=>r.explosionRate),nExplosionAverage=normalizeRows(rows,r=>r.explosionAverage),nSolo=normalizeRows(rows,r=>r.soloCount),nSoloPoints=normalizeRows(rows,r=>r.soloPoints);
-  const rated=rows.map(r=>{
-    const mvp=nMvpCount(r)*.6+nMvpPoints(r)*.4;
-    const positive=nPosCount(r)*.6+nPosRate(r)*.4;
-    const explosion=nExplosionRate(r)*.60+nExplosionAverage(r)*.40;
-    const solo=nSolo(r)*.6+nSoloPoints(r)*.4;
-    const score=(nTotal(r)*.30+nAvg(r)*.15+mvp*.20+positive*.20+explosion*.10+solo*.05)*100;
-    return {...r,monthlyScore:Number(score.toFixed(1))};
-  }).sort((a,b)=>b.monthlyScore-a.monthlyScore||b.total-a.total||b.average-a.average||String(a.playerId).localeCompare(String(b.playerId)));
-  return rated[0];
 }
 function monthlyBestStage(month,predicate,label){
   const matches=(state.matches||[]).filter(m=>String(m.date||"").startsWith(month));
@@ -862,11 +853,27 @@ function latestRecapHtml(){
   if(!recap)return '<div class="empty">暂无牌局可生成战报</div>';
   return `<article class="ai-recap ai-recap-detailed"><div class="ai-recap-head"><div><span class="chip gold">MOAP 赛后简报</span><h3>${escapeHtml(recap.title)}</h3><small>${escapeHtml(recap.meta)}</small></div></div><p>${escapeHtml(recap.body)}</p><div class="recap-bullets">${recap.bullets.map(x=>`<div>${escapeHtml(x)}</div>`).join("")}</div>${recap.recordNotes.length?`<div class="recap-records"><strong>纪录动态</strong>${recap.recordNotes.map(x=>`<span>${escapeHtml(x)}</span>`).join("")}</div>`:""}<div class="match-scores">${recap.scores.map(x=>`<span class="score-pill ${x.isMvp?"mvp":""}">${escapeHtml(x.player)} <b class="${scoreClass(x.score)}">${fmtScore(x.score)}</b>${x.isMvp?" · MVP":""}</span>`).join("")}</div></article>`;
 }
+function monthlyHonorPanelHtml(award,month){
+  const ranking=award?.details?.ranking||[];
+  const leaders=ranking.filter(row=>row.rank===1);
+  const official=award?.status==="OFFICIAL_AWARDED";
+  const notAwarded=award?.status==="NOT_AWARDED";
+  const primary=leaders[0]||null;
+  const metrics=primary?.metrics||{};
+  const names=official?(award?.winners||[]):notAwarded?[]:leaders.map(row=>row.player);
+  const statusLabel=official?"正式获奖":notAwarded?"本月不颁发":names.length?(leaders.length>1?"实时并列暂列":"实时暂列第一"):"等待有效月资格";
+  const title=names.length?names.join(" / "):notAwarded?"本月无获奖者":"暂无符合资格的牌手";
+  const summary=award?.summary||"本月暂无可用的H004评选数据。";
+  const topHtml=ranking.slice(0,3).map(row=>{const m=row.metrics||{};return `<div class="monthly-honor-top-row"><span class="rank">#${row.rank}</span><strong>${escapeHtml(row.player)}</strong><b>${Number(m.starEfficiency||0).toFixed(2)}星/场</b><small>${Number(m.totalStars||0)}星 · ${Number(m.games||0)}场</small></div>`;}).join("");
+  const stats=primary?`<div class="monthly-honor-kpis"><div><span>有效参赛</span><b>${Number(metrics.games||0)}场</b></div><div><span>MVP累计星数</span><b>${Number(metrics.totalStars||0)}★</b></div><div><span>MVP次数</span><b>${Number(metrics.mvpCount||0)}次</b></div><div><span>场均积分</span><b>${fmtAvg(metrics.average)}</b></div><div><span>非负分率</span><b>${fmtPct(metrics.nonNegativeRate)}</b></div></div>`:"";
+  const top=topHtml?`<div class="monthly-honor-top"><h4>H004星效排名 · 前三</h4>${topHtml}</div>`:"";
+  return `<section class="monthly-honor-panel"><div class="monthly-hero monthly-honor-hero"><div><span>H004 · ${escapeHtml(monthLabel(month))} · ${escapeHtml(statusLabel)}</span><h4>MOAP月最佳牌手 · ${escapeHtml(title)}</h4><p>${escapeHtml(summary)}</p></div><b>${primary?Number(metrics.starEfficiency||0).toFixed(2):"—"}<small>星/场</small></b></div>${stats}${top}</section>`;
+}
 function renderMonthlyReport(){
   const select=$("#monthlyReportMonth"),months=availableReportMonths();if(!select)return;
   if(!monthlyReportMonth||!months.includes(monthlyReportMonth)||(!monthlyReportMonthTouched&&monthlyReportMonth!==months[0]))monthlyReportMonth=months[0]||"";
   select.innerHTML=months.map(m=>`<option value="${m}">${monthLabel(m)}</option>`).join("")||'<option value="">暂无月份</option>';select.value=monthlyReportMonth;
-  const matches=(state.matches||[]).filter(m=>String(m.date||"").startsWith(monthlyReportMonth));const rows=monthlyPlayerStats(monthlyReportMonth),best=monthlyBestPlayer(rows);const holder=$("#monthlyReport");
+  const matches=(state.matches||[]).filter(m=>String(m.date||"").startsWith(monthlyReportMonth));const rows=monthlyPlayerStats(monthlyReportMonth),monthlyHonor=(state.honorBoard||[]).find(item=>item.honorId==="H004"&&item.scope===monthlyReportMonth);const holder=$("#monthlyReport");
   if(!matches.length||!rows.length){holder.innerHTML='<div class="empty">该月份暂无牌局。</div>';return;}
   const firstIndex=(state.matches||[]).findIndex(m=>m.matchId===matches[0].matchId),lastIndex=(state.matches||[]).findIndex(m=>m.matchId===matches.at(-1).matchId),season=matches.at(-1).season;
   const beforeRanks=seasonRankSnapshot((state.matches||[]).slice(0,Math.max(0,firstIndex)),season),afterRanks=seasonRankSnapshot((state.matches||[]).slice(0,lastIndex+1),season);
@@ -879,8 +886,7 @@ function renderMonthlyReport(){
   const explosionText=[...rows].sort((a,b)=>b.explosionCount-a.explosionCount||b.explosionPoints-a.explosionPoints||b.explosionAverage-a.explosionAverage||String(a.playerId).localeCompare(String(b.playerId))).map(r=>`${r.player} ${r.explosionCount}场 / ${fmtScore(r.explosionPoints)} / 场均${fmtAvg(r.explosionAverage)}`).join("；");
   const soloText=[...rows].sort((a,b)=>b.soloCount-a.soloCount||b.soloPoints-a.soloPoints).map(r=>`${r.player} ${r.soloCount}次 / ${fmtScore(r.soloPoints)}`).join("；");
   const stageText=[bestPositive,bestMvp,bestExplosion].filter(Boolean).map(x=>`${x.player} ${x.label}${x.length}场，阶段${fmtScore(x.points)} (${x.start}→${x.end})`).join("；")||"本月暂无连续表现记录";
-  const now=new Date(),currentMonth=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`,bestTitle=monthlyReportMonth===currentMonth?"当前月综合领先":"月度综合领先";
-  holder.innerHTML=`<div class="monthly-hero"><div><span>${escapeHtml(monthLabel(monthlyReportMonth))}</span><h4>${bestTitle} · ${escapeHtml(best?.player||"—")}</h4><p>月度综合评分 ${best?.monthlyScore??"—"}</p></div><b>${best?.monthlyScore??"—"}</b></div><div class="monthly-kpis"><div><span>本月牌局</span><b>${matches.length}场</b></div><div><span>最高单场</span><b class="${scoreClass(topSingle?.score)}">${escapeHtml(topSingle?.player||"—")} ${fmtScore(topSingle?.score)}</b></div><div><span>最低单场</span><b class="${scoreClass(lowSingle?.score)}">${escapeHtml(lowSingle?.player||"—")} ${fmtScore(lowSingle?.score)}</b></div><div><span>最大领先分差</span><b>${escapeHtml(maxLead?.player||"—")} ${maxLead?`${Number(maxLead.dominance)>=0?"+":""}${Number(maxLead.dominance).toFixed(1)}`:"—"}</b></div></div><div class="monthly-section"><h4>本月积分及赛季排名变化</h4><div class="table-scroll"><table><thead><tr><th>月排名</th><th>牌手</th><th>场次</th><th>本月积分</th><th>本月场均</th><th>${escapeHtml(season)}排名变化</th></tr></thead><tbody>${standingRows}</tbody></table></div></div><div class="monthly-grid"><article><h4>MVP情况</h4><p>${escapeHtml(mvpText)}</p></article><article><h4>正分情况</h4><p>${escapeHtml(positiveText)}</p></article><article><h4>爆发情况</h4><p>${escapeHtml(explosionText)}</p></article><article><h4>独赢</h4><p>${escapeHtml(soloText)}</p></article></div><div class="monthly-section"><h4>本月最佳连续表现</h4><p>${escapeHtml(stageText)}</p></div><div class="monthly-section"><h4>本月新创造 / 打破的纪录</h4>${recordEvents.length?`<div class="monthly-record-list">${recordEvents.map(e=>`<span><b>${escapeHtml(e.type)}</b> · ${escapeHtml(e.players)} · ${escapeHtml(e.name)} ${escapeHtml(e.value)} <small>${escapeHtml(e.date)} · ${escapeHtml(e.matchId)}</small></span>`).join("")}</div>`:'<p class="muted">本月没有新增、打破或追平当前有效纪录。</p>'}</div><small class="monthly-method">月度综合评分：本月总积分30% + 本月场均积分15% + 本月MVP表现20% + 本月正分表现20% + 本月爆发表现10% + 本月独赢表现5%。</small>`;
+  holder.innerHTML=`${monthlyHonorPanelHtml(monthlyHonor,monthlyReportMonth)}<div class="monthly-kpis"><div><span>本月牌局</span><b>${matches.length}场</b></div><div><span>最高单场</span><b class="${scoreClass(topSingle?.score)}">${escapeHtml(topSingle?.player||"—")} ${fmtScore(topSingle?.score)}</b></div><div><span>最低单场</span><b class="${scoreClass(lowSingle?.score)}">${escapeHtml(lowSingle?.player||"—")} ${fmtScore(lowSingle?.score)}</b></div><div><span>最大领先分差</span><b>${escapeHtml(maxLead?.player||"—")} ${maxLead?`${Number(maxLead.dominance)>=0?"+":""}${Number(maxLead.dominance).toFixed(1)}`:"—"}</b></div></div><div class="monthly-section"><h4>本月积分及赛季排名变化</h4><div class="table-scroll"><table><thead><tr><th>积分排名</th><th>牌手</th><th>场次</th><th>本月积分</th><th>本月场均</th><th>${escapeHtml(season)}排名变化</th></tr></thead><tbody>${standingRows}</tbody></table></div></div><div class="monthly-grid"><article><h4>MVP情况</h4><p>${escapeHtml(mvpText)}</p></article><article><h4>正分情况</h4><p>${escapeHtml(positiveText)}</p></article><article><h4>爆发情况</h4><p>${escapeHtml(explosionText)}</p></article><article><h4>独赢</h4><p>${escapeHtml(soloText)}</p></article></div><div class="monthly-section"><h4>本月最佳连续表现</h4><p>${escapeHtml(stageText)}</p></div><div class="monthly-section"><h4>本月新创造 / 打破的纪录</h4>${recordEvents.length?`<div class="monthly-record-list">${recordEvents.map(e=>`<span><b>${escapeHtml(e.type)}</b> · ${escapeHtml(e.players)} · ${escapeHtml(e.name)} ${escapeHtml(e.value)} <small>${escapeHtml(e.date)} · ${escapeHtml(e.matchId)}</small></span>`).join("")}</div>`:'<p class="muted">本月没有新增、打破或追平当前有效纪录。</p>'}</div>`;
 }
 function renderOverview(){
   const goat=[...(state.goat||[])].sort((a,b)=>a.rank-b.rank)[0]||{};
@@ -1872,11 +1878,11 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeRivalDetailModal();});
 
-function scopeOrder(scope){if(scope==="CAREER")return 999;const n=Number(String(scope).replace(/\D/g,""));return Number.isFinite(n)?n:500;}
+function scopeOrder(scope){if(scope==="CAREER")return 999;const month=String(scope).match(/^(\d{4})-(\d{2})$/);if(month)return 1000+Number(month[1])*12+Number(month[2]);const n=Number(String(scope).replace(/\D/g,""));return Number.isFinite(n)?n:500;}
 function groupPlayerHonors(honors){
-  const catalog=HONOR_CATALOG.filter(item=>CORE_HONOR_IDS.has(item.honorId));
+  const catalog=HONOR_CATALOG.filter(item=>OFFICIAL_HONOR_IDS.has(item.honorId));
   const map=new Map(catalog.map(item=>[item.honorId,{honorId:item.honorId,name:safeHonorName(item),awards:[]}]));
-  honors.filter(h=>CORE_HONOR_IDS.has(h.honorId)).forEach(h=>{
+  honors.filter(h=>OFFICIAL_HONOR_IDS.has(h.honorId)).forEach(h=>{
     const group=map.get(h.honorId);if(group)group.awards.push(h);
   });
   const catalogOrder=Object.fromEntries(catalog.map((item,index)=>[item.honorId,index]));
@@ -1887,7 +1893,8 @@ function groupPlayerHonors(honors){
 const HONOR_ICON_PATHS={
   H001:'<path d="M10 5.5h12v7.3c0 6.1-2.4 9.2-6 9.2s-6-3.1-6-9.2z"/><path d="M10 8H5.5v3.3c0 4.5 2.5 6.4 6.3 6.4M22 8h4.5v3.3c0 4.5-2.5 6.4-6.3 6.4"/><path d="M16 22v4M11.5 26h9M9.5 29h13"/>',
   H002:'<path d="M16 3.5 27 16 16 28.5 5 16Z"/><path d="m9.5 17 6.5-7 6.5 7"/><path d="m12.5 19 3.5-3.5 3.5 3.5"/>',
-  H003:'<path d="m16 3.5 3.7 8 8.8 1.1-6.5 6.1 1.7 8.7L16 23.1l-7.7 4.3 1.7-8.7-6.5-6.1 8.8-1.1z"/><path d="m16 10.3 1.7 4 4.3.4-3.2 3 1 4.2-3.8-2.2-3.8 2.2 1-4.2-3.2-3 4.3-.4z" opacity=".65"/>'
+  H003:'<path d="m16 3.5 3.7 8 8.8 1.1-6.5 6.1 1.7 8.7L16 23.1l-7.7 4.3 1.7-8.7-6.5-6.1 8.8-1.1z"/><path d="m16 10.3 1.7 4 4.3.4-3.2 3 1 4.2-3.8-2.2-3.8 2.2 1-4.2-3.2-3 4.3-.4z" opacity=".65"/>',
+  H004:'<rect x="5" y="6" width="22" height="21" rx="3"/><path d="M10 3v6M22 3v6M5 12h22"/><path d="m16 15 1.5 3 3.5.5-2.5 2.4.6 3.4-3.1-1.6-3.1 1.6.6-3.4-2.5-2.4 3.5-.5z"/>'
 };
 function renderHonorIcon(honorId){
   const paths=HONOR_ICON_PATHS[honorId];
@@ -1895,7 +1902,7 @@ function renderHonorIcon(honorId){
 }
 function profileHonorRowHtml(group){
   const earned=group.awards.length>0;
-  const scopes=earned?group.awards.map(h=>h.scope==="CAREER"?"生涯":h.scope).join(" · "):"尚未获得";
+  const scopes=earned?group.awards.map(h=>h.scope==="CAREER"?"生涯":h.honorId==="H004"?monthLabel(h.scope):h.scope).join(" · "):"尚未获得";
   const content=`<span class="profile-honor-name"><span class="profile-honor-title">${renderHonorIcon(group.honorId)}<strong>${escapeHtml(safeHonorName(group))}</strong></span><b>×${group.awards.length}</b></span><span class="profile-honor-seasons">${escapeHtml(scopes)}</span>`;
   if(!earned)return `<div class="profile-honor-row is-unearned" aria-disabled="true">${content}</div>`;
   return `<button type="button" class="profile-honor-row profile-honor-clickable" data-profile-honor="${escapeHtml(group.honorId)}" aria-label="查看${escapeHtml(safeHonorName(group))}荣誉履历">${content}</button>`;
@@ -1927,7 +1934,7 @@ function mvpRankingHtml(award){
 }
 function profileHonorSeasonCardHtml({award,title,summary,body,isOpen=false}){
   const panelId=`profile-honor-season-${award.honorId||"honor"}-${award.scope||"season"}`.replace(/[^A-Za-z0-9_-]/g,"-");
-  return `<article class="profile-honor-season-card ${isOpen?"is-open":""}" data-profile-honor-season><button type="button" class="profile-honor-season-toggle" data-profile-honor-season-toggle aria-expanded="${isOpen?"true":"false"}" aria-controls="${escapeHtml(panelId)}"><span class="profile-honor-season-title"><small>${escapeHtml(award.scope)}</small><strong>${escapeHtml(title)}</strong></span><b class="profile-honor-season-summary">${escapeHtml(summary)}</b><span class="profile-honor-season-chevron" aria-hidden="true"></span></button><div class="profile-honor-season-collapse" id="${escapeHtml(panelId)}" aria-hidden="${isOpen?"false":"true"}" ${isOpen?"":"inert"}><div class="profile-honor-season-clip"><div class="profile-honor-season-content">${body}</div></div></div></article>`;
+  return `<article class="profile-honor-season-card ${isOpen?"is-open":""}" data-profile-honor-season><button type="button" class="profile-honor-season-toggle" data-profile-honor-season-toggle aria-expanded="${isOpen?"true":"false"}" aria-controls="${escapeHtml(panelId)}"><span class="profile-honor-season-title"><small>${escapeHtml(award.honorId==="H004"?monthLabel(award.scope):award.scope)}</small><strong>${escapeHtml(title)}</strong></span><b class="profile-honor-season-summary">${escapeHtml(summary)}</b><span class="profile-honor-season-chevron" aria-hidden="true"></span></button><div class="profile-honor-season-collapse" id="${escapeHtml(panelId)}" aria-hidden="${isOpen?"false":"true"}" ${isOpen?"":"inert"}><div class="profile-honor-season-clip"><div class="profile-honor-season-content">${body}</div></div></div></article>`;
 }
 function championSeasonDetailHtml(award,isOpen=false){
   const row=honorWinnerRow(award),m=row?.metrics||{},tie=award?.details?.tiebreak||{},basis=tie.triggered?(tie.decidedLabel||"全部条件相同"):"累计总积分";
@@ -1952,13 +1959,22 @@ function mvpSeasonDetailHtml(award,isOpen=false){
   const body=`<div class="profile-honor-winner">获奖者：<strong>${escapeHtml(award.details?.winner||"—")}</strong> · 赛季排名 #${row?.rank||1}</div><div class="profile-honor-metric-grid mvp-star-metrics">${honorStatHtml("累计MVP星数",stars)}${honorStatHtml("MVP次数",`${Number(m.mvpCount||0)}次`)}${honorStatHtml("★",`${Number(m.oneStar||0)}次`)}${honorStatHtml("★★",`${Number(m.twoStar||0)}次`)}${honorStatHtml("★★★",`${Number(m.threeStar||0)}次`)}${honorStatHtml("★★★★",`${Number(m.fourStar||0)}次`)}${honorStatHtml("★★★★★",`${Number(m.fiveStar||0)}次`)}${honorStatHtml("MVP场次累计积分",fmtScore(m.mvpPoints||0),scoreClass(m.mvpPoints||0))}${honorStatHtml("MVP率",fmtPct(m.mvpRate||0))}</div><div class="profile-honor-decision"><span>同星决胜：<b>${tie.triggered?"已触发":"未触发"}</b></span><span>最终依据：<b>${escapeHtml(basis)}</b></span><p>${escapeHtml(tie.summary||"本赛季由累计MVP星数直接决出年度最有价值牌手，未触发同星决胜。")}</p></div>${mvpRankingHtml(award)}<section class="profile-mvp-matches"><h4>每场MVP明细</h4>${matches.map(mvpMatchDetailHtml).join("")||'<div class="empty compact">暂无MVP明细</div>'}</section><details class="profile-honor-rule"><summary>查看荣誉规则</summary><p>${escapeHtml(award.details?.rule||honorCatalogItem("H003")?.rule||"")}</p></details>`;
   return profileHonorSeasonCardHtml({award,title:"MOAP年度最有价值牌手",summary:stars,body,isOpen});
 }
+function monthlyHonorRankingHtml(award){
+  const rows=award?.details?.ranking||[];
+  return `<section class="profile-honor-ranking"><h4>当月有效月资格排名</h4><div class="profile-honor-ranking-scroll"><table><thead><tr><th>排名</th><th>牌手</th><th>有效场次</th><th>MVP星效</th><th>累计星数</th><th>MVP次数</th><th>五星次数</th><th>场均积分</th><th>非负分率</th></tr></thead><tbody>${rows.map(row=>{const m=row.metrics||{};return `<tr><td>#${row.rank}</td><td>${escapeHtml(row.player)}</td><td>${Number(m.games||0)}</td><td>${Number(m.starEfficiency||0).toFixed(2)}</td><td>${Number(m.totalStars||0)}★</td><td>${Number(m.mvpCount||0)}</td><td>${Number(m.fiveStar||0)}</td><td>${escapeHtml(fmtAvg(m.average))}</td><td>${escapeHtml(fmtPct(m.nonNegativeRate))}</td></tr>`}).join("")}</tbody></table></div></section>`;
+}
+function monthlyHonorDetailHtml(award,isOpen=false){
+  const row=honorWinnerRow(award),m=row?.metrics||{},matches=row?.mvpMatches||[],tie=award?.details?.tiebreak||{};
+  const body=`<div class="profile-honor-winner">获奖者：<strong>${escapeHtml(award.details?.winner||"—")}</strong> · ${escapeHtml(monthLabel(award.scope))}</div><div class="profile-honor-metric-grid mvp-star-metrics">${honorStatHtml("MVP星效",`${Number(m.starEfficiency||0).toFixed(2)}星/场`)}${honorStatHtml("有效参赛场次",`${Number(m.games||0)}场`)}${honorStatHtml("MVP累计星数",`${Number(m.totalStars||0)}★`)}${honorStatHtml("MVP次数",`${Number(m.mvpCount||0)}次`)}${honorStatHtml("五星MVP",`${Number(m.fiveStar||0)}次`)}${honorStatHtml("四星及以上",`${Number(m.fourPlus||0)}次`)}${honorStatHtml("三星及以上",`${Number(m.threePlus||0)}次`)}${honorStatHtml("MVP场次积分",fmtScore(m.mvpPoints||0),scoreClass(m.mvpPoints||0))}${honorStatHtml("场均积分",fmtAvg(m.average))}${honorStatHtml("非负分率",fmtPct(m.nonNegativeRate))}</div><div class="profile-honor-decision"><span>同分决胜：<b>${tie.triggered?"已触发":"未触发"}</b></span><span>最终依据：<b>${escapeHtml(tie.decidedLabel||"MVP星效")}</b></span><p>${escapeHtml(tie.summary||"由MVP星效直接决出月最佳牌手。")}</p></div>${monthlyHonorRankingHtml(award)}<section class="profile-mvp-matches"><h4>当月MVP明细</h4>${matches.map(mvpMatchDetailHtml).join("")||'<div class="empty compact">当月暂无MVP记录</div>'}</section><details class="profile-honor-rule"><summary>查看荣誉规则</summary><p>${escapeHtml(award.details?.rule||honorCatalogItem("H004")?.rule||"")}</p></details>`;
+  return profileHonorSeasonCardHtml({award,title:"MOAP月最佳牌手",summary:`${Number(m.starEfficiency||0).toFixed(2)}星/场`,body,isOpen});
+}
 function openProfileHonorModal(honorId){
   const group=groupPlayerHonors(state.honors[currentPlayer]||[]).find(item=>item.honorId===honorId);
   if(!group?.awards?.length)return;
   ensureProfileHonorModal();
   const player=state.players.find(item=>item.playerId===currentPlayer);
-  const seasonSummary=group.awards.map(award=>award.honorId==="H003"?`${award.scope} · ${Number(honorWinnerRow(award)?.metrics?.totalStars||0)}★`:award.scope).join(" · ");
-  $("#profileHonorModalBody").innerHTML=`<header class="profile-honor-modal-header"><p>${escapeHtml(player?.name||"牌手")} · 荣誉履历</p><h2 id="profileHonorModalTitle">${escapeHtml(safeHonorName(group))}</h2><strong>生涯获得 ${group.awards.length} 次</strong><small>${escapeHtml(seasonSummary)}</small></header><div class="profile-honor-season-list">${group.awards.map((award,index)=>{const isLatest=index===group.awards.length-1;return award.honorId==="H001"?championSeasonDetailHtml(award,isLatest):award.honorId==="H002"?peakSeasonDetailHtml(award,isLatest):mvpSeasonDetailHtml(award,isLatest)}).join("")}</div>`;
+  const seasonSummary=group.awards.map(award=>award.honorId==="H003"?`${award.scope} · ${Number(honorWinnerRow(award)?.metrics?.totalStars||0)}★`:award.honorId==="H004"?`${monthLabel(award.scope)} · ${Number(honorWinnerRow(award)?.metrics?.starEfficiency||0).toFixed(2)}星/场`:award.scope).join(" · ");
+  $("#profileHonorModalBody").innerHTML=`<header class="profile-honor-modal-header"><p>${escapeHtml(player?.name||"牌手")} · 荣誉履历</p><h2 id="profileHonorModalTitle">${escapeHtml(safeHonorName(group))}</h2><strong>生涯获得 ${group.awards.length} 次</strong><small>${escapeHtml(seasonSummary)}</small></header><div class="profile-honor-season-list">${group.awards.map((award,index)=>{const isLatest=index===group.awards.length-1;return award.honorId==="H001"?championSeasonDetailHtml(award,isLatest):award.honorId==="H002"?peakSeasonDetailHtml(award,isLatest):award.honorId==="H003"?mvpSeasonDetailHtml(award,isLatest):monthlyHonorDetailHtml(award,isLatest)}).join("")}</div>`;
   const backdrop=$("#profileHonorModalBackdrop");backdrop.hidden=false;document.body.classList.add("modal-open");
   const panel=backdrop.querySelector(".profile-honor-modal");if(panel)panel.scrollTop=0;
 }

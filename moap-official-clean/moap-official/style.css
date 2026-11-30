@@ -6818,3 +6818,22 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
 [data-view="status"] .status-state-summary .status-state-icon.is-down{color:#E88C8C}
 [data-view="status"] .status-state-summary .status-state-icon.is-neutral,
 [data-view="status"] .status-state-summary .status-state-icon.is-muted{color:rgba(190,205,199,.72)}
+
+/* H004 · MOAP Player of the Month */
+.monthly-honor-panel{margin-bottom:12px}
+.monthly-honor-hero{align-items:center}
+.monthly-honor-hero>div{min-width:0}
+.monthly-honor-hero>b{display:flex;flex-direction:column;align-items:center;gap:4px}
+.monthly-honor-hero>b small{font-size:11px;letter-spacing:0;color:var(--muted);font-weight:600}
+.monthly-honor-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.monthly-honor-kpis>div{min-width:0;padding:10px 11px;border:1px solid rgba(215,178,91,.11);border-radius:11px;background:rgba(215,178,91,.035)}
+.monthly-honor-kpis span{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+.monthly-honor-kpis b{display:block;color:var(--text);font-size:13px;overflow-wrap:anywhere}
+.monthly-honor-top{padding:12px 13px;border:1px solid rgba(255,255,255,.055);border-radius:12px;background:rgba(255,255,255,.022)}
+.monthly-honor-top h4{margin:0 0 8px;color:var(--gold2);font-size:12px}
+.monthly-honor-top-row{display:grid;grid-template-columns:34px minmax(70px,1fr) auto auto;align-items:center;gap:9px;padding:8px 0;border-top:1px solid rgba(255,255,255,.045)}
+.monthly-honor-top-row:first-of-type{border-top:0}
+.monthly-honor-top-row strong{color:var(--text);font-size:12px}
+.monthly-honor-top-row b{color:var(--gold2);font-size:12px;white-space:nowrap}
+.monthly-honor-top-row small{color:var(--muted);font-size:11px;white-space:nowrap}
+@media(max-width:560px){.monthly-honor-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.monthly-honor-top-row{grid-template-columns:30px minmax(60px,1fr) auto}.monthly-honor-top-row small{grid-column:2/-1}.monthly-honor-hero{align-items:flex-start}}
