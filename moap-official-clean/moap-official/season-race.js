@@ -151,13 +151,13 @@ function leaderboard(model, key) {
   const headings = {
     seasonTotal: ["累计积分", "有效场次", "场均积分", "距上一名", "较上一轮"],
     average: ["场均积分", "累计积分", "有效场次", "距榜首"],
-    mvpStars: ["MVP 星数", "MVP 次数", "五星", "四星及以上", "三星及以上"],
+    mvpStars: ["MVP 星数", "MVP 次数", "三星MVP", "四星MVP", "五星MVP"],
     nonNegativeRate: ["非负分率", "非负分场次", "有效场次", "累计积分"],
   };
   const columns = {
     seasonTotal: row => [point(row.total), row.games, point(row.average), row.gap ?? "—", rankMovement(row)],
     average: row => [fmt(row.average, 2), point(row.total), row.games, fmt(Math.abs(rows[0].average - row.average), 2)],
-    mvpStars: row => [row.totalStars, row.mvpCount, row.fiveStar, row.fourPlus, row.threePlus],
+    mvpStars: row => [row.totalStars, row.mvpCount, row.threeStar, row.fourStar, row.fiveStar],
     nonNegativeRate: row => [`${fmt(row.positive.rate * 100, 2)}%`, row.positive.count, row.games, point(row.total)],
   };
   const body = rows.map(row => `<tr${row.rank === 1 ? ' class="race-first"' : ""}><td>${row.rank}</td>

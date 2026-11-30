@@ -712,7 +712,7 @@ async function renderSeasonRace(selection) {
   const request = ++seasonRaceRequest;
   const root = $('.view[data-view="season-race"]');
   try {
-    const { createSeasonRace } = await import("./season-race.js?v=2");
+    const { createSeasonRace } = await import("./season-race.js?v=3");
     if (request !== seasonRaceRequest || currentView !== "season-race") return;
     seasonRaceController ??= createSeasonRace(root, {
       getState: () => state,
