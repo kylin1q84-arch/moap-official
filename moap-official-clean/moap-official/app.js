@@ -712,7 +712,7 @@ async function renderSeasonRace(selection) {
   const request = ++seasonRaceRequest;
   const root = $('.view[data-view="season-race"]');
   try {
-    const { createSeasonRace } = await import("./season-race.js?v=3");
+    const { createSeasonRace } = await import("./season-race.js?v=4");
     if (request !== seasonRaceRequest || currentView !== "season-race") return;
     seasonRaceController ??= createSeasonRace(root, {
       getState: () => state,
@@ -1290,7 +1290,7 @@ $("#openPlayerCompare")?.addEventListener("click", async event => {
   trigger.disabled = true;
   trigger.setAttribute("aria-busy", "true");
   try {
-    const { openPlayerCompare } = await import("./player-compare.js?v=2");
+    const { openPlayerCompare } = await import("./player-compare.js?v=3");
     if (currentView !== "player") return;
     const { players, matches, goat, seasons, honors } = state;
     await openPlayerCompare(structuredClone({ players, matches, goat, seasons, honors }), {

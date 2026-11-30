@@ -188,10 +188,10 @@ const cumulativeMetrics = [
 const efficiencyMetrics = [
   ["average", "场均积分", signed],
   ["mvpRate", "MVP 获得率", pct],
-  ["nonNegativeRate", "非负分率", pct],
+  ["nonNegativeRate", "正分率", pct],
   ["best", "最高单场积分", signed],
   ["worst", "最低单场积分", signed],
-  ["longest", "最长连续非负分", number],
+  ["longest", "最长连续正分", number],
 ];
 
 function comparisonRow(label, values, format, notes = []) {
@@ -285,7 +285,7 @@ function renderAnalysis(rows, model) {
     ["相对差距最大", describeGaps(gaps, gaps[0]?.gap)],
     ["最接近", describeGaps(gaps, gaps.at(-1)?.gap)],
     ...model.performance.map((stats, i) => [`${model.players[i].name} · ${model.season === "all" ? "生涯" : model.season}表现`,
-      stats.games ? `${stats.games} 场 · 场均 ${signed(stats.average)} · 非负分率 ${pct(stats.nonNegativeRate)} · MVP 率 ${pct(stats.mvpRate)} · 最长连续非负分 ${stats.longest} 场` : emptyPerformance(stats)]),
+      stats.games ? `${stats.games} 场 · 场均 ${signed(stats.average)} · 正分率 ${pct(stats.nonNegativeRate)} · MVP 率 ${pct(stats.mvpRate)} · 最长连续正分 ${stats.longest} 场` : emptyPerformance(stats)]),
   ];
   return strengths.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join("");
 }
@@ -443,7 +443,7 @@ export async function openPlayerCompare(data, { playerId, sourceLabel, canOpen, 
     </section>
     <section class="pc-section"><h3>赛季表现对比</h3><p class="pc-muted">四人局和五人局按累计／场均积分展示。</p>
       <div class="pc-table-wrap" tabindex="0" role="region" aria-label="赛季表现对比表格"><table data-pc="season-table"><thead><tr>
-      ${["赛季", "牌手", "累计积分", "场均积分", "MVP", "非负分率", "四人局", "五人局"].map(label => `<th scope="col">${label}</th>`).join("")}</tr></thead></table></div>
+      ${["赛季", "牌手", "累计积分", "场均积分", "MVP", "正分率", "四人局", "五人局"].map(label => `<th scope="col">${label}</th>`).join("")}</tr></thead></table></div>
     </section>
     <section class="pc-section"><h3>优势分析</h3><p class="pc-muted">按各项真实数据比较。相对差距为差值绝对值除以双方绝对值最大值的两倍；相同值的差距为零。</p>
       <dl class="pc-analysis"></dl>

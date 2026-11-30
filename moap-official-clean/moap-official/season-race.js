@@ -9,7 +9,7 @@ const tabs = [
 ];
 const boards = [
   ["seasonTotal", "累计积分榜"], ["average", "场均积分榜"],
-  ["mvpStars", "MVP 星数榜"], ["nonNegativeRate", "非负分率榜"],
+  ["mvpStars", "MVP 星数榜"], ["nonNegativeRate", "正分率榜"],
 ];
 const honorCatalog = HONOR_CATALOG.filter(honor => CORE_HONOR_IDS.has(honor.honorId));
 const numericOrder = new Intl.Collator("zh-CN", { numeric: true });
@@ -152,7 +152,7 @@ function leaderboard(model, key) {
     seasonTotal: ["累计积分", "有效场次", "场均积分", "距上一名", "较上一轮"],
     average: ["场均积分", "累计积分", "有效场次", "距榜首"],
     mvpStars: ["MVP 星数", "MVP 次数", "三星MVP", "四星MVP", "五星MVP"],
-    nonNegativeRate: ["非负分率", "非负分场次", "有效场次", "累计积分"],
+    nonNegativeRate: ["正分率", "正分场次", "有效场次", "累计积分"],
   };
   const columns = {
     seasonTotal: row => [point(row.total), row.games, point(row.average), row.gap ?? "—", rankMovement(row)],
