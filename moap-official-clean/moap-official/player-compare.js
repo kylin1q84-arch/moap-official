@@ -1,4 +1,14 @@
+import { CORE_HONOR_IDS, HONOR_CATALOG } from "./honor-details.js";
+import { matchFormatLabel } from "./match-format.js";
+
 const collator = new Intl.Collator("zh-CN", { numeric: true });
+const officialHonors = HONOR_CATALOG.filter(({ honorId }) => CORE_HONOR_IDS.has(honorId));
+const sharedFilters = [
+  ["all", "全部"],
+  ["a", "A 积分领先"],
+  ["b", "B 积分领先"],
+  ["tie", "积分相同"],
+];
 const PHASES = Object.freeze({
   total: "累计积分",
   average: "场均积分变化",
@@ -19,22 +29,27 @@ function beforeJoin(season, player) {
 }
 
 // Build a comparison-only index of the normalized archive. Source rows are read-only.
-export function preparePlayerComparison({ players, matches, goat, seasons = [] }) {
+export function preparePlayerComparison({ players, matches, goat, seasons = [], honors = {} }) {
   const roster = new Map(players.map(({ playerId, name, joinSeason }) =>
     [playerId, { playerId, name, joinSeason }]));
   const seasonIds = [...new Set([...seasons.map(season => season.id), ...matches.map(match => match.season)])]
     .filter(Boolean).sort(collator.compare);
-  const indexedMatches = matches.slice().sort(compareMatchOrder).map(({ matchId, date, round, season, matchType, results }) => {
+  const indexedMatches = matches.slice().sort(compareMatchOrder).map(match => {
+    const { matchId, date, round, season, matchType, venue, results } = match;
     const scores = new Map();
     for (const { playerId, score, isAbsent, isMvp } of results) {
       const player = roster.get(playerId);
       if (!player || isAbsent || !Number.isFinite(score) || beforeJoin(season, player) || scores.has(playerId)) continue;
       scores.set(playerId, { score, isMvp: isMvp === true });
     }
-    return { matchId, date, round, season, matchType, scores };
+    return { matchId, date, round, season, matchType, venue, format: matchFormatLabel(match), scores };
   });
   const goatByPlayer = new Map(goat.map(({ playerId, goatIndex, rank }) => [playerId, { goatIndex, rank }]));
-  return { roster, seasonIds, matches: indexedMatches, goatByPlayer };
+  const honorsByPlayer = new Map(players.map(({ playerId }) => [
+    playerId, (honors[playerId] ?? []).filter(({ honorId }) => CORE_HONOR_IDS.has(honorId))
+      .map(({ honorId, scope }) => ({ honorId, scope })),
+  ]));
+  return { roster, seasonIds, matches: indexedMatches, goatByPlayer, honorsByPlayer };
 }
 
 function summarize(played) {
@@ -99,51 +114,79 @@ function careerTrajectory(matches, ids) {
   });
 }
 
+function sharedMatches(matches, aId, bId) {
+  return matches.flatMap(({ scores, ...match }) => {
+    const a = scores.get(aId);
+    const b = scores.get(bId);
+    if (!a || !b) return [];
+    const difference = a.score - b.score;
+    const outcome = difference === 0 ? "tie" : difference > 0 ? "a" : "b";
+    return [{ ...match, a, b, difference, outcome }];
+  });
+}
+
+export function filterSharedMatches(rows, filter = "all") {
+  return filter === "all" ? rows : rows.filter(row => row.outcome === filter);
+}
+
+function summarizeShared(rows) {
+  const shared = { games: rows.length, aLeads: 0, bLeads: 0, ties: 0, aTotal: 0, bTotal: 0, aMvps: 0, bMvps: 0 };
+  for (const { a, b, outcome } of rows) {
+    if (outcome === "a") shared.aLeads++;
+    else if (outcome === "b") shared.bLeads++;
+    else shared.ties++;
+    shared.aTotal += a.score;
+    shared.bTotal += b.score;
+    if (a.isMvp) shared.aMvps++;
+    if (b.isMvp) shared.bMvps++;
+  }
+  shared.difference = shared.aTotal - shared.bTotal;
+  return shared;
+}
+
 export function comparePlayers(index, aId, bId, season = "all") {
   const a = index.roster.get(aId);
   const b = index.roster.get(bId);
   if (!a || !b || aId === bId) return null;
 
-  const career = [a, b].map(({ playerId }) => ({
-    ...summarize(index.matches.flatMap(match => match.scores.has(playerId) ? [match.scores.get(playerId)] : [])),
-    ...index.goatByPlayer.get(playerId),
-  }));
-  const shared = { games: 0, aLeads: 0, bLeads: 0, ties: 0, aTotal: 0, bTotal: 0, aMvps: 0, bMvps: 0 };
-  for (const match of index.matches) {
-    const left = match.scores.get(aId);
-    const right = match.scores.get(bId);
-    if (!left || !right) continue;
-    shared.games++;
-    if (left.score > right.score) shared.aLeads++;
-    else if (left.score < right.score) shared.bLeads++;
-    else shared.ties++;
-    shared.aTotal += left.score;
-    shared.bTotal += right.score;
-    if (left.isMvp) shared.aMvps++;
-    if (right.isMvp) shared.bMvps++;
-  }
-  shared.difference = shared.aTotal - shared.bTotal;
-
+  const players = [a, b];
+  const scopedMatches = season === "all" ? index.matches : index.matches.filter(match => match.season === season);
+  const details = sharedMatches(scopedMatches, aId, bId);
   const selectedSeasons = season === "all" ? index.seasonIds : index.seasonIds.filter(id => id === season);
   const bySeason = selectedSeasons.map(id => {
-    const matches = index.matches.filter(match => match.season === id);
+    const matches = scopedMatches.filter(match => match.season === id);
     return { id, a: seasonPerformance(matches, aId, a, id), b: seasonPerformance(matches, bId, b, id) };
   });
-  const scopedMatches = season === "all" ? index.matches : index.matches.filter(match => match.season === season);
-  return { players: [a, b], career, shared, bySeason, trajectory: careerTrajectory(scopedMatches, [aId, bId]) };
+  const performance = bySeason.length === 1 && season !== "all"
+    ? [bySeason[0].a, bySeason[0].b]
+    : players.map(player => {
+      const played = scopedMatches.flatMap(match => match.scores.has(player.playerId) ? [match.scores.get(player.playerId)] : []);
+      return { ...summarize(played), beforeJoin: beforeJoin(season, player) };
+    });
+  const honors = officialHonors.map(({ honorId, name }) => ({
+    honorId, name,
+    seasons: players.map(({ playerId }) => index.honorsByPlayer.get(playerId)
+      .filter(award => award.honorId === honorId && (season === "all" || award.scope === season))
+      .map(award => award.scope).sort(collator.compare)),
+  }));
+  return {
+    season, players, performance, honors, details, shared: summarizeShared(details), bySeason,
+    goat: players.map(({ playerId }) => index.goatByPlayer.get(playerId)),
+    trajectory: careerTrajectory(scopedMatches, [aId, bId]),
+  };
 }
 
 const number = value => Number.isFinite(value) ? String(value) : "—";
 const signed = value => Number.isFinite(value)
   ? `${value > 0 ? "+" : ""}${Number.isInteger(value) ? value : value.toFixed(2)}` : "—";
 const pct = value => Number.isFinite(value) ? `${(value * 100).toFixed(2)}%` : "—";
-const metricRows = [
-  ["goatIndex", "GOAT 指数", number],
-  ["rank", "历史排名", value => Number.isFinite(value) ? `#${value}` : "—", -1],
+const cumulativeMetrics = [
   ["total", "累计积分", signed],
+  ["games", "有效参赛场次", number],
+  ["mvps", "MVP 总次数", number],
+];
+const efficiencyMetrics = [
   ["average", "场均积分", signed],
-  ["games", "参赛场次", number],
-  ["mvps", "MVP 次数", number],
   ["mvpRate", "MVP 获得率", pct],
   ["nonNegativeRate", "非负分率", pct],
   ["best", "最高单场积分", signed],
@@ -151,33 +194,45 @@ const metricRows = [
   ["longest", "最长连续非负分", number],
 ];
 
-function metricComparison([a, b]) {
-  return metricRows.map(([key, label, format, direction = 1]) => {
-    const left = a[key], right = b[key];
-    const comparable = Number.isFinite(left) && Number.isFinite(right)
-      && (!["total", "mvps", "longest"].includes(key) || (a.games > 0 && b.games > 0));
-    const lead = comparable ? Math.sign((left - right) * direction) : 0;
-    const magnitude = Math.max(Math.abs(left), Math.abs(right));
-    const gap = comparable ? (magnitude ? Math.abs(left / magnitude - right / magnitude) / 2 : 0) : null;
-    return { label, left, right, format, lead, gap };
-  });
+function comparisonRow(label, values, format, notes = []) {
+  const [left, right] = values;
+  const comparable = Number.isFinite(left) && Number.isFinite(right);
+  const lead = comparable ? Math.sign(left - right) : 0;
+  const magnitude = Math.max(Math.abs(left), Math.abs(right));
+  const gap = comparable ? (magnitude ? Math.abs(left / magnitude - right / magnitude) / 2 : 0) : null;
+  return { label, values, format, lead, gap, notes, magnitude };
+}
+
+const emptyPerformance = stats => stats.beforeJoin ? "尚未加入" : "暂无有效数据";
+function metricComparison(metrics, stats) {
+  return metrics.map(([key, label, format]) => comparisonRow(label,
+    stats.map(row => row.games ? row[key] : null), format,
+    stats.map(row => row.games ? "" : emptyPerformance(row))));
 }
 
 const escape = value => String(value ?? "").replace(/[&<>"']/g, char =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
 function renderStrength(rows) {
-  return rows.map(({ label, left, right, format, lead, gap }) => {
-    const bar = lead ? `<i aria-hidden="true" style="--pc-meter:${(30 + gap * 70).toFixed(2)}%"></i><span class="pc-sr-only">该项领先</span>` : "";
+  return rows.map(({ label, values, format, lead, gap, notes, magnitude }) => {
+    const cells = values.map((value, side) => {
+      const key = side === 0 ? "a" : "b";
+      const leading = lead === (side === 0 ? 1 : -1);
+      const width = magnitude ? 100 * Math.abs(value) / magnitude : 0;
+      const bar = gap !== null ? `<span class="pc-meter" aria-hidden="true"><i style="--pc-meter:${width.toFixed(2)}%"></i></span>` : "";
+      return `<dd class="pc-${key} pc-metric-${key}${leading ? " pc-lead" : ""}">
+        ${value === null && notes[side] ? `<small>${escape(notes[side])}</small>` : format(value)}
+        ${value !== null && notes[side] ? `<small>${escape(notes[side])}</small>` : ""}
+        ${bar}${leading ? '<span class="pc-sr-only">该项领先</span>' : ""}
+      </dd>`;
+    });
     return `<div class="pc-metric">
-      <dt>${label}</dt>
-      <dd class="pc-metric-a${lead > 0 ? " pc-lead" : ""}">${format(left)}${lead > 0 ? bar : ""}</dd>
-      <dd class="pc-metric-b${lead < 0 ? " pc-lead" : ""}">${format(right)}${lead < 0 ? bar : ""}</dd>
+      <dt>${escape(label)}</dt>${cells.join("")}
     </div>`;
   }).join("");
 }
 
-function renderShared(data, a, b) {
+function renderShared(data, a, b, comparable) {
   const items = [
     ["共同参赛", number(data.games)],
     [`${a} · 同场积分领先`, number(data.aLeads)],
@@ -187,17 +242,27 @@ function renderShared(data, a, b) {
     [`${a} · 同场 MVP`, number(data.aMvps)],
     [`${b} · 同场 MVP`, number(data.bMvps)],
   ];
-  return items.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${value}</dd></div>`).join("");
+  return items.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${comparable ? value : "—"}</dd></div>`).join("");
+}
+
+function renderSharedRows(rows) {
+  const score = result => `${signed(result.score)}${result.isMvp ? ' <span class="pc-mvp">MVP</span>' : ""}`;
+  return rows.map(row => `<tr data-outcome="${row.outcome}">
+    <td>${escape(row.date)}</td><td>${escape(row.season)}</td><td>${escape(row.round)}</td>
+    <th scope="row">${escape(row.matchId)}</th><td>${escape(row.matchType)} · ${escape(row.format)}</td>
+    <td>${escape(row.venue || "未填写")}</td><td class="pc-a">${score(row.a)}</td>
+    <td class="pc-b">${score(row.b)}</td><td>${signed(row.difference)}</td>
+  </tr>`).join("") || '<tr><td colspan="9">此筛选下暂无共同牌局</td></tr>';
 }
 
 function renderSeasonRows(seasons, names) {
-  const fields = (stats, type) => {
-    if (stats.beforeJoin || !stats.games) return `<td colspan="6">${stats.beforeJoin ? "尚未加入" : "无有效成绩"}</td>`;
+  const fields = stats => {
+    if (!stats.games) return `<td colspan="6">${emptyPerformance(stats)}</td>`;
     const formatType = row => row.games ? `${signed(row.total)} / ${signed(row.average)}（${row.games} 场）` : "—";
     return `<td>${signed(stats.total)}</td><td>${signed(stats.average)}</td><td>${stats.mvps}</td>
       <td>${pct(stats.nonNegativeRate)}</td><td>${formatType(stats.four)}</td><td>${formatType(stats.five)}</td>`;
   };
-  return seasons.flatMap(({ id, a, b }) => [a, b].map((stats, i) => `<tr>
+  return seasons.map(({ id, a, b }) => [a, b].map((stats, i) => `<tr>
     ${i === 0 ? `<th scope="rowgroup" rowspan="2">${escape(id)}</th>` : ""}
     <th scope="row">${escape(names[i])}</th>${fields(stats)}
   </tr>`).join("")).map(rows => `<tbody>${rows}</tbody>`).join("")
@@ -207,7 +272,7 @@ function renderSeasonRows(seasons, names) {
 function describeGaps(sorted, gap) {
   if (gap == null) return "暂无可比数据";
   return sorted.filter(row => row.gap === gap)
-    .map(row => `${row.label}（${row.format(row.left)} / ${row.format(row.right)}）`).join("、");
+    .map(row => `${row.label}（${row.values.map(row.format).join(" / ")}）`).join("、");
 }
 
 function renderAnalysis(rows, model) {
@@ -219,8 +284,8 @@ function renderAnalysis(rows, model) {
     [`${b}优势指标`, advantages(-1)],
     ["相对差距最大", describeGaps(gaps, gaps[0]?.gap)],
     ["最接近", describeGaps(gaps, gaps.at(-1)?.gap)],
-    ...model.career.map((career, i) => [`${model.players[i].name} · 生涯表现`,
-      career.games ? `${career.games} 场 · 场均 ${signed(career.average)} · 非负分率 ${pct(career.nonNegativeRate)} · MVP 率 ${pct(career.mvpRate)} · 最长连续非负分 ${career.longest} 场` : "暂无有效参赛记录"]),
+    ...model.performance.map((stats, i) => [`${model.players[i].name} · ${model.season === "all" ? "生涯" : model.season}表现`,
+      stats.games ? `${stats.games} 场 · 场均 ${signed(stats.average)} · 非负分率 ${pct(stats.nonNegativeRate)} · MVP 率 ${pct(stats.mvpRate)} · 最长连续非负分 ${stats.longest} 场` : emptyPerformance(stats)]),
   ];
   return strengths.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join("");
 }
@@ -301,7 +366,7 @@ function loadStyles() {
   stylesheet ??= new Promise((resolve, reject) => {
     const link = document.createElement("link");
     link.rel = "stylesheet";
-    link.href = new URL("./player-compare.css?v=1", import.meta.url).href;
+    link.href = new URL("./player-compare.css?v=2", import.meta.url).href;
     link.onload = resolve;
     link.onerror = () => {
       link.remove();
@@ -329,24 +394,55 @@ export async function openPlayerCompare(data, { playerId, sourceLabel, canOpen, 
     <p class="pc-source">${escape(sourceLabel)}</p>
     ${ids.length < 2 ? '<p>至少需要两位牌手才能比较。</p>' : `
     <div class="pc-pickers">
-      <label class="pc-player pc-a"><span>牌手 A</span><select data-pc="a"></select></label>
-      <label class="pc-player pc-b"><span>牌手 B</span><select data-pc="b"></select></label>
-      <button type="button" class="pc-swap" aria-label="交换牌手 A 和 B">交换 A / B</button>
+      <div class="pc-player pc-a">
+        <p class="pc-player-tag">A 方</p><strong data-pc="name-a"></strong>
+        <p class="pc-player-id" data-pc="id-a"></p>
+        <dl data-pc="goat-a"></dl>
+        <label>选择 A 方<select data-pc="a"></select></label>
+      </div>
+      <div class="pc-versus"><span aria-hidden="true">VS</span>
+        <button type="button" class="pc-swap" aria-label="交换牌手 A 和 B">交换 A / B</button>
+      </div>
+      <div class="pc-player pc-b">
+        <p class="pc-player-tag">B 方</p><strong data-pc="name-b"></strong>
+        <p class="pc-player-id" data-pc="id-b"></p>
+        <dl data-pc="goat-b"></dl>
+        <label>选择 B 方<select data-pc="b"></select></label>
+      </div>
     </div>
-    <section class="pc-section"><h3>综合实力对比</h3><p class="pc-muted">生涯正式牌局；金色条标出各项领先方。历史排名越靠前、最低单场积分越高，分别视为该项领先。</p>
-      <div class="pc-compare-head"><strong class="pc-a" data-pc="name-a"></strong><strong class="pc-b" data-pc="name-b"></strong></div>
-      <dl class="pc-strength"></dl>
+    <div class="pc-scope"><label>统计范围<select data-pc="season">
+      <option value="all">全部生涯</option>${index.seasonIds.map(id => `<option value="${escape(id)}">${escape(id)}</option>`).join("")}
+    </select></label><p class="pc-muted">应用于成绩、同场记录、趋势及荣誉。顶部显示生涯 GOAT 指数和历史排名。</p></div>
+    <section class="pc-section"><h3>综合实力对比</h3><p class="pc-muted">条长按数值绝对值绘制，高亮表示该项数值较高。参赛次数仅表示参赛量。</p>
+      <div class="pc-compare-head"><strong class="pc-a" data-pc="head-a"></strong><strong class="pc-b" data-pc="head-b"></strong></div>
+      <div class="pc-strength">
+        <h4 data-pc="cumulative-title">生涯累计</h4><dl data-pc="cumulative"></dl>
+        <h4>竞技效率</h4><dl data-pc="efficiency"></dl>
+      </div>
     </section>
     <section class="pc-section"><div class="pc-section-head"><div><h3>生涯轨迹对比</h3><p class="pc-muted">按牌局时间排列。选择赛季后从该赛季首场有效成绩开始统计。</p></div>
-      <div class="pc-filters"><label>对比赛季<select data-pc="season"><option value="all">全部赛季</option>${index.seasonIds.map(id => `<option>${escape(id)}</option>`).join("")}</select></label>
+      <div class="pc-filters">
       <label>图表指标<select data-pc="metric">${Object.entries(PHASES).map(([key, label]) => `<option value="${key}">${label}</option>`).join("")}</select></label></div></div>
+      <div class="pc-legend"><span class="pc-a" data-pc="legend-a"></span><span class="pc-b" data-pc="legend-b"></span></div>
       <div class="pc-chart"></div>
     </section>
-    <section class="pc-section"><h3>同场对决记录</h3><p class="pc-muted">统计全部赛季双方都有有效成绩的共同牌局。同场积分领先仅表示两人之间的积分比较。</p>
+    <section class="pc-section"><h3>同场对决记录</h3><p class="pc-muted">只统计当前范围内双方都有有效成绩的牌局。同场积分领先仅表示两人之间的积分比较。</p>
+      <p class="pc-muted" data-pc="shared-status" hidden></p>
       <dl class="pc-shared"></dl>
+      <div class="pc-section-head pc-detail-head"><h4>逐场记录</h4><div class="pc-filters"><label>明细筛选<select data-pc="outcome">
+        ${sharedFilters.map(([key, label]) => `<option value="${key}">${label}</option>`).join("")}
+      </select></label></div></div>
+      <p class="pc-muted" data-pc="detail-count" aria-live="polite"></p>
+      <div class="pc-table-wrap pc-detail-table" tabindex="0" role="region" aria-label="逐场对决记录表格"><table><thead><tr>
+        ${["日期", "赛季", "轮次", "牌局编号", "牌局类型", "场地", "A 方积分", "B 方积分", "积分差 A − B"].map(label => `<th scope="col">${label}</th>`).join("")}
+      </tr></thead><tbody data-pc="details"></tbody></table></div>
     </section>
-    <section class="pc-section"><h3>赛季表现对比</h3><p class="pc-muted"><span data-pc="season-label"></span> · 可在生涯轨迹区切换赛季。四人局和五人局按累计／场均积分展示。</p>
-      <div class="pc-table-wrap" tabindex="0" role="region" aria-label="赛季表现对比表格"><table><thead><tr>
+    <section class="pc-section"><h3>官方荣誉对比</h3><p class="pc-muted">按获奖赛季统计，数量下方显示实际获奖赛季。</p>
+      <div class="pc-compare-head"><strong class="pc-a">A 方</strong><strong class="pc-b">B 方</strong></div>
+      <dl data-pc="honors"></dl>
+    </section>
+    <section class="pc-section"><h3>赛季表现对比</h3><p class="pc-muted">四人局和五人局按累计／场均积分展示。</p>
+      <div class="pc-table-wrap" tabindex="0" role="region" aria-label="赛季表现对比表格"><table data-pc="season-table"><thead><tr>
       ${["赛季", "牌手", "累计积分", "场均积分", "MVP", "非负分率", "四人局", "五人局"].map(label => `<th scope="col">${label}</th>`).join("")}</tr></thead></table></div>
     </section>
     <section class="pc-section"><h3>优势分析</h3><p class="pc-muted">按各项真实数据比较。相对差距为差值绝对值除以双方绝对值最大值的两倍；相同值的差距为零。</p>
@@ -367,7 +463,7 @@ export async function openPlayerCompare(data, { playerId, sourceLabel, canOpen, 
   if (ids.length >= 2) {
     const get = name => dialog.querySelector(`[data-pc="${name}"]`);
     const a = get("a"), b = get("b"), metric = get("metric"), season = get("season");
-    const table = dialog.querySelector("table");
+    const table = get("season-table"), outcome = get("outcome");
     const options = ids.map(id => `<option value="${escape(id)}">${escape(index.roster.get(id).name)}</option>`).join("");
     a.innerHTML = b.innerHTML = options;
     function syncPickers() {
@@ -376,23 +472,42 @@ export async function openPlayerCompare(data, { playerId, sourceLabel, canOpen, 
       a.value = aId;
       b.value = bId;
     }
-    function renderScoped(model) {
-      const names = model.players.map(player => player.name);
-      renderTrajectory(dialog.querySelector(".pc-chart"), model.trajectory, names, metric.value);
-      get("season-label").textContent = season.selectedOptions[0].textContent;
-      for (const body of Array.from(table.tBodies)) body.remove();
-      table.insertAdjacentHTML("beforeend", renderSeasonRows(model.bySeason, names));
+    function renderDetails(model) {
+      const details = filterSharedMatches(model.details, outcome.value);
+      get("details").innerHTML = renderSharedRows(details);
+      get("detail-count").textContent = `显示 ${details.length} / ${model.shared.games} 场 · 按牌局时间排列`;
     }
     function renderAll(model) {
       syncPickers();
-      const [nameA, nameB] = model.players.map(player => player.name);
-      get("name-a").textContent = nameA;
-      get("name-b").textContent = nameB;
-      const rows = metricComparison(model.career);
-      dialog.querySelector(".pc-strength").innerHTML = renderStrength(rows);
-      dialog.querySelector(".pc-shared").innerHTML = renderShared(model.shared, nameA, nameB);
-      dialog.querySelector(".pc-analysis").innerHTML = renderAnalysis(rows, model);
-      renderScoped(model);
+      const names = model.players.map(player => player.name);
+      for (const [side, key] of ["a", "b"].entries()) {
+        const player = model.players[side], goat = model.goat[side];
+        get(`name-${key}`).textContent = player.name;
+        get(`id-${key}`).textContent = `牌手编号 ${player.playerId}`;
+        get(`head-${key}`).textContent = `${key.toUpperCase()} 方 · ${player.name}`;
+        get(`legend-${key}`).textContent = `${key.toUpperCase()} · ${player.name}`;
+        const rank = Number.isFinite(goat?.rank) ? `#${goat.rank}` : "—";
+        get(`goat-${key}`).innerHTML = `<div><dt>生涯 GOAT 指数</dt><dd>${number(goat?.goatIndex)}</dd></div><div><dt>历史排名</dt><dd>${rank}</dd></div>`;
+      }
+      const honors = model.honors.map(({ name, seasons }) => comparisonRow(name, seasons.map((awards, side) =>
+        awards.length || model.performance[side].games ? awards.length : null), number, seasons.map((awards, side) =>
+        awards.length ? awards.join("、") : model.performance[side].games ? "无获奖赛季" : emptyPerformance(model.performance[side]))));
+      const cumulative = metricComparison(cumulativeMetrics, model.performance);
+      const efficiency = metricComparison(efficiencyMetrics, model.performance);
+      get("cumulative-title").textContent = model.season === "all" ? "生涯累计" : `${model.season} 累计`;
+      get("cumulative").innerHTML = renderStrength([...cumulative, ...honors.map(row =>
+        ({ ...row, notes: row.notes.map((note, i) => row.values[i] === null ? note : "") }))]);
+      get("efficiency").innerHTML = renderStrength(efficiency);
+      get("honors").innerHTML = renderStrength(honors);
+      const unavailable = model.performance.flatMap((stats, i) => stats.games ? [] : [`${names[i]} · ${emptyPerformance(stats)}`]);
+      get("shared-status").hidden = !unavailable.length;
+      get("shared-status").textContent = unavailable.join("；");
+      dialog.querySelector(".pc-shared").innerHTML = renderShared(model.shared, ...names, !unavailable.length);
+      renderDetails(model);
+      dialog.querySelector(".pc-analysis").innerHTML = renderAnalysis([...cumulative, ...honors, ...efficiency], model);
+      renderTrajectory(dialog.querySelector(".pc-chart"), model.trajectory, names, metric.value);
+      for (const body of Array.from(table.tBodies)) body.remove();
+      table.insertAdjacentHTML("beforeend", renderSeasonRows(model.bySeason, names));
     }
     let model = comparePlayers(index, aId, bId, season.value);
     function updatePair(nextA, nextB) {
@@ -408,8 +523,9 @@ export async function openPlayerCompare(data, { playerId, sourceLabel, canOpen, 
     dialog.querySelector(".pc-swap").addEventListener("click", () => updatePair(bId, aId));
     season.addEventListener("change", () => {
       model = comparePlayers(index, aId, bId, season.value);
-      renderScoped(model);
+      renderAll(model);
     });
+    outcome.addEventListener("change", () => renderDetails(model));
     metric.addEventListener("change", () => {
       renderTrajectory(dialog.querySelector(".pc-chart"), model.trajectory,
         model.players.map(player => player.name), metric.value);

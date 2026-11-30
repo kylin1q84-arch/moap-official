@@ -1273,10 +1273,10 @@ $("#openPlayerCompare")?.addEventListener("click", async event => {
   trigger.disabled = true;
   trigger.setAttribute("aria-busy", "true");
   try {
-    const { openPlayerCompare } = await import("./player-compare.js?v=1");
+    const { openPlayerCompare } = await import("./player-compare.js?v=2");
     if (currentView !== "player") return;
-    const { players, matches, goat, seasons } = state;
-    await openPlayerCompare(structuredClone({ players, matches, goat, seasons }), {
+    const { players, matches, goat, seasons, honors } = state;
+    await openPlayerCompare(structuredClone({ players, matches, goat, seasons, honors }), {
       playerId: currentPlayer,
       sourceLabel: state.version.version === MOAP_RELEASE.version ? "当前已同步数据" : CERTIFIED_BASELINE_LABEL,
       canOpen: () => currentView === "player",

@@ -1,5 +1,5 @@
 .player-compare {
-  --pc-b: #a2cdbb;
+  --pc-b: #93d5bf;
   box-sizing: border-box;
   position: fixed;
   inset: 0;
@@ -66,22 +66,38 @@
 }
 .player-compare .pc-player {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
+  gap: 5px;
   min-width: 0;
-  padding: 12px;
+  padding: 16px;
   border: 1px solid var(--line2);
+  border-inline-start: 2px solid currentColor;
   border-radius: 10px;
+  background: var(--bg2);
 }
-.player-compare .pc-player span { font-weight: 700; }
+.player-compare .pc-player.pc-a { grid-column: 1; grid-row: 1; }
 .player-compare .pc-player.pc-b { grid-column: 3; grid-row: 1; }
-.player-compare .pc-swap { grid-column: 2; grid-row: 1; }
+.player-compare .pc-versus { grid-column: 2; grid-row: 1; display: grid; justify-items: center; gap: 10px; }
+.player-compare .pc-versus > span { color: var(--muted); font-size: 24px; font-weight: 750; }
+.player-compare .pc-player p { margin: 0; }
+.player-compare .pc-player-tag { font-size: 12px; font-weight: 750; }
+.player-compare .pc-player > strong { font-size: clamp(23px, 3vw, 34px); }
+.player-compare .pc-player-id,
+.player-compare .pc-player dt,
+.player-compare .pc-player label,
+.player-compare .pc-scope label { color: var(--muted); font-size: 12px; }
+.player-compare .pc-player dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 7px 0; }
+.player-compare .pc-player dd { margin: 0; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.player-compare .pc-player label,
+.player-compare .pc-scope label { display: grid; gap: 4px; min-width: 0; }
+.player-compare .pc-scope { display: flex; align-items: end; gap: 16px; margin-top: 18px; }
+.player-compare .pc-scope label { min-width: 145px; }
+.player-compare .pc-scope .pc-muted { margin-bottom: 4px; }
 .player-compare .pc-a { color: var(--gold2); }
 .player-compare .pc-b { color: var(--pc-b); }
 .player-compare .pc-player select { min-width: 0; width: 100%; }
 .player-compare .pc-section { margin-top: 36px; min-width: 0; }
 .player-compare .pc-section h3 { margin: 0; font-size: clamp(18px, 2vw, 24px); }
+.player-compare .pc-section h4 { margin: 13px 0 5px; font-size: 14px; }
 .player-compare .pc-muted { color: var(--muted); font-size: 13px; line-height: 1.65; margin: 6px 0 12px; }
 .player-compare .pc-section dl { margin: 0; }
 .player-compare .pc-section dd { margin: 0; }
@@ -102,21 +118,30 @@
 .player-compare .pc-metric dd {
   position: relative;
   min-width: 0;
-  padding: 0 0 5px;
   font-weight: 690;
   font-variant-numeric: tabular-nums;
 }
+.player-compare .pc-metric small { display: block; color: var(--muted); font-size: 11px; font-weight: 500; overflow-wrap: anywhere; }
 .player-compare .pc-metric-a { grid-column: 1; grid-row: 1; }
 .player-compare .pc-metric-b { grid-column: 3; grid-row: 1; }
-.player-compare .pc-lead i {
-  position: absolute;
-  inset: auto auto 0 50%;
-  transform: translateX(-50%);
-  width: min(var(--pc-meter), 112px);
+.player-compare .pc-meter {
+  display: flex;
+  width: min(86%, 120px);
+  height: 3px;
+  margin: 5px auto 0;
+  border-radius: 3px;
+  background: var(--line2);
+}
+.player-compare .pc-metric-a .pc-meter { justify-content: flex-end; }
+.player-compare .pc-meter i {
+  width: var(--pc-meter);
   height: 2px;
   border-radius: 2px;
-  background: var(--gold);
+  background: currentColor;
+  opacity: .48;
 }
+.player-compare .pc-lead .pc-meter i { height: 3px; opacity: 1; }
+.player-compare .pc-lead { font-weight: 800; }
 .player-compare .pc-sr-only {
   position: absolute;
   width: 1px;
@@ -132,6 +157,10 @@
 .player-compare .pc-filters { display: flex; flex: none; gap: 10px; margin-bottom: 12px; }
 .player-compare .pc-filters label,
 .player-compare .pc-scrub { display: grid; gap: 4px; min-width: 0; color: var(--muted); font-size: 13px; }
+.player-compare .pc-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 10px; font-size: 13px; }
+.player-compare .pc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.player-compare .pc-legend span::before { content: ""; width: 16px; border-top: 2px solid currentColor; }
+.player-compare .pc-legend .pc-b::before { border-top-style: dashed; }
 .player-compare .pc-chart { padding: 12px; border: 1px solid var(--line2); border-radius: 10px; }
 .player-compare .pc-chart-frame { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 5px; }
 .player-compare .pc-chart-axis { position: relative; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
@@ -171,16 +200,22 @@
 .player-compare .pc-table-wrap td { padding: 10px; border-bottom: 1px solid var(--line2); white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; }
 .player-compare .pc-table-wrap thead th { color: var(--muted); font-size: 13px; }
 .player-compare .pc-table-wrap tbody th[scope="rowgroup"] { color: var(--gold2); }
+.player-compare .pc-detail-head { margin-top: 20px; }
+.player-compare .pc-detail-head .pc-filters { margin-bottom: 0; }
+.player-compare .pc-detail-table table { min-width: 900px; }
+.player-compare .pc-detail-table td:nth-child(6) { min-width: 95px; max-width: 190px; white-space: normal; overflow-wrap: anywhere; }
+.player-compare .pc-mvp { color: currentColor; font-size: 10px; padding: 1px 4px; border: 1px solid var(--line2); border-radius: 4px; }
 
 @media (max-width: 760px) {
   .player-compare .pc-top { padding: 12px; }
   .player-compare .pc-content { width: calc(100% - 24px); }
   .player-compare .pc-pickers { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .player-compare .pc-player.pc-b { grid-column: 1; grid-row: 2; }
-  .player-compare .pc-swap { grid-column: 1; grid-row: 3; justify-self: end; }
+  .player-compare .pc-player.pc-b { grid-column: 1; grid-row: 3; }
+  .player-compare .pc-versus { grid-column: 1; grid-row: 2; display: flex; justify-content: center; align-items: center; }
+  .player-compare .pc-scope { align-items: start; flex-direction: column; gap: 5px; }
   .player-compare .pc-section { margin-top: 28px; }
   .player-compare .pc-section-head { display: block; }
-  .player-compare .pc-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .player-compare .pc-filters { display: grid; grid-template-columns: minmax(0, 1fr); }
   .player-compare .pc-filters select { min-width: 0; }
   .player-compare .pc-chart-readout,
   .player-compare .pc-analysis { grid-template-columns: minmax(0, 1fr); }
