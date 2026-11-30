@@ -1,81 +1,135 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateMonthlyHonorSystem } from "../monthly-honor-engine.js";
+import { H004_POLICY_VERSION, calculateMonthlyHonorSystem, monthlyHonorEvidence, monthlyHonorSourceStatuses } from "../monthly-honor-engine.js";
 import { CORE_HONOR_IDS, OFFICIAL_HONOR_IDS } from "../honor-details.js";
+import { isPeakMatch } from "../match-format.js";
+import { comparePlayers, preparePlayerComparison } from "../player-compare.js";
 
-const players = [
-  { playerId: "A", name: "甲", joinSeason: "S1" },
-  { playerId: "B", name: "乙", joinSeason: "S1" },
-  { playerId: "C", name: "丙", joinSeason: "S1" },
-  { playerId: "D", name: "丁", joinSeason: "S1" }
+const players = ["A", "B", "C", "D", "E"].map((playerId, index) =>
+  ({ playerId, name: ["甲", "乙", "丙", "丁", "戊"][index], joinSeason: "S1" }));
+function game(round, scores, options = {}) {
+  const high = Math.max(...scores.filter(score => score !== null));
+  return {
+    matchId: "M" + round, date: `2026-01-0${round + 2}`, season: "S1", round,
+    matchType: scores.filter(score => score !== null).length === 5 ? "五人局" : "四人局",
+    results: players.map(({ playerId }, index) => ({
+      playerId, score: scores[index], isAbsent: scores[index] === null, isMvp: scores[index] === high,
+    })),
+    ...options,
+  };
+}
+const games = [
+  game(1, [100, 0, -50, -50, null]),
+  game(2, [80, 0, -40, -25, -15]),
+  game(3, [0, 30, -10, -20, null], { isSplitSession: true, sourceMatchIds: ["M3a", "M3b"] }),
 ];
-const result = (playerId, score, options = {}) => ({ playerId, score, isMvp: false, isAbsent: false, ...options });
-const game = (matchId, date, matchType, results, options = {}) => ({ matchId, season: "S1", round: Number(matchId.replace(/\D/g, "")), date, matchType, results, ...options });
-const sampleMatches = [
-  game("M01", "2026-01-03", "四人局", [result("A", 100, { isMvp: true }), result("B", 100, { isMvp: true }), result("C", 0), result("D", 10)]),
-  game("M02", "2026-01-04", "五人局", [result("A", 80, { isMvp: true }), result("B", 0), result("C", 10), result("D", null, { isAbsent: true })]),
-  game("M03", "2026-01-05", "四人局", [result("A", -20), result("B", -10), result("C", -10), result("D", null)]),
-  game("M04", "2026-01-06", "巅峰赛", [result("A", 0), result("B", null, { isAbsent: true }), result("C", 30), result("D", 20)])
-];
+const close = "2026-01-31T16:00:00Z";
+const policies = (matches, winnerId, confirmedAt = "2026-02-01") => ({
+  "2026-01": { winnerId, confirmedAt, policyVersion: H004_POLICY_VERSION, evidence: monthlyHonorEvidence(matches) },
+});
+const run = (matches, options = {}) => calculateMonthlyHonorSystem(players, matches, {
+  asOf: close, source: "cloud", sourceStatuses: new Map(matches.map(match => [match.matchId, "official"])), ...options,
+});
 
-test("H004 includes four-player, five-player and peak matches; zero is valid and absent/null are excluded", () => {
-  const system = calculateMonthlyHonorSystem(players, sampleMatches, { asOf: new Date(2026, 1, 1) });
-  const award = system.board.find(row => row.scope === "2026-01");
-  assert.equal(award.status, "OFFICIAL_AWARDED");
-  assert.deepEqual(award.winners, ["甲"]);
-  const leader = award.details.ranking.find(row => row.playerId === "A");
-  assert.equal(leader.metrics.games, 4);
+test("four-, five-player and official peak matches count, and zero is valid", () => {
+  assert.equal(isPeakMatch(games[2]), true);
+  const { board: [award], honors } = run(games);
+  assert.equal(award.status, "PENDING_CONFIRMATION");
+  assert.equal(award.details.proposedWinnerId, "A");
+  assert.deepEqual(award.winners, []);
+  const [leader] = award.details.ranking;
+  assert.equal(leader.metrics.games, 3);
   assert.equal(leader.metrics.totalStars, 9);
-  assert.equal(leader.metrics.starEfficiency, 2.25);
+  assert.equal(leader.metrics.starEfficiency, 3);
+  assert.equal(leader.metrics.nonNegativeRate, 1);
   assert.equal(leader.mvpMatches.length, 2);
-  assert.equal(award.details.ranking.some(row => row.playerId === "D"), false);
-  assert.equal(system.honors.A[0].honorId, "H004");
+  assert.equal(award.details.ranking.some(row => row.playerId === "E"), false);
+  assert.deepEqual(honors.A, []);
 });
 
-test("the current month is provisional and is not added to the earned-honor archive", () => {
-  const system = calculateMonthlyHonorSystem(players, sampleMatches, { asOf: new Date(2026, 0, 15) });
-  const award = system.board.find(row => row.scope === "2026-01");
-  assert.equal(award.status, "LIVE_CALCULATED");
-  assert.deepEqual(award.winners, []);
-  assert.deepEqual(award.leaders, ["甲"]);
-  assert.equal(system.honors.A.length, 0);
+test("Shanghai calendar boundary and matching, dated evidence are required for official archival", () => {
+  const confirmations = policies(games, "A");
+  const before = run(games, { asOf: "2026-01-31T15:59:59Z", confirmations });
+  assert.equal(before.board[0].status, "LIVE_CALCULATED");
+  assert.deepEqual(before.honors.A, []);
+  const after = run(games, { confirmations });
+  assert.equal(after.board[0].status, "OFFICIAL_AWARDED");
+  assert.deepEqual(after.board[0].winnerIds, ["A"]);
+  assert.equal(after.honors.A[0].details.confirmationDate, "2026-02-01");
+  assert.equal(after.honors.A[0].scope, "2026-01");
+  assert.equal(run(games, { confirmations: policies(games, "A", "2026-01-31") }).board[0].status, "DATA_REVIEW");
+  assert.equal(run(games, { confirmations: policies(games, "A", "2026-02-02") }).board[0].status, "DATA_REVIEW");
+  assert.equal(run(games, { confirmations: policies(games, "B") }).board[0].status, "DATA_REVIEW");
 });
 
-test("three valid games are required; absent and null results do not satisfy the threshold", () => {
-  const system = calculateMonthlyHonorSystem(players, sampleMatches.slice(0, 2), { asOf: new Date(2026, 1, 1) });
-  const award = system.board.find(row => row.scope === "2026-01");
-  assert.equal(award.status, "NOT_AWARDED");
-  assert.equal(award.details.ranking.length, 0);
-  assert.match(award.summary, /3场有效参赛门槛/);
-});
-
-test("equal MVP star efficiency is resolved by monthly total MVP stars", () => {
-  const games = [
-    game("M01", "2026-01-03", "四人局", [result("A", 65, { isMvp: true }), result("B", 80, { isMvp: true })]),
-    game("M02", "2026-01-04", "五人局", [result("A", 65, { isMvp: true }), result("B", 80, { isMvp: true })]),
-    game("M03", "2026-01-05", "四人局", [result("A", 0), result("B", 0)]),
-    game("M04", "2026-01-06", "五人局", [result("A", null, { isAbsent: true }), result("B", 0)])
+test("cached snapshots, corrected or missing scores, and unverified halves cannot award", () => {
+  const confirmations = policies(games, "A");
+  const corrected = [game(1, [101, 0, -51, -50, null]), ...games.slice(1)];
+  const missing = [game(1, [100, 0, -50, -50, null]), ...games.slice(1)];
+  missing[0].results[0].score = null;
+  const statuses = monthlyHonorSourceStatuses(
+    [{ id: "M1", status: "official" }, { id: "M2", status: "official" },
+      { id: "M3a", status: "official" }, { id: "M3b", status: "draft" }], games);
+  assert.equal(statuses.get("M3"), "unverified");
+  const reviews = [
+    run(games, { source: "snapshot", confirmations }),
+    run(games, { sourceComplete: false, confirmations }),
+    run(games, { sourceStatuses: statuses, confirmations }),
+    run(corrected, { confirmations }),
+    run(missing, { confirmations: policies(missing, "A") }),
   ];
-  const award = calculateMonthlyHonorSystem(players.slice(0, 2), games, { asOf: new Date(2026, 1, 1) }).board[0];
-  const a = award.details.ranking.find(row => row.playerId === "A");
-  const b = award.details.ranking.find(row => row.playerId === "B");
-  assert.equal(a.metrics.starEfficiency, 2);
-  assert.equal(b.metrics.starEfficiency, 2);
-  assert.equal(b.metrics.totalStars, 8);
-  assert.deepEqual(award.winners, ["乙"]);
-  assert.equal(award.details.tiebreak.decidedLabel, "MVP累计星数");
+  for (const review of reviews) {
+    assert.equal(review.board[0].status, "DATA_REVIEW");
+    assert.deepEqual(review.honors.A, []);
+  }
 });
 
-test("a complete tie after every H004 criterion leaves the month unawarded", () => {
-  const games = [1, 2, 3].map(n => game("M0" + n, "2026-01-0" + (n + 2), n === 2 ? "五人局" : "四人局", [result("A", 80, { isMvp: true }), result("B", 80, { isMvp: true })]));
-  const award = calculateMonthlyHonorSystem(players.slice(0, 2), games, { asOf: new Date(2026, 1, 1) }).board[0];
+test("a void match is excluded and under-three months require a no-award confirmation", () => {
+  const sourceStatuses = new Map([["M1", "official"], ["M2", "official"], ["M3", "void"]]);
+  const pending = run(games, { sourceStatuses });
+  assert.equal(pending.board[0].status, "PENDING_CONFIRMATION");
+  assert.match(pending.board[0].summary, /3\s*场有效参赛门槛/);
+  const confirmed = run(games, { sourceStatuses, confirmations: policies(games.slice(0, 2), null) });
+  assert.equal(confirmed.board[0].status, "NOT_AWARDED");
+  assert.deepEqual(confirmed.honors.A, []);
+});
+
+test("equal MVP star efficiency is resolved by total stars using real valid records", () => {
+  const tied = [
+    game(1, [65, 0, -35, -30, null]), game(2, [65, 0, -35, -30, null]),
+    game(3, [0, 80, -40, -40, null]), game(4, [null, 80, -40, -20, -20]),
+  ];
+  const { board: [award] } = run(tied, { confirmations: policies(tied, "B") });
+  assert.deepEqual(award.winnerIds, ["B"]);
+  assert.equal(award.details.ranking[0].metrics.starEfficiency, 2);
+  assert.equal(award.details.ranking[1].metrics.starEfficiency, 2);
+  assert.equal(award.details.tiebreak.decidedBy, "totalStars");
+});
+
+test("a full tie is never awarded and can be archived as no award", () => {
+  const tied = [1, 2, 3].map(round => game(round, [80, 80, -80, -80, null]));
+  const { board: [award], honors } = run(tied, { confirmations: policies(tied, null) });
   assert.equal(award.status, "NOT_AWARDED");
-  assert.deepEqual(award.winners, []);
+  assert.deepEqual(award.winnerIds, []);
   assert.deepEqual(award.leaders, ["甲", "乙"]);
-  assert.match(award.summary, /不予颁发/);
+  assert.equal(award.details.tiebreak.triggered, true);
+  assert.equal(award.details.tiebreak.decidedBy, null);
+  assert.deepEqual(honors.A, []);
 });
 
-test("H004 is an official archive honor but is excluded from the existing GOAT core honor set", () => {
+test("VS displays confirmed calendar months once in career mode; season honors remain separate", () => {
   assert.equal(OFFICIAL_HONOR_IDS.has("H004"), true);
   assert.equal(CORE_HONOR_IDS.has("H004"), false);
+  const official = run(games, { confirmations: policies(games, "A") }).honors.A[0];
+  const index = preparePlayerComparison({
+    players, matches: games, goat: [],
+    honors: { A: [official, official, { ...official, scope: "2026-02", status: "PENDING_CONFIRMATION" },
+      { ...official, scope: "S1" }, { honorId: "H001", scope: "S1" }] },
+  });
+  const career = comparePlayers(index, "A", "B");
+  assert.deepEqual(career.monthlyHonors, [["2026-01"], []]);
+  assert.deepEqual(career.honors.find(row => row.honorId === "H001").seasons, [["S1"], []]);
+  assert.equal(career.honors.some(row => row.honorId === "H004"), false);
+  assert.equal(comparePlayers(index, "A", "B", "S1").monthlyHonors, null);
 });
+

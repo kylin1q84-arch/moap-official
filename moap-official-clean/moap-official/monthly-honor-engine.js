@@ -1,9 +1,25 @@
-import { HONOR_CATALOG } from "./honor-details.js";
+import { HONOR_CATALOG } from "./honor-details.js?v=h004-confirmation-1";
 import { aggregateMvpStars } from "./analytics-engine.js";
+import { validateMoapData } from "./data-validation.js";
 
 const EPS = 1e-9;
 const num = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 const catalog = HONOR_CATALOG.find(item => item.honorId === "H004");
+export const H004_POLICY_VERSION = 1;
+const shanghaiDate = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+});
+
+export function monthlyHonorSourceStatuses(sourceMatches, officialMatches) {
+  const byId = new Map(sourceMatches.map(match => [match.id, match.status]));
+  return new Map(officialMatches.map(match => {
+    const ids = match.sourceMatchIds || [match.matchId];
+    const statuses = ids.map(id => byId.get(id));
+    const status = statuses.length && statuses.every(value => value === "official") ? "official"
+      : statuses.length && statuses.every(value => value === "void") ? "void" : "unverified";
+    return [match.matchId, status];
+  }));
+}
 
 function compareTuple(a, b, criteria) {
   for (const [key, direction] of criteria) {
@@ -28,13 +44,23 @@ function rankRows(rows, criteria) {
 
 function monthKey(date) {
   const value = String(date || "").slice(0, 10);
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.slice(0, 7) : null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const parsed = new Date(value + "T00:00:00Z");
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value ? value.slice(0, 7) : null;
 }
 
-function monthlyPlayerRows(players, matches, month) {
+export function monthlyHonorEvidence(matches) {
+  return JSON.stringify([...matches].sort((a, b) => String(a.matchId).localeCompare(String(b.matchId))).map(match => [
+    match.matchId, match.date, match.season, match.round, match.matchType,
+    [...(match.sourceMatchIds || [match.matchId])].sort(),
+    [...(match.results || [])].sort((a, b) => String(a.playerId).localeCompare(String(b.playerId)))
+      .map(({ playerId, score, isAbsent, isMvp }) => [playerId, score, !!isAbsent, !!isMvp]),
+  ]));
+}
+
+function monthlyPlayerRows(players, matches) {
   const seenMatchIds = new Set();
   const monthMatches = [...(matches || [])]
-    .filter(match => monthKey(match.date) === month)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) || num(a.round) - num(b.round) || String(a.matchId).localeCompare(String(b.matchId)))
     .filter(match => {
       const id = String(match.matchId || "").trim();
@@ -99,21 +125,25 @@ function awardTiebreak(result) {
   return { triggered: true, decidedBy: null, decidedLabel: null, candidates: originalCandidates, summary: "全部决胜条件仍完全相同，月最佳牌手荣誉不予颁发。" };
 }
 
-function buildAward(result, row) {
+function buildAward(result, row, confirmationDate) {
   const names = result.winners.map(winner => winner.player);
   return { ownerPlayerId: row.playerId, scope: result.scope, honorId: "H004", name: catalog.name, value: row.starEfficiency, status: "OFFICIAL_AWARDED", details: {
-    rule: catalog.rule, unit: catalog.unit, winner: row.player, winners: names, officialValue: row.starEfficiency,
+    rule: catalog.rule, unit: catalog.unit, winner: row.player, winners: names, officialValue: row.starEfficiency, confirmationDate,
     calculationStatus: "LIVE_RECALCULATED_H004_MONTHLY_STAR_EFFICIENCY", ranking: result.ranking.map(rankingDetail),
     formula: awardFormula(row, result.criteria), evidence: row.mvpStarEntries || [], tiebreak: awardTiebreak(result), summary: result.summary
   }};
 }
 
-export function calculateMonthlyHonorSystem(players = [], matches = [], { asOf = new Date() } = {}) {
+export function calculateMonthlyHonorSystem(players = [], matches = [], {
+  asOf = new Date(), source = "snapshot", sourceStatuses, sourceComplete = true, confirmations = {},
+} = {}) {
   if (!catalog) throw new Error("H004 honor catalog entry is missing.");
-  const months = [...new Set((matches || []).map(match => monthKey(match.date)).filter(Boolean))].sort();
+  const datedMonths = matches.map(match => monthKey(match.date));
+  const months = [...new Set(datedMonths.filter(Boolean))].sort();
   const date = asOf instanceof Date ? asOf : new Date(asOf);
   const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
-  const currentMonth = safeDate.getFullYear() + "-" + String(safeDate.getMonth() + 1).padStart(2, "0");
+  const today = shanghaiDate.format(safeDate);
+  const currentMonth = today.slice(0, 7);
   const honors = Object.fromEntries(players.map(player => [player.playerId, []]));
   const board = [];
   const criteria = [
@@ -125,31 +155,55 @@ export function calculateMonthlyHonorSystem(players = [], matches = [], { asOf =
     { key: "mvpCount", dir: "desc", label: "MVP总次数", unit: "次" },
     { key: "mvpPoints", dir: "desc", label: "MVP场次累计积分", unit: "分" },
     { key: "average", dir: "desc", label: "当月场均积分", unit: "分/场" },
-    { key: "nonNegativeRate", dir: "desc", label: "当月非负分率", unit: "%" },
+    { key: "nonNegativeRate", dir: "desc", label: "当月正分率", unit: "%" },
     { key: "bestScore", dir: "desc", label: "当月最高单场积分", unit: "分" }
   ];
   for (const month of months) {
-    const rows = monthlyPlayerRows(players, matches, month);
+    const scoped = matches.filter(match => monthKey(match.date) === month);
+    const officialMatches = scoped.filter(match =>
+      String(match.date).slice(0, 10) <= today && (source !== "cloud" || sourceStatuses?.get(match.matchId) === "official"));
+    const rows = monthlyPlayerRows(players, officialMatches);
     const eligible = rows.filter(row => row.games >= 3);
     const ranking = rankRows(eligible, criteria.map(item => [item.key, item.dir]));
     const leaders = ranking.filter(row => row.rank === 1);
     const monthClosed = month < currentMonth;
-    let status, winners = [], summary;
-    if (!ranking.length) {
-      status = monthClosed ? "NOT_AWARDED" : "LIVE_CALCULATED";
-      summary = monthClosed ? month + "月没有牌手达到3场有效参赛门槛，月最佳牌手荣誉不予颁发。" : month + "月尚无牌手达到3场有效参赛门槛。";
-    } else if (leaders.length > 1) {
-      status = monthClosed ? "NOT_AWARDED" : "LIVE_CALCULATED";
-      summary = monthClosed ? month + "月全部决胜指标完全相同，月最佳牌手荣誉不予颁发。" : month + "月月最佳牌手目前并列暂列第一：" + leaders.map(row => row.player).join(" / ") + "。";
-    } else if (monthClosed) {
-      status = "OFFICIAL_AWARDED"; winners = [leaders[0]];
-      summary = leaders[0].player + "正式获得" + month + "月MOAP月最佳牌手。";
-    } else {
-      status = "LIVE_CALCULATED";
-      summary = month + "月MOAP月最佳牌手实时暂列：" + leaders[0].player + "。";
+    const proposedWinnerId = leaders.length === 1 ? leaders[0].playerId : null;
+    const evidence = monthlyHonorEvidence(officialMatches);
+    const issues = [];
+    if (source !== "cloud") issues.push("当前为认证快照，需使用云端正式成绩复核");
+    if (!sourceComplete || datedMonths.some(month => month === null)) issues.push("云端牌局归档存在未解决的数据问题");
+    if (source === "cloud" && scoped.some(match =>
+      !["official", "void"].includes(sourceStatuses?.get(match.matchId)))) {
+      issues.push("存在草稿、未知状态或未完整确认的分段牌局");
     }
+    if (scoped.some(match => String(match.date).slice(0, 10) > today
+      && sourceStatuses?.get(match.matchId) !== "void")) issues.push("存在未来日期的牌局");
+    if (officialMatches.some(match => !match.matchId || !match.season || match.results?.some(result =>
+      result.isAbsent ? result.score != null || result.isMvp : result.score == null || !Number.isFinite(result.score)))) {
+      issues.push("存在缺失、无效或状态矛盾的成绩");
+    }
+    const invalid = validateMoapData(players, officialMatches).checks.filter(check => check.result === "FAIL");
+    issues.push(...invalid.map(check => check.item));
+    const confirmation = confirmations[month];
+    const confirmed = Boolean(monthClosed && !issues.length && confirmation
+      && confirmation.policyVersion === H004_POLICY_VERSION
+      && /^\d{4}-\d{2}-\d{2}$/.test(confirmation.confirmedAt)
+      && monthKey(confirmation.confirmedAt) > month && confirmation.confirmedAt <= today
+      && confirmation.winnerId === proposedWinnerId && confirmation.evidence === evidence);
+    if (monthClosed && !issues.length && confirmation && !confirmed) issues.push("存档确认记录与当前正式数据或规则版本不一致，需重新核验");
+    const status = issues.length ? "DATA_REVIEW" : !monthClosed ? "LIVE_CALCULATED"
+      : !confirmed ? "PENDING_CONFIRMATION" : proposedWinnerId ? "OFFICIAL_AWARDED" : "NOT_AWARDED";
+    const winners = status === "OFFICIAL_AWARDED" ? leaders : [];
+    const reason = !ranking.length ? "没有牌手达到 3 场有效参赛门槛"
+      : leaders.length > 1 ? "全部决胜指标完全相同" : "";
+    const summary = status === "DATA_REVIEW" ? issues.join("；") + "。"
+      : status === "PENDING_CONFIRMATION" ? `本月已结束，${reason || "排名已复算"}，等待正式确认。`
+        : status === "NOT_AWARDED" ? `${reason}，本月不予颁发。`
+          : status === "OFFICIAL_AWARDED" ? `${winners[0].player}正式获得${month} MOAP月最佳牌手。`
+            : ranking.length ? `${month}实时暂列：${leaders.map(row => row.player).join(" / ")}。`
+              : "本月尚无牌手达到 3 场有效参赛门槛。";
     const result = { scope: month, honorId: "H004", catalog, status, winners, ranking, criteria, leaders, summary, pending: leaders.length > 1 };
-    if (status === "OFFICIAL_AWARDED") honors[winners[0].playerId].push(buildAward(result, winners[0]));
+    if (status === "OFFICIAL_AWARDED") honors[winners[0].playerId].push(buildAward(result, winners[0], confirmation.confirmedAt));
     const primary = leaders[0] || null;
     const official = status === "OFFICIAL_AWARDED";
     board.push({
@@ -164,7 +218,8 @@ export function calculateMonthlyHonorSystem(players = [], matches = [], { asOf =
         officialValue: official && primary ? primary.starEfficiency : null,
         calculationStatus: "LIVE_RECALCULATED_H004_MONTHLY_STAR_EFFICIENCY",
         ranking: ranking.map(rankingDetail), formula: primary ? awardFormula(primary, criteria) : [],
-        evidence: primary ? primary.mvpStarEntries : [], tiebreak: awardTiebreak(result), summary, monthClosed
+        evidence: primary ? primary.mvpStarEntries : [], tiebreak: awardTiebreak(result), summary, monthClosed,
+        proposedWinnerId, confirmationDate: confirmed ? confirmation.confirmedAt : null, issues,
       }
     });
   }
