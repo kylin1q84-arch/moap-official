@@ -1,8 +1,9 @@
-import { CORE_HONOR_IDS, HONOR_CATALOG } from "./honor-details.js";
+import { CORE_HONOR_IDS, HONOR_CATALOG } from "./honor-details.js?v=h004-confirmation-1";
 import { matchFormatLabel } from "./match-format.js";
 
 const collator = new Intl.Collator("zh-CN", { numeric: true });
 const officialHonors = HONOR_CATALOG.filter(({ honorId }) => CORE_HONOR_IDS.has(honorId));
+const monthlyHonor = HONOR_CATALOG.find(({ honorId }) => honorId === "H004");
 const sharedFilters = [
   ["all", "全部"],
   ["a", "A 积分领先"],
@@ -49,7 +50,12 @@ export function preparePlayerComparison({ players, matches, goat, seasons = [], 
     playerId, (honors[playerId] ?? []).filter(({ honorId }) => CORE_HONOR_IDS.has(honorId))
       .map(({ honorId, scope }) => ({ honorId, scope })),
   ]));
-  return { roster, seasonIds, matches: indexedMatches, goatByPlayer, honorsByPlayer };
+  const monthsByPlayer = new Map(players.map(({ playerId }) => [
+    playerId, [...new Set((honors[playerId] ?? []).filter(award =>
+      award.honorId === monthlyHonor?.honorId && award.status === "OFFICIAL_AWARDED"
+      && /^\d{4}-(0[1-9]|1[0-2])$/.test(award.scope)).map(award => award.scope))].sort(),
+  ]));
+  return { roster, seasonIds, matches: indexedMatches, goatByPlayer, honorsByPlayer, monthsByPlayer };
 }
 
 function summarize(played) {
@@ -171,6 +177,7 @@ export function comparePlayers(index, aId, bId, season = "all") {
   }));
   return {
     season, players, performance, honors, details, shared: summarizeShared(details), bySeason,
+    monthlyHonors: season === "all" && monthlyHonor ? players.map(({ playerId }) => index.monthsByPlayer.get(playerId)) : null,
     goat: players.map(({ playerId }) => index.goatByPlayer.get(playerId)),
     trajectory: careerTrajectory(scopedMatches, [aId, bId]),
   };
@@ -437,7 +444,7 @@ export async function openPlayerCompare(data, { playerId, sourceLabel, canOpen, 
         ${["日期", "赛季", "轮次", "牌局编号", "牌局类型", "场地", "A 方积分", "B 方积分", "积分差 A − B"].map(label => `<th scope="col">${label}</th>`).join("")}
       </tr></thead><tbody data-pc="details"></tbody></table></div>
     </section>
-    <section class="pc-section"><h3>官方荣誉对比</h3><p class="pc-muted">按获奖赛季统计，数量下方显示实际获奖赛季。</p>
+    <section class="pc-section"><h3>官方荣誉对比</h3><p class="pc-muted">赛季荣誉按赛季展示，已确认的月最佳牌手按自然月列在生涯视图。</p>
       <div class="pc-compare-head"><strong class="pc-a">A 方</strong><strong class="pc-b">B 方</strong></div>
       <dl data-pc="honors"></dl>
     </section>
@@ -498,7 +505,12 @@ export async function openPlayerCompare(data, { playerId, sourceLabel, canOpen, 
       get("cumulative").innerHTML = renderStrength([...cumulative, ...honors.map(row =>
         ({ ...row, notes: row.notes.map((note, i) => row.values[i] === null ? note : "") }))]);
       get("efficiency").innerHTML = renderStrength(efficiency);
-      get("honors").innerHTML = renderStrength(honors);
+      const archiveHonors = [...honors];
+      if (model.monthlyHonors) {
+        archiveHonors.push(comparisonRow(monthlyHonor.name, model.monthlyHonors.map(months => months.length), number,
+          model.monthlyHonors.map(months => months.join("、") || "暂无已确认月份")));
+      }
+      get("honors").innerHTML = renderStrength(archiveHonors);
       const unavailable = model.performance.flatMap((stats, i) => stats.games ? [] : [`${names[i]} · ${emptyPerformance(stats)}`]);
       get("shared-status").hidden = !unavailable.length;
       get("shared-status").textContent = unavailable.join("；");
