@@ -4,7 +4,7 @@ const CERTIFIED_BASELINE_LABEL = `认证基线快照 · 截至 ${CERTIFIED_SNAPS
 import { HONOR_CATALOG, OFFICIAL_HONOR_IDS } from "./honor-details.js?v=h004-v2-five-criteria";
 import { calculateHonorSystem, buildMoapStatusCenter, formatMvpStars } from "./analytics-engine.js?v=season-race-1";
 import { buildRecordCenter, buildDataLeaderboard, scoredSeasonIds } from "./records-engine.js?v=season-race-2";
-import { buildProductionGoat as buildGoatSystem, normalizeGoatSnapshot } from "./goat-production.js?v=official-20261201";
+import { buildProductionGoat as buildGoatSystem, normalizeGoatSnapshot } from "./goat-production.js?v=calibrated-20261201";
 import { validateMoapData } from "./data-validation.js";
 import { MOAP_CONFIG } from "./config.js";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
@@ -113,7 +113,7 @@ const MOAP_RELEASE = Object.freeze({
   version:"v3.0.0",
   releaseStage:"功能完善版本",
   releaseDate:"2026-12-01",
-  currentStatus:"GOAT 五维固定评分",
+  currentStatus:"GOAT 五维固定评分及尺度校准",
   certification:"LIVE DATA VERIFIED",
   note:"GOAT：竞技35、MVP15、荣誉20、纪录10、稳定性20；H001/H003=1.0、H002=0.5、H004=0.1。OVR、荣誉评选与原始数据不变。"
 });

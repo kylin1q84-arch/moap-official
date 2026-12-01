@@ -1,4 +1,4 @@
-import { buildGoatV3System } from "./goat-engine-v3.js?v=official-20261201";
+import { buildGoatV3System } from "./goat-engine-v3.js?v=calibrated-20261201";
 import { calculateHonorSystem } from "./analytics-engine.js?v=season-race-1";
 import { buildRecordCenter } from "./records-engine.js?v=season-race-2";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
@@ -34,8 +34,8 @@ export function buildProductionGoat(players,matches,honors={},_recordCenter={},p
     const indexChange=previous?Number((row.goatIndex-previous.goatIndex).toFixed(1)):0;
     const movement=previous?.rank!=null&&row.rank!=null?previous.rank-row.rank:0;
     const h=row.honorRaw;
-    const label=row.rank===1?"当前历史领跑者":row.rank==null?"样本不足 · 暂定指数":"历史排名 #"+row.rank;
-    const summary=row.player+" · "+label+"，GOAT 指数 "+row.goatIndex.toFixed(1)+"。有效参赛 "+row.games+" 场，荣誉加权值 "+h.weightedValue.toFixed(1)+"，采用五维固定标准评分。";
+    const label=row.rank==null?"样本不足 · 暂定指数":row.tier;
+    const summary=row.player+" · "+label+(row.rank==null?"":" · 历史排名 #"+row.rank)+"，GOAT 指数 "+row.goatIndex.toFixed(1)+"。有效参赛 "+row.games+" 场，荣誉加权值 "+h.weightedValue.toFixed(1)+"，采用五维固定标准评分。";
     return {...row,indexChange,movement,previousIndex:previous?.goatIndex??row.goatIndex,previousRank:previous?.rank??row.rank,
       evaluation:{label,summary},winner:row.rank===1?"CURRENT GOAT":""};
   })};

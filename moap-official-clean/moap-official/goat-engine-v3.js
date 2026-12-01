@@ -14,6 +14,23 @@ const eligibleMatch = match => !match.status || match.status === "official";
 const resultFor = (match, playerId) => (match.results || []).find(result => result.playerId === playerId);
 const sortedMatches = matches => [...(matches || [])].filter(eligibleMatch).sort((a,b)=>String(a.date).localeCompare(String(b.date))||num(a.round)-num(b.round)||String(a.matchId).localeCompare(String(b.matchId)));
 
+// Fixed benchmark curve; never scaled against other players.
+export function calibratedShare(value) {
+  const x=clamp(value,0,1);
+  if(x<=0.5)return 1.5*x;
+  if(x<=0.75)return 0.75+0.8*(x-0.5);
+  return 0.95+0.2*(x-0.75);
+}
+export function goatTier(score) {
+  if(score>=95)return "历史传奇";
+  if(score>=90)return "历史统治级";
+  if(score>=85)return "历史巨星";
+  if(score>=80)return "历史顶级牌手";
+  if(score>=70)return "全明星级牌手";
+  if(score>=60)return "优秀牌手";
+  if(score>=50)return "主力牌手";
+  return "普通牌手";
+}
 export const GOAT_V3_POLICY = Object.freeze({
   version: "3.0.0",
   rankMinimumGames: 20,
@@ -21,7 +38,7 @@ export const GOAT_V3_POLICY = Object.freeze({
   formatMinimumGames: 5,
   performance: Object.freeze({ finishPercentile: 15, relativeScore: 10, nonNegativeRate: 10 }),
   mvp: Object.freeze({ opportunityAdjusted: 10, starQuality: 5, expectedMultiplier: 5 }),
-  honors: Object.freeze({ H001: 1, H003: 1, H002: 0.5, H004: 0.1, scorePerWeightedValue: 2, max: 20 }),
+  honors: Object.freeze({ H001: 1, H003: 1, H002: 0.5, H004: 0.1, scorePerWeightedValue: 4, max: 20 }),
   records: Object.freeze({ S: 3, A: 2, B: 1, max: 10 }),
   stability: Object.freeze({ validSeasons: 5, attendance: 5, crossSeason: 5, formatAdaptability: 5, noEvidenceNeutral: 2.5 })
 });
@@ -126,9 +143,9 @@ function playerMetrics(player, matches, honors, recordCenter) {
     finishPercentile: finishAverage,
     relativeScorePercentile: relativeAverage,
     nonNegativeRate,
-    finishScore: finishAverage * GOAT_V3_POLICY.performance.finishPercentile,
-    relativeScore: relativeAverage * GOAT_V3_POLICY.performance.relativeScore,
-    nonNegativeScore: nonNegativeRate * GOAT_V3_POLICY.performance.nonNegativeRate
+    finishScore: calibratedShare(finishAverage) * GOAT_V3_POLICY.performance.finishPercentile,
+    relativeScore: calibratedShare(relativeAverage) * GOAT_V3_POLICY.performance.relativeScore,
+    nonNegativeScore: calibratedShare(nonNegativeRate) * GOAT_V3_POLICY.performance.nonNegativeRate
   };
   performance.score = performance.finishScore + performance.relativeScore + performance.nonNegativeScore;
 
@@ -139,8 +156,8 @@ function playerMetrics(player, matches, honors, recordCenter) {
   const averageMvpStar = mean(mvpStars);
   const mvp = {
     actualMvps, expectedMvps, opportunityRatio:mvpRatio, averageStar:averageMvpStar,
-    opportunityScore:clamp(mvpRatio*GOAT_V3_POLICY.mvp.expectedMultiplier,0,GOAT_V3_POLICY.mvp.opportunityAdjusted),
-    starQualityScore:clamp(averageMvpStar,0,GOAT_V3_POLICY.mvp.starQuality)
+    opportunityScore:calibratedShare(mvpRatio*GOAT_V3_POLICY.mvp.expectedMultiplier/GOAT_V3_POLICY.mvp.opportunityAdjusted)*GOAT_V3_POLICY.mvp.opportunityAdjusted,
+    starQualityScore:calibratedShare(averageMvpStar/GOAT_V3_POLICY.mvp.starQuality)*GOAT_V3_POLICY.mvp.starQuality
   };
   mvp.score = mvp.opportunityScore + mvp.starQualityScore;
 
@@ -208,6 +225,7 @@ function playerMetrics(player, matches, honors, recordCenter) {
     isRankEligible:games>=GOAT_V3_POLICY.rankMinimumGames,
     rankStatus:games>=GOAT_V3_POLICY.rankMinimumGames?"正式排名":"暂定指数",
     goatIndex:Number(goatIndex.toFixed(1)), rawGoatIndex:goatIndex,
+    tier:games>=GOAT_V3_POLICY.rankMinimumGames?goatTier(Number(goatIndex.toFixed(1))):"暂定指数",
     breakdown, performanceRaw:performance, mvpRaw:mvp, honorRaw:honorsRaw,
     recordRaw:recordsRaw, stabilityRaw:stability
   };
@@ -234,7 +252,7 @@ export function buildGoatV3System(players,matches,honors={},recordCenter={}) {
     .sort((a,b)=>(a.rank??Infinity)-(b.rank??Infinity)||b.rawGoatIndex-a.rawGoatIndex||String(a.playerId).localeCompare(String(b.playerId)));
   return {
     rows:finalRows,
-    methodology:"GOAT：对局竞技表现35分（平均名次百分位15、单场相对得分10、非负分率10）；MVP个人影响力15分（按每场实际参赛人数调整的MVP机会转化率10、MVP星级质量5）；官方荣誉20分（H001赛季总冠军1.0、H003年度MVP1.0、H002巅峰赛冠军0.5、H004正式月最佳0.1；每个自然月最多计一次，得分=min(20,加权值×2)）；官方历史纪录10分（S/A/B分别3/2/1，封顶10，负向纪录不计）；生涯稳定性20分（有效赛季每季1分、最多5；出勤率5；跨赛季稳定性5；四/五人局适应5）。正式GOAT排名要求至少20场有效正式比赛；样本不足显示暂定指数。所有分数采用固定标准，不进行牌手间Min-Max标准化。",
+    methodology:"GOAT：对局竞技表现35分（平均名次百分位15、单场相对得分10、非负分率10）；MVP个人影响力15分（按每场实际参赛人数调整的MVP机会转化率10、MVP星级质量5）；官方荣誉20分（H001赛季总冠军1.0、H003年度MVP1.0、H002巅峰赛冠军0.5、H004正式月最佳0.1；每个自然月最多计一次，得分=min(20,加权值×4)）；官方历史纪录10分（S/A/B分别3/2/1，封顶10，负向纪录不计）；生涯稳定性20分（有效赛季每季1分、最多5；出勤率5；跨赛季稳定性5；四/五人局适应5）。正式GOAT排名要求至少20场有效正式比赛；样本不足显示暂定指数。竞技和MVP采用固定分段曲线：原始完成率0%/50%/75%/100%对应得分率0%/75%/95%/100%，中间线性插值；MVP机会以实际次数达到理论次数2倍为原始100%，星级以5星为原始100%。纪录和稳定性不变。不进行牌手间Min-Max标准化。",
     policy:GOAT_V3_POLICY
   };
 }

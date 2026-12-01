@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildGoatV3System, GOAT_V3_POLICY } from "../goat-engine-v3.js";
+import { buildGoatV3System, GOAT_V3_POLICY, calibratedShare, goatTier } from "../goat-engine-v3.js";
 
 const players = [{playerId:"A",name:"甲",joinSeason:"S1"},{playerId:"B",name:"乙",joinSeason:"S1"}];
 const match = (id, scores, type="四人局") => ({
@@ -31,7 +31,7 @@ test("the fixed honor weights use the approved hierarchy",()=>{
   assert.equal(row.honorRaw.H002,1);
   assert.equal(row.honorRaw.H004,1);
   assert.equal(row.honorRaw.weightedValue,2.6);
-  assert.equal(row.breakdown.honors.score,5.2);
+  assert.equal(row.breakdown.honors.score,10.4);
 });
 
 test("fixed scores do not change when an unrelated player is added",()=>{
@@ -122,6 +122,32 @@ test("ten monthly honors equal one H001 or H003; two H002 equal one major honor"
   },emptyRecords,roster);
   for(const row of rows){
     assert.equal(row.honorRaw.weightedValue,1);
-    assert.equal(row.breakdown.honors.score,2);
+    assert.equal(row.breakdown.honors.score,4);
   }
+});
+
+test("fixed calibration anchors, monotonicity and endpoints",()=>{
+ assert.equal(calibratedShare(0),0);
+ assert.equal(calibratedShare(.5),.75);
+ assert.equal(calibratedShare(.75),.95);
+ assert.equal(calibratedShare(1),1);
+ assert.equal(calibratedShare(-1),0);
+ assert.equal(calibratedShare(2),1);
+ let prev=0;
+ for(let i=0;i<=1000;i++){const score=calibratedShare(i/1000);assert.ok(score>=prev);assert.ok(score<=1);prev=score;}
+});
+test("honor conversion preserves ratios and caps at 20 without a rank bonus",()=>{
+ const [row]=run([], {A:Array.from({length:6},(_,i)=>award("H001","S"+(i+1)))},emptyRecords,[players[0]]);
+ assert.equal(row.breakdown.honors.score,20);
+ assert.equal(row.honorRaw.weightedValue,6);
+ assert.equal(row.rank,null);
+});
+test("no games and no MVPs do not generate calibrated performance or MVP points",()=>{
+ const [row]=run([],{},emptyRecords,[players[0]]);
+ assert.equal(row.breakdown.performance.score,0);
+ assert.equal(row.breakdown.mvp.score,0);
+ assert.equal(row.tier,"暂定指数");
+});
+test("historical score categories have fixed boundaries",()=>{
+ for(const [score,label] of [[49.9,"普通牌手"],[50,"主力牌手"],[60,"优秀牌手"],[70,"全明星级牌手"],[80,"历史顶级牌手"],[85,"历史巨星"],[90,"历史统治级"],[95,"历史传奇"],[100,"历史传奇"]])assert.equal(goatTier(score),label);
 });

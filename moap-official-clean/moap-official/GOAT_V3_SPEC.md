@@ -9,7 +9,7 @@ Approved for production integration on 2026-12-01. OVR and Supabase source data 
 - H002 peak tournament champion: 0.5
 - H004 monthly best player: 0.1 per officially confirmed calendar month
 - H004 requires `OFFICIAL_AWARDED`, valid `YYYY-MM` scope, and is deduplicated per month.
-- Honor score = `min(20, 2 × weighted honor value)`.
+- Honor score = `min(20, 4 × weighted honor value)`.
 
 ## Five dimensions (100 points)
 1. Match performance — 35
@@ -17,8 +17,8 @@ Approved for production integration on 2026-12-01. OVR and Supabase source data 
    - Relative single-game score: 10. Per-match z-score is mapped by `clamp(50 + 25z, 0, 100)`, then averaged.
    - Non-negative rate: 10. A score of zero is counted as non-negative.
 2. MVP impact — 15
-   - Opportunity-adjusted MVP conversion: 10. Expected MVP count is the sum of `1 / active participants` for games played. Score is `clamp(5 × actual MVP / expected MVP, 0, 10)`.
-   - MVP star quality: 5. Average star level (1–5) across the player's MVP wins; zero if no MVP wins. Star thresholds reuse MOAP's official 1–5 star rules.
+   - Opportunity-adjusted MVP conversion: 10. Expected MVP count is the sum of `1 / active participants` for games played. Raw completion is `clamp(actual MVP / (2 × expected MVP), 0, 1)`; the calibrated share is multiplied by 10.
+   - MVP star quality: 5. Average star level (1–5) divided by 5, then apply the calibrated share and multiply by 5; zero if no MVP wins. Star thresholds reuse MOAP's official 1–5 star rules.
 3. Official honors — 20
    - H001 1.0, H003 1.0, H002 0.5, H004 0.1; score capped at 20 as above.
 4. Official historical records — 10
@@ -34,6 +34,9 @@ At least 20 valid official games are required for a formal GOAT rank. Below 20 g
 
 ## Determinism and fairness
 All component formulas use fixed absolute scales; no cohort Min-Max normalization. Adding or removing an unrelated player does not change another player's score. Four-player and five-player games use roster-size-adjusted finish percentiles and per-game standardized score.
+
+## Fixed scoring calibration (2026-12-01)
+The three performance metrics and two MVP metrics use the same piecewise linear curve on their raw completion fraction: 0 → 0, 0.50 → 0.75, 0.75 → 0.95, 1 → 1. Interpolate between anchors, clamp to [0,1], and multiply by the metric's maximum points. This is a policy choice, not a statistical percentile or forced target rank. Honors use 4 points per weighted honor unit, capped at 20 (5 weighted units). Records and stability are unchanged. Score categories: 95 historical legend; 90–94.9 dominant; 85–89.9 superstar; 80–84.9 elite; 70–79.9 all-star; 60–69.9 excellent; 50–59.9 regular; below 50 ordinary. Fewer than 20 games remain provisional.
 
 ## Model calibration notes
 The relative-score mapping, MVP opportunity multiplier, neutral handling for insufficient longitudinal/format samples, and S/A/B record values are model choices retained as approved model calibration choices; future changes require explicit review.
