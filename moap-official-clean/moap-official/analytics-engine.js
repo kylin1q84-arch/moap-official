@@ -366,68 +366,59 @@ function seasonMetrics(players, matches, season) {
   return { season, matches: seasonMatches, rows };
 }
 
-export function buildCurrentSeasonRatings(players, matches) {
-  const ordered = sortedMatches(matches || []);
-  const latestSeason = [...new Set(ordered.map(match => match.season).filter(Boolean))]
-    .sort((a, b) => seasonNumber(a) - seasonNumber(b)).at(-1);
-  if (!latestSeason) return { season: null, rows: [], methodology: "暂无当前赛季数据。" };
-
-  const base = seasonMetrics(players, ordered, latestSeason);
-  const active = base.rows.filter(row => row.games > 0);
-  if (!active.length) return { season: latestSeason, rows: [], methodology: "当前赛季暂无有效参赛数据。" };
-
-  const scale = (key, inverse = false) => {
-    const values = active.map(row => num(row[key]));
-    const low = Math.min(...values), high = Math.max(...values);
-    return row => {
-      if (eq(high, low)) return 0.5;
-      const value = (num(row[key]) - low) / (high - low);
-      return inverse ? 1 - value : value;
-    };
-  };
-
-  const nTotal = scale("total"), nAverage = scale("average"), nPositiveRate = scale("positiveRate"), nPositiveAverage = scale("positiveAverage");
-  const nMvps = scale("mvps"), nMvpRate = scale("mvpRate"), nMvpTotal = scale("mvpTotal");
-  const nBigStageRate = scale("bigStageRate"), nBigStageCount = scale("bigStageCount"), nExplosionAverage = scale("explosionAverage");
-  const nVolatility = scale("volatility", true), nPositiveStreak = scale("longestStreak"), nCrash = scale("crashCount", true);
-
-  let rows = active.map(row => {
-    const scoring = 100 * (nTotal(row) * 0.50 + nAverage(row) * 0.50);
-    const quality = 100 * (nPositiveRate(row) * 0.60 + nPositiveAverage(row) * 0.40);
-    const mvpImpact = 100 * (nMvps(row) * 0.40 + nMvpRate(row) * 0.30 + nMvpTotal(row) * 0.30);
-    const bigStage = 100 * (nBigStageRate(row) * 0.45 + nBigStageCount(row) * 0.25 + nExplosionAverage(row) * 0.30);
-    const stability = 100 * (nVolatility(row) * 0.45 + nPositiveStreak(row) * 0.35 + nCrash(row) * 0.20);
-    const composite = scoring * 0.30 + quality * 0.25 + mvpImpact * 0.20 + bigStage * 0.15 + stability * 0.10;
-    const rating = Math.round(50 + 49 * composite / 100);
-    return {
-      ...row,
-      season: latestSeason,
-      dimensionScores: {
-        scoring: Number(scoring.toFixed(1)),
-        quality: Number(quality.toFixed(1)),
-        mvpImpact: Number(mvpImpact.toFixed(1)),
-        bigStage: Number(bigStage.toFixed(1)),
-        stability: Number(stability.toFixed(1))
-      },
-      composite: Number(composite.toFixed(2)),
-      rating,
-      ratingLabel: seasonRatingLabel(rating)
-    };
-  });
-
-  rows.sort((a, b) => b.composite - a.composite || b.total - a.total || b.average - a.average || String(a.playerId).localeCompare(String(b.playerId)));
-  let rank = 0, previous = null;
-  rows = rows.map((row, index) => {
-    if (previous == null || !eq(row.composite, previous)) rank = index + 1;
-    previous = row.composite;
-    return { ...row, rank };
-  });
-
-  return {
-    season: latestSeason,
-    rows,
-    methodology: "当前赛季OVR只使用当前赛季牌局：得分表现30%（总积分15%+场均15%）＋牌局质量25%（正分率15%+正分场次均分10%）＋MVP影响力20%（MVP次数、MVP率、MVP场次积分）＋爆发能力15%（爆发率、爆发场次、爆发场均）＋稳定性10%（波动、连续正分、极端负分）。爆发统一定义为单场积分≥50；各项仅在当前赛季参赛牌手之间标准化，最终换算为50–99分。"
-  };
+// OVR measures playing ability, not accumulated achievements. Fixed anchors are
+// deliberately shared by current seasons, archived seasons and the career scope.
+export const OVR_DIMENSIONS = Object.freeze([
+  ["得分表现","scoring",30], ["牌局质量","quality",25], ["MVP影响力","mvpImpact",20],
+  ["爆发能力","bigStage",15], ["稳定性","stability",10]
+]);
+export const OVR_MIN_GAMES = 10;
+export const OVR_METHODOLOGY = "统一五维能力模型（50–99分）：得分30%＝场均积分；牌局质量25%＝正分率15%＋正分场均10%；MVP影响力20%＝按四/五人局机会修正的MVP效率12%＋MVP平均星级8%；爆发15%＝爆发率10%＋爆发场均5%；稳定性10%＝极端负分率6%＋负分下行波动4%。正分含0分，爆发≥50分，极端负分≤−40分。固定评分锚点，不随其他牌手的排名变化；不足10场向中性75分收缩，标记暂定；无有效场次不评分。累计积分、荣誉及参赛总量均不直接计分。历史、当前赛季与生涯共用公式；生涯按全部有效参赛牌局直接计算，不是赛季OVR平均。";
+const clamp01=x=>Math.max(0,Math.min(1,x));
+function ovrScale(value,anchors){
+  if(value<=anchors[0][0])return anchors[0][1];
+  for(let i=1;i<anchors.length;i++){
+    const [x1,y1]=anchors[i-1],[x2,y2]=anchors[i];
+    if(value<=x2)return y1+(y2-y1)*(value-x1)/(x2-x1);
+  }
+  return anchors.at(-1)[1];
+}
+export function calculateOvr(entries=[]){
+  const valid=entries.filter(e=>!e.absent&&!e.isAbsent&&e.score!=null&&Number.isFinite(Number(e.score)));
+  const games=valid.length;
+  if(!games)return {rating:null,composite:null,dimensionScores:null,provisional:false,sampleGames:0};
+  const scores=valid.map(e=>Number(e.score)),positive=scores.filter(x=>x>=0),explosions=scores.filter(x=>x>=50),mvps=valid.filter(e=>e.isMvp);
+  const expectedMvp=valid.reduce((s,e)=>s+1/(e.matchType==="四人局"?4:e.matchType==="五人局"?5:Math.max(1,e.match?.results?.filter(r=>!r.isAbsent&&r.score!=null).length||5)),0);
+  const mvpEfficiency=mvps.length/expectedMvp,averageStars=mean(mvps.map(e=>getMvpStarLevel(e.score)));
+  const crashRate=scores.filter(x=>x<=-40).length/games,downside=Math.sqrt(mean(scores.map(x=>Math.min(0,x)**2)));
+  const scoring=ovrScale(mean(scores),[[-30,0],[-10,.25],[0,.5],[10,.85],[25,1]]);
+  const quality=.6*ovrScale(positive.length/games,[[.2,0],[.5,.65],[.7,.9],[.85,1]])+.4*ovrScale(mean(positive),[[0,0],[20,.5],[40,.85],[60,1]]);
+  const mvpImpact=.6*ovrScale(mvpEfficiency,[[0,0],[1,.65],[1.5,.9],[2,1]])+.4*ovrScale(averageStars,[[0,0],[1,.35],[2,.6],[3,.85],[5,1]]);
+  const bigStage=(2/3)*ovrScale(explosions.length/games,[[0,0],[.05,.4],[.10,.7],[.20,1]])+(1/3)*ovrScale(mean(explosions),[[0,0],[50,.5],[75,.8],[100,1]]);
+  const stability=.6*ovrScale(crashRate,[[0,1],[.1,.85],[.25,.4],[.5,0]])+.4*ovrScale(downside,[[0,1],[10,.85],[25,.45],[50,0]]);
+  const reliability=Math.min(1,games/OVR_MIN_GAMES);
+  const raw={scoring,quality,mvpImpact,bigStage,stability};
+  const adjusted=Object.fromEntries(Object.entries(raw).map(([key,value])=>[key,100*clamp01(.5+reliability*(value-.5))]));
+  const composite=OVR_DIMENSIONS.reduce((s,[,key,weight])=>s+adjusted[key]*weight/100,0);
+  return {rating:Math.round(50+49*composite/100),composite:Number(composite.toFixed(2)),
+    dimensionScores:Object.fromEntries(Object.entries(adjusted).map(([key,v])=>[key,Number(v.toFixed(1))])),
+    provisional:games<OVR_MIN_GAMES,sampleGames:games,mvpEfficiency,averageMvpStars:averageStars,crashRate,downside};
+}
+function rankOvrRows(rows){
+  return rankRows(rows.filter(row=>row.rating!=null),[["composite","desc"]]);
+}
+export function buildSeasonRatings(players,matches,season){
+  if(!season)return {season:null,rows:[],methodology:OVR_METHODOLOGY};
+  const base=seasonMetrics(players,matches||[],season);
+  const rows=rankOvrRows(base.rows.filter(r=>r.games>0).map(row=>{
+    const rating=calculateOvr(row.entries);
+    return {...row,...rating,season,ratingLabel:seasonRatingLabel(rating.rating)};
+  }));
+  return {season,rows,methodology:OVR_METHODOLOGY};
+}
+export function buildCurrentSeasonRatings(players,matches){
+  const season=[...new Set((matches||[]).filter(m=>(m.results||[]).some(r=>!r.isAbsent&&r.score!=null&&Number.isFinite(Number(r.score)))).map(m=>m.season).filter(Boolean))].sort((a,b)=>seasonNumber(a)-seasonNumber(b)).at(-1)||null;
+  return buildSeasonRatings(players,matches,season);
 }
 
 function getPath(object, path) {
@@ -692,32 +683,20 @@ function seasonRatingLabel(rating){if(rating>=92)return '统治级赛季';if(rat
 function careerRatingLabel(rating){if(rating>=92)return '历史级门面';if(rating>=86)return '冠军级核心';if(rating>=80)return '全明星核心';if(rating>=74)return '高水平主力';if(rating>=68)return '稳定主力';if(rating>=62)return '可靠轮换';if(rating>=56)return '竞争型牌手';return '调整中的牌手';}
 function careerMetrics(players,matches,honors={}){
   const seasons=[...new Set((matches||[]).map(m=>m.season).filter(Boolean))].sort((a,b)=>seasonNumber(a)-seasonNumber(b));
-  const seasonRows={};
-  seasons.forEach(season=>{
-    const rows=players.map(p=>{
-      const entries=recentEntries(matches.filter(m=>m.season===season),p.playerId,999),scores=entries.map(x=>x.score),games=entries.length,mvps=entries.filter(x=>x.isMvp).length;
-      const explosions=entries.filter(x=>x.score>=50);
-      return {playerId:p.playerId,player:p.name,season,games,total:sum(scores),average:mean(scores),positiveRate:games?entries.filter(x=>x.score>=0).length/games:0,mvps,mvpRate:games?mvps/games:0,explosionCount:explosions.length,explosionPoints:sum(explosions.map(x=>x.score)),explosionAverage:mean(explosions.map(x=>x.score)),explosionRate:games?explosions.length/games:0,best:games?Math.max(...scores):null,worst:games?Math.min(...scores):null,volatility:std(scores)};
-    });
-    const active=rows.filter(x=>x.games>0);
-    if(active.length){
-      const nTotal=minmax(active,'total'),nAvg=minmax(active,'average'),nPos=minmax(active,'positiveRate'),nMvp=minmax(active,'mvpRate'),nGames=minmax(active,'games');
-      active.forEach(x=>{x.rating=Math.round(50+49*(nTotal(x)*.40+nAvg(x)*.20+nPos(x)*.15+nMvp(x)*.20+nGames(x)*.05));x.ratingLabel=seasonRatingLabel(x.rating);});
-      const ratingRanks=ordinalRanks(active,'rating'),totalRanks=ordinalRanks(active,'total');
-      active.forEach(x=>{x.ratingRank=ratingRanks[x.playerId];x.totalRank=totalRanks[x.playerId];});
-    }
-    seasonRows[season]=rows;
-  });
+  const seasonRows=Object.fromEntries(seasons.map(season=>[season,buildSeasonRatings(players,matches,season).rows.map(r=>({
+    playerId:r.playerId,player:r.player,season,games:r.games,total:r.total,average:r.average,positiveRate:r.positiveRate,mvps:r.mvps,mvpRate:r.mvpRate,
+    explosionCount:r.bigStageCount,explosionPoints:r.explosionTotal,explosionAverage:r.explosionAverage,explosionRate:r.bigStageRate,best:r.best,worst:r.worst,volatility:r.volatility,
+    rating:r.rating,composite:r.composite,dimensionScores:r.dimensionScores,ratingLabel:r.ratingLabel,ratingRank:r.rank,rank:r.rank,provisional:r.provisional,sampleGames:r.sampleGames,averageMvpStars:r.averageMvpStars,mvpEfficiency:r.mvpEfficiency,crashRate:r.crashRate,downside:r.downside
+  }))]));
+  for(const season of seasons){const ranks=ordinalRanks(seasonRows[season],"total");seasonRows[season].forEach(r=>r.totalRank=ranks[r.playerId]);}
   let rows=players.map(p=>{
-    const entries=recentEntries(matches,p.playerId,999),scores=entries.map(x=>x.score),games=entries.length,mvps=entries.filter(x=>x.isMvp).length;
+    const entries=recentEntries(matches,p.playerId,Infinity),scores=entries.map(x=>x.score),games=entries.length,mvps=entries.filter(x=>x.isMvp).length;
     const hs=(honors?.[p.playerId]||[]).filter(h=>CORE_HONOR_IDS.has(h.honorId));
     const seasonHistory=seasons.map(s=>seasonRows[s].find(x=>x.playerId===p.playerId)).filter(x=>x&&x.games>0);
-    const explosions=entries.filter(x=>x.score>=50);
-    return {playerId:p.playerId,player:p.name,games,total:sum(scores),average:mean(scores),positiveRate:games?entries.filter(x=>x.score>=0).length/games:0,mvps,mvpRate:games?mvps/games:0,explosionCount:explosions.length,explosionPoints:sum(explosions.map(x=>x.score)),explosionAverage:mean(explosions.map(x=>x.score)),explosionRate:games?explosions.length/games:0,best:games?Math.max(...scores):null,worst:games?Math.min(...scores):null,volatility:std(scores),officialHonorCount:hs.length,titles:hs.filter(h=>h.honorId==='H001').length,peakTitles:hs.filter(h=>h.honorId==='H002').length,mvAwards:hs.filter(h=>h.honorId==='H003').length,seasonHistory};
+    const explosions=entries.filter(x=>x.score>=50),ability=calculateOvr(entries);
+    return {...ability,overallRating:ability.rating,playerId:p.playerId,player:p.name,games,total:sum(scores),average:mean(scores),positiveRate:games?entries.filter(x=>x.score>=0).length/games:0,mvps,mvpRate:games?mvps/games:0,explosionCount:explosions.length,explosionPoints:sum(explosions.map(x=>x.score)),explosionAverage:mean(explosions.map(x=>x.score)),explosionRate:games?explosions.length/games:0,best:games?Math.max(...scores):null,worst:games?Math.min(...scores):null,volatility:std(scores),officialHonorCount:hs.length,titles:hs.filter(h=>h.honorId==='H001').length,peakTitles:hs.filter(h=>h.honorId==='H002').length,mvAwards:hs.filter(h=>h.honorId==='H003').length,seasonHistory};
   });
-  const active=rows.filter(x=>x.games>0),nTotal=minmax(active,'total'),nAvg=minmax(active,'average'),nPos=minmax(active,'positiveRate'),nMvp=minmax(active,'mvpRate'),nHonor=minmax(active,'officialHonorCount');
-  rows=rows.map(r=>({...r,overallRating:r.games?Math.round(50+49*(nTotal(r)*.30+nAvg(r)*.20+nPos(r)*.15+nMvp(r)*.20+nHonor(r)*.15)):50}));
-  const ratingRanks=ordinalRanks(rows,'overallRating'),totalRanks=ordinalRanks(rows,'total'),avgRanks=ordinalRanks(rows,'average'),positiveRanks=ordinalRanks(rows,'positiveRate'),mvpRanks=ordinalRanks(rows,'mvpRate'),honorRanks=officialHonorRanks(rows);
+  const ratingRanks=Object.fromEntries(rankOvrRows(rows).map(r=>[r.playerId,r.rank])),totalRanks=ordinalRanks(rows,'total'),avgRanks=ordinalRanks(rows,'average'),positiveRanks=ordinalRanks(rows,'positiveRate'),mvpRanks=ordinalRanks(rows,'mvpRate'),honorRanks=officialHonorRanks(rows);
   return Object.fromEntries(rows.map(r=>{
     const history=[...r.seasonHistory].sort((a,b)=>seasonNumber(a.season)-seasonNumber(b.season)),bestSeason=[...history].sort((a,b)=>b.rating-a.rating||b.total-a.total)[0]||null;
     let trend='跨赛季表现整体平稳';const ratings=history.map(x=>x.rating);
@@ -725,7 +704,7 @@ function careerMetrics(players,matches,honors={}){
     else if(ratings.length>=2&&ratings.every((x,i)=>i===0||x<ratings[i-1]))trend='跨赛季评分呈下降趋势';
     else if(bestSeason&&bestSeason.season===history.at(-1)?.season)trend='当前赛季达到生涯阶段高点';
     else if(bestSeason)trend=`生涯峰值出现在${bestSeason.season}`;
-    return [r.playerId,{...r,overallRank:ratingRanks[r.playerId],totalRank:totalRanks[r.playerId],averageRank:avgRanks[r.playerId],positiveRank:positiveRanks[r.playerId],mvpRank:mvpRanks[r.playerId],honorRank:honorRanks[r.playerId],ratingLabel:careerRatingLabel(r.overallRating),bestSeason,trend,seasonRange:history.length?`${history[0].season}–${history.at(-1).season}`:'—'}];
+    return [r.playerId,{...r,overallRank:ratingRanks[r.playerId]??null,totalRank:totalRanks[r.playerId],averageRank:avgRanks[r.playerId],positiveRank:positiveRanks[r.playerId],mvpRank:mvpRanks[r.playerId],honorRank:honorRanks[r.playerId],ratingLabel:r.overallRating==null?'暂无评分':careerRatingLabel(r.overallRating),bestSeason,trend,seasonRange:history.length?`${history[0].season}–${history.at(-1).season}`:'—'}];
   }));
 }
 function seasonStyleMetrics(matches,pid,season){
@@ -792,7 +771,7 @@ function seasonAssessment(r){
   const dims=perf.dimensionScores||{};
   const weak=Object.entries({得分表现:dims.scoring,牌局质量:dims.quality,MVP影响力:dims.mvpImpact,爆发能力:dims.bigStage,稳定性:dims.stability}).filter(([,v])=>Number.isFinite(Number(v))).sort((a,b)=>a[1]-b[1])[0];
   const strong=Object.entries({得分表现:dims.scoring,牌局质量:dims.quality,MVP影响力:dims.mvpImpact,爆发能力:dims.bigStage,稳定性:dims.stability}).filter(([,v])=>Number.isFinite(Number(v))).sort((a,b)=>b[1]-a[1])[0];
-  const summary=`${s.id}已出战${s.games}场，当前赛季OVR ${perf.rating??'—'}，历史第${perf.rank||'—'}。累计${s.total>=0?'+':''}${s.total}分，场均${s.average.toFixed(2)}分，正分率${(s.positiveRate*100).toFixed(1)}%，取得${s.mvps}次MVP；爆发${s.explosionCount}场，爆发率${(s.explosionRate*100).toFixed(1)}%。${strong?`五维中${strong[0]}最突出（${Number(strong[1]).toFixed(1)}）。`:''}`;
+  const summary=`${s.id}已出战${s.games}场，当前赛季OVR ${perf.rating??'—'}，赛季第${perf.rank||'—'}${perf.provisional?'（暂定）':''}。累计${s.total>=0?'+':''}${s.total}分，场均${s.average.toFixed(2)}分，正分率${(s.positiveRate*100).toFixed(1)}%，取得${s.mvps}次MVP；爆发${s.explosionCount}场，爆发率${(s.explosionRate*100).toFixed(1)}%。${strong?`五维中${strong[0]}最突出（${Number(strong[1]).toFixed(1)}）。`:''}`;
   const outlook=weak?`当前最需要提升的是${weak[0]}（${Number(weak[1]).toFixed(1)}）；赛季OVR只跟随${s.id}数据变化，不受历史赛季成绩影响。`:'继续积累当前赛季牌局样本。';
   return {label,summary,outlook};
 }
@@ -800,11 +779,11 @@ function careerAssessment(r){
   const c=r.career||{};
   if(!c.games)return {label:'生涯样本不足',summary:`${r.player}暂无足够的历季牌局数据。`,evaluation:'需要更多赛季数据后才能形成长期定位。',outlook:'当前以积累有效牌局样本为主。',strengths:[],risks:[]};
   const strengths=[],risks=[];
-  if(c.totalRank<=2)strengths.push(`S1–S3累计积分排名第${c.totalRank}`);
+  if(c.totalRank<=2)strengths.push(`${c.seasonRange}累计积分排名第${c.totalRank}`);
   if(c.averageRank<=2)strengths.push(`生涯场均排名第${c.averageRank}`);
   if(c.positiveRank<=2)strengths.push(`生涯正分率排名第${c.positiveRank}`);
   if(c.mvpRank<=2)strengths.push(`MVP效率排名第${c.mvpRank}`);
-  if(c.honorRank<=2&&c.officialHonorCount>0)strengths.push(`荣誉排名第${c.honorRank}`);
+  // 荣誉仅保留档案统计，不作为能力评价的优势项。
   if(c.total<0)risks.push('历季累计积分仍为负，长期稳定输出不足');
   if(c.positiveRate<.5)risks.push(`生涯正分率${(c.positiveRate*100).toFixed(1)}%，低于五成`);
   if(c.volatility>=35)risks.push(`生涯波动指数${c.volatility.toFixed(1)}，牌局上下限差距较大`);
@@ -812,7 +791,7 @@ function careerAssessment(r){
   const best=c.bestSeason;
   const summary=`${c.seasonRange}共出战${c.games}场，累计${c.total>=0?'+':''}${c.total}分，场均${c.average.toFixed(2)}分，正分率${(c.positiveRate*100).toFixed(1)}%，取得${c.mvps}次MVP、${c.explosionCount}场爆发，获得${c.officialHonorCount}次荣誉（赛季总冠军${c.titles}次、巅峰赛冠军${c.peakTitles}次、年度MVP${c.mvAwards}次）。`;
   const evaluation=`${r.player}的MOAP生涯定位为“${c.ratingLabel}”，综合评分${c.overallRating}，历史排名第${c.overallRank}。${c.trend}${best?`，其中${best.season}以${best.rating}分成为目前评分最高的单赛季。`:''}${strengths.length?`长期优势主要体现在${strengths.slice(0,3).join('、')}。`:''}`;
-  const outlook=c.overallRank<=2?'已经进入历史长期核心层，后续重点是把高水平赛季转化为更多总冠军与年度最有价值牌手荣誉。':c.total>=0?'具备进入长期核心层的基础，提升MVP效率与高分场次将明显拉高综合评分。':'目前仍处于生涯追赶阶段，优先目标是改善累计积分、正分率与赛季稳定性。';
+  const outlook=c.overallRank<=2?'长期竞技表现领先，后续重点是保持场均输出、MVP效率和稳定性。':c.total>=0?'具备进入长期核心层的基础，提升MVP效率与高分场次将明显拉高综合评分。':'目前仍处于生涯追赶阶段，优先目标是改善累计积分、正分率与赛季稳定性。';
   return {label:c.ratingLabel,summary,evaluation,outlook,strengths,risks};
 }
 function reportFor(r,all){
@@ -844,5 +823,5 @@ export function buildMoapStatusCenter(players,matches,honors={}){
   const latest=sortedMatches(matches).at(-1);let gameRecap=null;
   if(latest){const pp=played(latest).sort((a,b)=>num(b.score)-num(a.score)),top=pp[0],second=pp[1],bottom=pp.at(-1);gameRecap={title:`${top?.player||'本场赢家'}领跑最新一轮，${bottom?.player||'末位牌手'}承压`,meta:`${latest.season} 第${latest.round}局 · ${latest.date} · ${latest.venue||'未填写场地'}`,body:`${top?.player||'—'}以${top?`${num(top.score)>=0?'+':''}${num(top.score)}`:'—'}取得全场最高分${top?.isMvp?'并拿下MVP':''}，领先第二名${top&&second?num(top.score)-num(second.score):0}分；全场最大分差${top&&bottom?num(top.score)-num(bottom.score):0}分。`,scores:pp.map(x=>({player:x.player,score:num(x.score),isMvp:!!x.isMvp}))};}
   const storylines=[`🔥 当前最火热：${hottest.player}，状态指数${hottest.powerIndex}。`,`🧊 当前最低迷：${coldest.player}，状态指数${coldest.powerIndex}。`,`🏅 生涯综合评分最高：${overall.player}，OVR ${overall.career.overallRating}。`,`📈 行情上升最快：${riser.player}，${riser.movement>0?`实力榜上升${riser.movement}位`:`指数变化${riser.indexChange>=0?'+':''}${riser.indexChange}`}。`,`🌊 近期波动最大：${volatile.player}，波动指数${volatile.recentStd.toFixed(1)}。`];
-  return {rankings:rows,storylines,gameRecap,currentSeasonRating:seasonRatingSystem,methodology:`状态指数：最近5场加权净分35% + 正分率20% + MVP15% + 近期爆发表现10%（爆发率70% + 爆发场均30%）+ 走势10% + 相对当前赛季表现10%。${seasonRatingSystem.methodology} 生涯综合评分（OVR）：S1至当前全部赛季累计积分30% + 生涯场均20% + 生涯正分率15% + MVP率20% + 荣誉15%。近期、赛季、生涯三套评价互相独立，均不改变积分和荣誉。`};
+  return {rankings:rows,storylines,gameRecap,currentSeasonRating:seasonRatingSystem,methodology:`状态指数：最近5场加权净分35% + 正分率20% + MVP15% + 近期爆发表现10%（爆发率70% + 爆发场均30%）+ 走势10% + 相对当前赛季表现10%。${seasonRatingSystem.methodology} 生涯OVR采用相同固定五维标准，仅使用全部有效生涯牌局，不计荣誉。近期、赛季、生涯三套评价互相独立，均不改变积分和荣誉。`};
 }

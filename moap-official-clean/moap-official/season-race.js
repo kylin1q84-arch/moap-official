@@ -1,4 +1,4 @@
-import { eligiblePlayers } from "./analytics-engine.js?v=season-race-1";
+import { eligiblePlayers, OVR_DIMENSIONS, OVR_METHODOLOGY } from "./analytics-engine.js?v=unified-ovr";
 import { buildDataLeaderboard, rankDataLeaderboard, scoredSeasonIds, buildRoundHistory } from "./records-engine.js?v=unified-rankings";
 import { CORE_HONOR_IDS, HONOR_CATALOG } from "./honor-details.js";
 import { isPeakMatch } from "./match-format.js";
@@ -124,35 +124,33 @@ function overview(model, currentSeason, state, spotlightId) {
     <p class="race-note">${season.id === currentSeason ? "当前赛季 · " : ""}${esc(status)}</p></div></div>
     <dl class="race-kpis">${metrics.map(([label, value, detail]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd><small>${esc(detail)}</small></div>`).join("")}</dl>
     <button type="button" class="race-data-link" data-race-open-records>查看本赛季完整数据榜 →</button>
-    ${season.id === state.statusCenter?.currentSeasonRating?.season ? spotlight(state, spotlightId) : ""}`;
+    ${spotlight(state, spotlightId, season.id)}`;
 }
 
-function spotlight(state, playerId) {
+function spotlight(state, playerId, seasonId) {
   const ratings = state.statusCenter, player = state.players.find(item => item.playerId === playerId);
   const row = ratings?.rankings?.find(item => item.playerId === playerId);
-  const perf = row?.seasonPerformance, career = row?.career;
+  const career = row?.career, current=ratings?.currentSeasonRating?.season===seasonId;
+  const perf=current?row?.seasonPerformance:career?.seasonHistory?.find(item=>item.season===seasonId);
   const selector = `<label class="race-field">牌手<select data-race-spotlight>${state.players.map(p => `<option value="${esc(p.playerId)}"${p.playerId === playerId ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>`;
-  const head = `<header class="race-panel-head"><div><h3>赛季 OVR 观察</h3><p class="race-note">${esc(ratings?.currentSeasonRating?.season)} · 现有五维评分</p></div>${selector}</header>`;
-  if (!perf) return `<section class="race-spotlight">${head}${empty(`${player?.name || "该牌手"}暂无当前赛季 OVR 数据。`)}</section>`;
-  const dimensions = [
-    ["得分表现", "scoring", 30], ["牌局质量", "quality", 25], ["MVP 影响力", "mvpImpact", 20],
-    ["爆发能力", "bigStage", 15], ["稳定性", "stability", 10],
-  ];
+  const head = `<header class="race-panel-head"><div><h3>赛季 OVR 观察</h3><p class="race-note">${esc(seasonId)} · 统一五维能力评分</p></div>${selector}</header>`;
+  if (!perf) return `<section class="race-spotlight">${head}${empty(`${player?.name || "该牌手"}暂无该赛季 OVR 数据。`)}</section>`;
+  const dimensions=OVR_DIMENSIONS;
   const grade = perf.rating >= 92 ? "S" : perf.rating >= 86 ? "A+" : perf.rating >= 80 ? "A"
     : perf.rating >= 74 ? "B+" : perf.rating >= 68 ? "B" : perf.rating >= 62 ? "C+" : "C";
   const diff = career?.overallRating == null ? null : perf.rating - career.overallRating;
   return `<section class="race-spotlight">${head}
     <div class="race-ovr-grid"><div class="race-ovr-score">
-      <strong>${fmt(perf.rating)}</strong><span>${grade} · 赛季 OVR 第 ${fmt(perf.rank)} 名</span>
-      <small>生涯 OVR ${fmt(career?.overallRating)} · 相差 ${point(diff)}</small>
+      <strong>${fmt(perf.rating)}</strong><span>${grade} · 赛季 OVR 第 ${fmt(perf.rank)} 名${perf.provisional?" · 暂定":""}</span>
+      <small>生涯 OVR ${fmt(career?.overallRating)} · 相差 ${point(diff)}${career?.provisional?" · 暂定":""}</small>
     </div>
     <dl class="race-ovr-dimensions">${dimensions.map(([label, key, weight]) => {
       const value = perf.dimensionScores?.[key] ?? 0;
       return `<div><dt>${label}</dt><dd>${fmt(value, 1)}</dd><meter min="0" max="100" value="${Math.min(100, Math.max(0, value))}" aria-label="${label}"></meter><small>权重 ${weight}%</small></div>`;
     }).join("")}</dl></div>
-    <p class="race-note">MVP 率 ${fmt(perf.mvpRate * 100, 2)}% · 爆发率 ${fmt(perf.bigStageRate * 100, 2)}% · 爆发 ${fmt(perf.bigStageCount)} 场 · 最高单场 ${point(perf.best)}</p>
-    <p>${esc(row.report?.seasonLabel || perf.ratingLabel)} · ${esc(row.report?.seasonOutlook || "")}</p>
-    <details class="race-rules"><summary>赛季 OVR 方法</summary><p>${esc(ratings.currentSeasonRating.methodology)}</p></details>
+    <p class="race-note">MVP 率 ${fmt(perf.mvpRate * 100, 2)}% · 爆发率 ${fmt((perf.bigStageRate??perf.explosionRate) * 100, 2)}% · 爆发 ${fmt(perf.bigStageCount??perf.explosionCount)} 场 · 最高单场 ${point(perf.best)}</p>
+    <p>${esc(current?(row.report?.seasonLabel||perf.ratingLabel):perf.ratingLabel)} · ${fmt(perf.sampleGames)} 场${perf.provisional?" · 样本不足10场，评分暂定":""}</p>
+    <details class="race-rules"><summary>赛季 OVR 方法</summary><p>${esc(OVR_METHODOLOGY)}</p></details>
   </section>`;
 }
 
