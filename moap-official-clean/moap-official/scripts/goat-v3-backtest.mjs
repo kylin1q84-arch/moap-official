@@ -5,7 +5,6 @@ import { MONTHLY_HONOR_CONFIRMATIONS } from "../monthly-honor-archive.js";
 import { normalizeOfficialMatchArchive } from "../official-match-normalization.js";
 import { calculateHonorSystem } from "../analytics-engine.js";
 import { buildRecordCenter } from "../records-engine.js";
-import { buildGoatSystem } from "../goat-engine.js";
 import { buildGoatV3System } from "../goat-engine-v3.js";
 import { monthlyHonorEvidence } from "../monthly-honor-engine.js";
 
@@ -88,14 +87,7 @@ for (const [month, confirmation] of Object.entries(MONTHLY_HONOR_CONFIRMATIONS))
   });
 }
 const recordCenter = buildRecordCenter(players,matches);
-const v3 = buildGoatV3System(players,matches,honors,recordCenter);
-const v2 = buildGoatSystem(players,matches,honors,recordCenter);
-const v2ById = new Map(v2.rows.map(row=>[row.playerId,row]));
-const rows = v3.rows.map(row=>({
-  ...row,
-  previousVersionIndex:v2ById.get(row.playerId)?.goatIndex ?? null,
-  previousVersionRank:v2ById.get(row.playerId)?.rank ?? null
-}));
+const rows = buildGoatV3System(players,matches,honors,recordCenter).rows;
 
 const formatCounts = {
   four:matches.filter(match=>match.matchType==="四人局").length,
@@ -104,12 +96,12 @@ const formatCounts = {
 const awardBoard = seasonAwards.board.map(row=>({
   season:row.scope, honorId:row.honorId, winners:row.winners
 }));
-const reportRows = rows.map(row=>`| ${row.rank ?? "暂定"} | ${row.player} | ${row.games} | ${row.goatIndex.toFixed(1)} | ${row.breakdown.performance.score.toFixed(2)}/35 | ${row.breakdown.mvp.score.toFixed(2)}/15 | ${row.breakdown.honors.score.toFixed(2)}/20 | ${row.breakdown.records.score.toFixed(2)}/10 | ${row.breakdown.stability.score.toFixed(2)}/20 | ${row.previousVersionRank}（${row.previousVersionIndex.toFixed(1)}） |`).join("\n");
+const reportRows = rows.map(row=>`| ${row.rank ?? "暂定"} | ${row.player} | ${row.games} | ${row.goatIndex.toFixed(1)} | ${row.breakdown.performance.score.toFixed(2)}/35 | ${row.breakdown.mvp.score.toFixed(2)}/15 | ${row.breakdown.honors.score.toFixed(2)}/20 | ${row.breakdown.records.score.toFixed(2)}/10 | ${row.breakdown.stability.score.toFixed(2)}/20 |`).join("\n");
 const honorRows = rows.map(row=>`| ${row.player} | ${row.honorRaw.H001} | ${row.honorRaw.H003} | ${row.honorRaw.H002} | ${row.honorRaw.H004} | ${row.honorRaw.weightedValue.toFixed(1)} | ${row.breakdown.honors.score.toFixed(1)} |`).join("\n");
-const report = `# MOAP GOAT V3.0 历史影子回测报告
+const report = `# MOAP GOAT 历史回测报告
 
 回测日期：2026-12-01
-状态：影子模型，未接入生产页面，未替换 V2.3.2。
+状态：正式评分模型历史回测。
 
 ## 一、数据来源与完整性
 
@@ -125,13 +117,12 @@ const report = `# MOAP GOAT V3.0 历史影子回测报告
 - 规范化异常：0
 - 正式赛季荣誉计算异常：0
 
-## 二、GOAT V3.0 评分结果
+## 二、GOAT 评分结果
 
-| 名次 | 牌手 | 有效场次 | V3.0指数 | 对局表现 | MVP影响力 | 官方荣誉 | 历史纪录 | 生涯稳定性 | V2.3.2名次（指数） |
-|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 名次 | 牌手 | 有效场次 | GOAT指数 | 对局表现 | MVP影响力 | 官方荣誉 | 历史纪录 | 生涯稳定性 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
 ${reportRows}
 
-V2.3.2 与 V3.0 使用不同评分尺度，指数数值不可直接横向比较；名次仅用于观察模型变化。
 
 ## 三、荣誉贡献明细
 
@@ -149,16 +140,15 @@ ${awardBoard.map(row=>`| ${row.season} | ${row.honorId} | ${row.winners.join(" /
 
 ## 五、模型变化观察
 
-- V3.0 使用固定绝对评分，不再使用牌手之间的 Min-Max 标准化。
-- 当前回测中，V2.3.2 与 V3.0 排名顺序一致；两版指数不直接比较。
+- GOAT 使用固定绝对评分，不再使用牌手之间的 Min-Max 标准化。
 - 陈丰的对局竞技表现分高于吴韬骏，但荣誉、纪录与其他维度的综合差异使其总排名不同。
 - 所有五名牌手均达到 20 场正式排名门槛。
 - H002 按 0.5 计权，H004 仅计正式归档且按自然月去重。
 
-## 六、上线边界
+## 六、数据边界
 
-本回测仅验证公式与历史表现，不代表已通过用户验收。当前生产 GOAT V2.3.2、OVR、Supabase 数据及生产页面均未修改。建议先审阅五维权重、单场相对得分映射、MVP 机会系数、历史纪录等级和样本不足时的中性分，再决定是否进入生产接入。
+本回测依据仓库认证快照和正式月度归档，验证当前评分公式与历史表现，不代表实时云端验收。OVR 和 Supabase 原始数据不变。
 `;
 
 await writeFile(new URL("../GOAT_V3_BACKTEST.md",import.meta.url),report,"utf8");
-console.log("GOAT V3 backtest completed", {matches:matches.length, evidenceMonths:evidenceChecks.length, formatCounts, ranking:rows.map(row=>({player:row.player,rank:row.rank,index:row.goatIndex}))});
+console.log("GOAT backtest completed", {matches:matches.length, evidenceMonths:evidenceChecks.length, formatCounts, ranking:rows.map(row=>({player:row.player,rank:row.rank,index:row.goatIndex}))});

@@ -27,7 +27,6 @@ const sourceFiles = [
   'monthly-honor-engine.js',
   'monthly-honor-archive.js',
   'records-engine.js',
-  'goat-engine.js',
   'goat-engine-v3.js',
   'goat-production.js',
   'data-validation.js',
@@ -97,7 +96,7 @@ console.log('Directional precise matchup matrix: included')
 console.log('Unique honor engine: included')
 console.log('MOAP form center and S1-current career evaluation: included')
 console.log('Single/continuous record center and expanded data leaderboard: included')
-console.log('GOAT V3.0 five-dimension fixed scoring: included')
+console.log('GOAT five-dimension fixed scoring: included')
 console.log('Fixed GOAT model and data validation: included')
 console.log('Achievement Center temporarily removed from deployed site; source retained in repository')
 console.log('Core official honors remain in player profiles and league reports')

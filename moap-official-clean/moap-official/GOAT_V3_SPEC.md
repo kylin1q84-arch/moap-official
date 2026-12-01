@@ -1,7 +1,7 @@
-# MOAP GOAT V3.0 — Model Specification
+# MOAP GOAT — Model Specification
 
 ## Status
-Approved for production integration on 2026-12-01. The V2 engine remains available for historical comparison. OVR and Supabase source data are unchanged.
+Approved for production integration on 2026-12-01. OVR and Supabase source data are unchanged.
 
 ## Confirmed official honor weights
 - H001 season champion: 1.0
@@ -38,6 +38,6 @@ All component formulas use fixed absolute scales; no cohort Min-Max normalizatio
 ## Model calibration notes
 The relative-score mapping, MVP opportunity multiplier, neutral handling for insufficient longitudinal/format samples, and S/A/B record values are model choices retained as approved model calibration choices; future changes require explicit review.
 
-## Historical shadow backtest data reconciliation
+## Historical backtest data reconciliation
 
 The reproducible script `scripts/goat-v3-backtest.mjs` reconstructs canonical official matches by normalizing the certified 65-row source snapshot (64 canonical matches after the S2 split-session merge) and appending confirmed monthly archive evidence through 2026-11-23. It checks all 18 archived months against the exact H004 evidence string before calculating. This is a repository-evidence reconstruction, not a direct live Supabase query. It does not write to the database or production runtime.
