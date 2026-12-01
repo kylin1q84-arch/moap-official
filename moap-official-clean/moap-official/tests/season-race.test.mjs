@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CERTIFIED_SNAPSHOT } from "../certified-data.js";
 import { aggregateMvpStars, calculateHonorSystem, getMvpStarLevel } from "../analytics-engine.js";
-import { buildDataLeaderboard, scoredSeasonIds } from "../records-engine.js";
+import { buildDataLeaderboard, buildUnifiedDataLeaderboard, scoredSeasonIds } from "../records-engine.js";
 import { buildSeasonRace, seasonChoices, startedRaceSeasons } from "../season-race.js";
 
 const players = [
@@ -149,4 +149,38 @@ test("all five certified players keep existing per-season points, games, rates a
     }
   }
   assert.equal(JSON.stringify({ players, matches, board: computed.board }), original);
+});
+
+test("unified record rankings preserve the four former season boards including tie rules and round gaps",()=>{
+  for(const season of ["S1","S2"]){
+    const model=buildSeasonRace(input,season);
+    for(const metric of ["points","average","mvpStars","nonNegativeRate"]){
+      const rows=buildUnifiedDataLeaderboard(players,matches,{season,metric});
+      const previous=model.boards[metric==="points"?"seasonTotal":metric];
+      const key=metric==="mvpStars"?"totalStars":metric==="average"?"average":"total";
+      assert.deepEqual(rows.map(r=>[r.playerId,r.rank,r[key]]),previous.map(r=>[r.playerId,r.rank,r[key]]));
+      if(metric==="points")assert.deepEqual(rows.map(r=>[r.gap,r.previousRank]),previous.map(r=>[r.gap,r.previousRank]));
+    }
+  }
+});
+test("cross-season and type-filtered MVP stars honor the official same-star rule without changing awards",()=>{
+  const snapshot=JSON.stringify(honorBoard);
+  const all=buildUnifiedDataLeaderboard(players,matches,{metric:"mvpStars"});
+  assert.deepEqual(all.map(r=>[r.playerId,r.rank,r.totalStars]),[["A",1,5],["B",2,5]]);
+  const mixed=[...matches,game("FOUR","S2","2026-02-01",4,[score("C",100,{isMvp:true})],{matchType:"四人局"})];
+  const filtered=buildUnifiedDataLeaderboard(players,mixed,{season:"S2",type:"four",metric:"mvpStars"});
+  assert.deepEqual(filtered.map(r=>[r.playerId,r.rank,r.totalStars]),[["C",1,5]]);
+  assert.deepEqual(buildUnifiedDataLeaderboard(players,mixed,{season:"S1",type:"four",metric:"mvpStars"}),[]);
+  assert.equal(JSON.stringify(honorBoard),snapshot);
+});
+test("unplayed trailing round cannot alter previous-round rank, and all-season total omits round comparison",()=>{
+  const baseline=buildUnifiedDataLeaderboard(players,matches,{season:"S1",metric:"points"});
+  const clean=buildUnifiedDataLeaderboard(players,matches.filter(m=>m.matchId!=="M04"),{season:"S1",metric:"points"});
+  assert.deepEqual(baseline,clean);
+  assert.ok(buildUnifiedDataLeaderboard(players,matches,{metric:"points"}).every(r=>r.hasRoundComparison===false&&r.previousRank===null));
+});
+test("old data-type rankings remain unchanged",()=>{
+  for(const metric of ["mvp","positive","negative","soloWin","soloLoss","explosion","explosionTier"]){
+    assert.deepEqual(buildUnifiedDataLeaderboard(players,matches,{season:"S2",metric}),buildDataLeaderboard(players,matches,{season:"S2",metric}));
+  }
 });
