@@ -1,4 +1,4 @@
-import { HONOR_CATALOG } from "./honor-details.js?v=h004-confirmation-1";
+import { HONOR_CATALOG } from "./honor-details.js?v=h004-month-match-minimum";
 import { aggregateMvpStars } from "./analytics-engine.js";
 import { validateMoapData } from "./data-validation.js";
 
@@ -162,13 +162,14 @@ export function calculateMonthlyHonorSystem(players = [], matches = [], {
     const scoped = matches.filter(match => monthKey(match.date) === month);
     const officialMatches = scoped.filter(match =>
       String(match.date).slice(0, 10) <= today && (source !== "cloud" || sourceStatuses?.get(match.matchId) === "official"));
-    const rows = monthlyPlayerRows(players, officialMatches);
-    const eligible = rows.filter(row => row.games >= 3);
-    const ranking = rankRows(eligible, criteria.map(item => [item.key, item.dir]));
+    const officialMatchCount = officialMatches.length;
+    const hasEnoughMatches = officialMatchCount >= 3;
+    const ranking = hasEnoughMatches
+      ? rankRows(monthlyPlayerRows(players, officialMatches).filter(row => row.games >= 3), criteria.map(item => [item.key, item.dir]))
+      : [];
     const leaders = ranking.filter(row => row.rank === 1);
     const monthClosed = month < currentMonth;
     const proposedWinnerId = leaders.length === 1 ? leaders[0].playerId : null;
-    const evidence = monthlyHonorEvidence(officialMatches);
     const issues = [];
     if (source !== "cloud") issues.push("当前为认证快照，需使用云端正式成绩复核");
     if (!sourceComplete || datedMonths.some(month => month === null)) issues.push("云端牌局归档存在未解决的数据问题");
@@ -184,19 +185,22 @@ export function calculateMonthlyHonorSystem(players = [], matches = [], {
     }
     const invalid = validateMoapData(players, officialMatches).checks.filter(check => check.result === "FAIL");
     issues.push(...invalid.map(check => check.item));
-    const confirmation = confirmations[month];
+    const confirmation = hasEnoughMatches ? confirmations[month] : undefined;
     const confirmed = Boolean(monthClosed && !issues.length && confirmation
       && confirmation.policyVersion === H004_POLICY_VERSION
       && /^\d{4}-\d{2}-\d{2}$/.test(confirmation.confirmedAt)
       && monthKey(confirmation.confirmedAt) > month && confirmation.confirmedAt <= today
-      && confirmation.winnerId === proposedWinnerId && confirmation.evidence === evidence);
+      && confirmation.winnerId === proposedWinnerId && confirmation.evidence === monthlyHonorEvidence(officialMatches));
     if (monthClosed && !issues.length && confirmation && !confirmed) issues.push("存档确认记录与当前正式数据或规则版本不一致，需重新核验");
-    const status = issues.length ? "DATA_REVIEW" : !monthClosed ? "LIVE_CALCULATED"
+    const status = issues.length ? "DATA_REVIEW" : !hasEnoughMatches ? "INSUFFICIENT_MATCHES" : !monthClosed ? "LIVE_CALCULATED"
       : !confirmed ? "PENDING_CONFIRMATION" : proposedWinnerId ? "OFFICIAL_AWARDED" : "NOT_AWARDED";
     const winners = status === "OFFICIAL_AWARDED" ? leaders : [];
     const reason = !ranking.length ? "没有牌手达到 3 场有效参赛门槛"
       : leaders.length > 1 ? "全部决胜指标完全相同" : "";
     const summary = status === "DATA_REVIEW" ? issues.join("；") + "。"
+      : status === "INSUFFICIENT_MATCHES" ? (monthClosed
+        ? `该月有 ${officialMatchCount} 场正式牌局，未达到 3 场评选门槛。`
+        : `本月已有 ${officialMatchCount} 场正式牌局，满 3 场后开始评选。`)
       : status === "PENDING_CONFIRMATION" ? `本月已结束，${reason || "排名已复算"}，等待正式确认。`
         : status === "NOT_AWARDED" ? `${reason}，本月不予颁发。`
           : status === "OFFICIAL_AWARDED" ? `${winners[0].player}正式获得${month} MOAP月最佳牌手。`
@@ -213,13 +217,15 @@ export function calculateMonthlyHonorSystem(players = [], matches = [], {
       value: primary ? primary.starEfficiency : null, unit: catalog.unit, summary, allowTie: false,
       details: {
         rule: catalog.rule, unit: catalog.unit,
-        winner: official ? winners.map(row => row.player).join(" / ") : status === "NOT_AWARDED" ? "本月不颁发" : leaders.map(row => row.player).join(" / ") || "等待有效月资格",
+        winner: official ? winners.map(row => row.player).join(" / ")
+          : status === "INSUFFICIENT_MATCHES" ? "未达到评选门槛"
+            : status === "NOT_AWARDED" ? "本月不颁发" : leaders.map(row => row.player).join(" / ") || "等待有效月资格",
         winners: official ? winners.map(row => row.player) : [], leaders: leaders.map(row => row.player),
         officialValue: official && primary ? primary.starEfficiency : null,
-        calculationStatus: "LIVE_RECALCULATED_H004_MONTHLY_STAR_EFFICIENCY",
+        calculationStatus: hasEnoughMatches ? "LIVE_RECALCULATED_H004_MONTHLY_STAR_EFFICIENCY" : "SKIPPED_INSUFFICIENT_MATCHES",
         ranking: ranking.map(rankingDetail), formula: primary ? awardFormula(primary, criteria) : [],
         evidence: primary ? primary.mvpStarEntries : [], tiebreak: awardTiebreak(result), summary, monthClosed,
-        proposedWinnerId, confirmationDate: confirmed ? confirmation.confirmedAt : null, issues,
+        officialMatchCount, proposedWinnerId, confirmationDate: confirmed ? confirmation.confirmedAt : null, issues,
       }
     });
   }

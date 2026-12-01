@@ -1,7 +1,7 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.7/+esm";
 import { CERTIFIED_SNAPSHOT } from "./certified-data.js";
 const CERTIFIED_BASELINE_LABEL = `认证基线快照 · 截至 ${CERTIFIED_SNAPSHOT.meta.releaseDate} · ${CERTIFIED_SNAPSHOT.meta.matches} 场`;
-import { HONOR_CATALOG, OFFICIAL_HONOR_IDS } from "./honor-details.js?v=h004-confirmation-1";
+import { HONOR_CATALOG, OFFICIAL_HONOR_IDS } from "./honor-details.js?v=h004-month-match-minimum";
 import { calculateHonorSystem, buildMoapStatusCenter, formatMvpStars } from "./analytics-engine.js?v=season-race-1";
 import { buildRecordCenter, buildDataLeaderboard, scoredSeasonIds } from "./records-engine.js?v=season-race-2";
 import { buildGoatSystem } from "./goat-engine.js";
@@ -13,7 +13,7 @@ import { canonicalizeMatchIds } from "./match-id.js";
 import { matchFormatKey, matchFormatLabel, filterMatchesByFormat } from "./match-format.js?v=4.8.1-format-filters";
 let monthlyHonorSupport;
 const monthlyHonorReady = Promise.all([
-  import("./monthly-honor-engine.js?v=h004-confirmation-1"),
+  import("./monthly-honor-engine.js?v=h004-month-match-minimum"),
   import("./monthly-honor-archive.js?v=1"),
 ]).then(([engine, archive]) => {
   monthlyHonorSupport = { ...engine, confirmations: archive.MONTHLY_HONOR_CONFIRMATIONS };
@@ -879,6 +879,10 @@ function latestRecapHtml(){
   return `<article class="ai-recap ai-recap-detailed"><div class="ai-recap-head"><div><span class="chip gold">MOAP 赛后简报</span><h3>${escapeHtml(recap.title)}</h3><small>${escapeHtml(recap.meta)}</small></div></div><p>${escapeHtml(recap.body)}</p><div class="recap-bullets">${recap.bullets.map(x=>`<div>${escapeHtml(x)}</div>`).join("")}</div>${recap.recordNotes.length?`<div class="recap-records"><strong>纪录动态</strong>${recap.recordNotes.map(x=>`<span>${escapeHtml(x)}</span>`).join("")}</div>`:""}<div class="match-scores">${recap.scores.map(x=>`<span class="score-pill ${x.isMvp?"mvp":""}">${escapeHtml(x.player)} <b class="${scoreClass(x.score)}">${fmtScore(x.score)}</b>${x.isMvp?" · MVP":""}</span>`).join("")}</div></article>`;
 }
 function monthlyHonorPanelHtml(award,month){
+  if(award?.status==="INSUFFICIENT_MATCHES"){
+    const title=award.details?.monthClosed?"本月不参与评选":"本月尚未开始评选";
+    return `<section class="monthly-honor-panel"><div class="monthly-hero monthly-honor-hero"><div><span>H004 · ${escapeHtml(monthLabel(month))}</span><h4>MOAP月最佳牌手 · ${title}</h4><p>${escapeHtml(award.summary)}</p></div></div></section>`;
+  }
   const ranking=award?.details?.ranking||[];
   const leaders=ranking.filter(row=>row.rank===1);
   const official=award?.status==="OFFICIAL_AWARDED";

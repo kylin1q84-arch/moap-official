@@ -84,14 +84,24 @@ test("cached snapshots, corrected or missing scores, and unverified halves canno
   }
 });
 
-test("a void match is excluded and under-three months require a no-award confirmation", () => {
+test("months below three official matches skip evaluation and confirmation", () => {
   const sourceStatuses = new Map([["M1", "official"], ["M2", "official"], ["M3", "void"]]);
-  const pending = run(games, { sourceStatuses });
-  assert.equal(pending.board[0].status, "PENDING_CONFIRMATION");
-  assert.match(pending.board[0].summary, /3\s*场有效参赛门槛/);
-  const confirmed = run(games, { sourceStatuses, confirmations: policies(games.slice(0, 2), null) });
-  assert.equal(confirmed.board[0].status, "NOT_AWARDED");
-  assert.deepEqual(confirmed.honors.A, []);
+  const beforeClose = run(games, { sourceStatuses, asOf: "2026-01-31T15:59:59Z" }).board[0];
+  assert.equal(beforeClose.status, "INSUFFICIENT_MATCHES");
+  assert.equal(beforeClose.details.officialMatchCount, 2);
+  assert.match(beforeClose.summary, /满 3 场后开始评选/);
+
+  const { board: [closed], honors } = run(games, { sourceStatuses, confirmations: policies(games.slice(0, 2), null) });
+  assert.equal(closed.status, "INSUFFICIENT_MATCHES");
+  assert.match(closed.summary, /未达到 3 场评选门槛/);
+  assert.deepEqual(closed.details.ranking, []);
+  assert.equal(closed.details.confirmationDate, null);
+  assert.deepEqual(honors.A, []);
+
+  const afterThird = run(games, { asOf: "2026-01-31T15:59:59Z" }).board[0];
+  assert.equal(afterThird.status, "LIVE_CALCULATED");
+  assert.equal(afterThird.details.officialMatchCount, 3);
+  assert.equal(afterThird.details.proposedWinnerId, "A");
 });
 
 test("equal MVP star efficiency is resolved by total stars using real valid records", () => {
