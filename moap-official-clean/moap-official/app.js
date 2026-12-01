@@ -14,7 +14,7 @@ import { matchFormatKey, matchFormatLabel, filterMatchesByFormat } from "./match
 let monthlyHonorSupport;
 const monthlyHonorReady = Promise.all([
   import("./monthly-honor-engine.js?v=h004-month-match-minimum"),
-  import("./monthly-honor-archive.js?v=1"),
+  import("./monthly-honor-archive.js?v=2026-12-01"),
 ]).then(([engine, archive]) => {
   monthlyHonorSupport = { ...engine, confirmations: archive.MONTHLY_HONOR_CONFIRMATIONS };
 }).catch(error => console.error("H004 support could not be loaded", error));
