@@ -3,7 +3,7 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, Number(value) || 
 const num = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 const mean = values => values.length ? values.reduce((a,b)=>a+num(b),0)/values.length : 0;
 const stddev = values => values.length ? Math.sqrt(mean(values.map(value => (num(value)-mean(values))**2))) : 0;
-const seasonNumber = value => Number(String(value || "").replace(/\\D/g, "")) || 0;
+const seasonNumber = value => Number(String(value || "").replace(/\D/g, "")) || 0;
 const VALID_HONOR_IDS = new Set(["H001","H002","H003","H004"]);
 const NEGATIVE_RECORD_IDS = new Set(["HIST_SINGLE_LOW","HIST_MVP_LOW","HIST_SOLO_LOW","HIST_NEG_STREAK","HIST_NEG_STAGE_POINTS"]);
 const S_TIER_IDS = new Set(["HIST_SINGLE_HIGH","HIST_MVP_STREAK","HIST_MVP_STAGE_POINTS"]);
@@ -76,7 +76,7 @@ function honorMetrics(player, honors) {
     if (!VALID_HONOR_IDS.has(id)) continue;
     const scope = String(award.scope || "").trim();
     if (!scope) continue;
-    if (id === "H004" && (award.status !== "OFFICIAL_AWARDED" || !/^\\d{4}-\\d{2}$/.test(scope))) continue;
+    if (id === "H004" && (award.status !== "OFFICIAL_AWARDED" || !/^\d{4}-\d{2}$/.test(scope))) continue;
     const key = id + "|" + scope;
     if (seen.has(key)) continue;
     seen.add(key);

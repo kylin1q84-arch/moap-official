@@ -4,7 +4,7 @@ import { buildGoatV3System, GOAT_V3_POLICY } from "../goat-engine-v3.js";
 
 const players = [{playerId:"A",name:"甲",joinSeason:"S1"},{playerId:"B",name:"乙",joinSeason:"S1"}];
 const match = (id, scores, type="四人局") => ({
-  matchId:id, date:"2026-01-01", season:"S1", round:Number(id.replace(/\\D/g,""))||1,
+  matchId:id, date:"2026-01-01", season:"S1", round:Number(id.replace(/\D/g,""))||1,
   matchType:type, status:"official",
   results:scores.map(([playerId,score,isMvp=false,isAbsent=false])=>({playerId,score,isMvp,isAbsent}))
 });
@@ -83,7 +83,7 @@ test("historical records apply S/A/B weights, exclude negative records, and cap 
   assert.equal(row.recordRaw.A,1);
   assert.equal(row.recordRaw.B,1);
   assert.equal(row.breakdown.records.score,6);
-  const capped=run([],{}, {views:{all:{all:{single:Array.from({length:6},(_,i)=>({id:"S"+i,value:100,holders:[{playerId:"A"}]})),continuous:[]}}}},[players[0]])[0];
+  const capped=run([],{}, {views:{all:{all:{single:["HIST_SINGLE_HIGH","HIST_MVP_STREAK","HIST_MVP_STAGE_POINTS","HIST_MVP_HIGH"].map(id=>({id,value:100,holders:[{playerId:"A"}]})),continuous:[]}}}},[players[0]])[0];
   assert.equal(capped.breakdown.records.score,10);
 });
 
