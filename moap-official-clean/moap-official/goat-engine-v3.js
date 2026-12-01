@@ -15,7 +15,7 @@ const resultFor = (match, playerId) => (match.results || []).find(result => resu
 const sortedMatches = matches => [...(matches || [])].filter(eligibleMatch).sort((a,b)=>String(a.date).localeCompare(String(b.date))||num(a.round)-num(b.round)||String(a.matchId).localeCompare(String(b.matchId)));
 
 export const GOAT_V3_POLICY = Object.freeze({
-  version: "3.0.0-shadow",
+  version: "3.0.0",
   rankMinimumGames: 20,
   validSeasonMinimumGames: 5,
   formatMinimumGames: 5,
@@ -234,7 +234,7 @@ export function buildGoatV3System(players,matches,honors={},recordCenter={}) {
     .sort((a,b)=>(a.rank??Infinity)-(b.rank??Infinity)||b.rawGoatIndex-a.rawGoatIndex||String(a.playerId).localeCompare(String(b.playerId)));
   return {
     rows:finalRows,
-    methodology:"GOAT V3.0（影子回测）：对局竞技表现35分（平均名次百分位15、单场相对得分10、非负分率10）；MVP个人影响力15分（按每场实际参赛人数调整的MVP机会转化率10、MVP星级质量5）；官方荣誉20分（H001赛季总冠军1.0、H003年度MVP1.0、H002巅峰赛冠军0.5、H004正式月最佳0.1；每个自然月最多计一次，得分=min(20,加权值×2)）；官方历史纪录10分（S/A/B分别3/2/1，封顶10，负向纪录不计）；生涯稳定性20分（有效赛季每季1分、最多5；出勤率5；跨赛季稳定性5；四/五人局适应5）。正式GOAT排名要求至少20场有效正式比赛；样本不足显示暂定指数。所有分数采用固定标准，不进行牌手间Min-Max标准化。",
+    methodology:"GOAT V3.0：对局竞技表现35分（平均名次百分位15、单场相对得分10、非负分率10）；MVP个人影响力15分（按每场实际参赛人数调整的MVP机会转化率10、MVP星级质量5）；官方荣誉20分（H001赛季总冠军1.0、H003年度MVP1.0、H002巅峰赛冠军0.5、H004正式月最佳0.1；每个自然月最多计一次，得分=min(20,加权值×2)）；官方历史纪录10分（S/A/B分别3/2/1，封顶10，负向纪录不计）；生涯稳定性20分（有效赛季每季1分、最多5；出勤率5；跨赛季稳定性5；四/五人局适应5）。正式GOAT排名要求至少20场有效正式比赛；样本不足显示暂定指数。所有分数采用固定标准，不进行牌手间Min-Max标准化。",
     policy:GOAT_V3_POLICY
   };
 }

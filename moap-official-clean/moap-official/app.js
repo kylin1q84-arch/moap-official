@@ -4,7 +4,7 @@ const CERTIFIED_BASELINE_LABEL = `认证基线快照 · 截至 ${CERTIFIED_SNAPS
 import { HONOR_CATALOG, OFFICIAL_HONOR_IDS } from "./honor-details.js?v=h004-v2-five-criteria";
 import { calculateHonorSystem, buildMoapStatusCenter, formatMvpStars } from "./analytics-engine.js?v=season-race-1";
 import { buildRecordCenter, buildDataLeaderboard, scoredSeasonIds } from "./records-engine.js?v=season-race-2";
-import { buildGoatSystem } from "./goat-engine.js?v=goat-h004-weighted-2026-12-01";
+import { buildProductionGoat as buildGoatSystem, normalizeGoatSnapshot } from "./goat-production.js?v=3.0.0";
 import { validateMoapData } from "./data-validation.js";
 import { MOAP_CONFIG } from "./config.js";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
@@ -110,12 +110,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v2.3.2",
+  version:"v3.0.0",
   releaseStage:"功能完善版本",
   releaseDate:"2026-12-01",
-  currentStatus:"GOAT指数正式纳入月最佳牌手加权荣誉，五级同分规则与全站荣誉档案已整合",
+  currentStatus:"GOAT V3.0 五维固定评分正式启用",
   certification:"LIVE DATA VERIFIED",
-  note:"GOAT荣誉维度纳入H004月最佳牌手：每次正式月最佳按0.1计权，三项主要官方荣誉各按1.0计权；不改变GOAT四大维度比例及OVR。"
+  note:"GOAT V3.0：竞技35、MVP15、荣誉20、纪录10、稳定性20；H001/H003=1.0、H002=0.5、H004=0.1。OVR、荣誉评选与原始数据不变。"
 });
 
 
@@ -187,12 +187,13 @@ function applyAnalyticsToState(target){
   target.honorBoard=honorSystem.board;
   target.honorCatalog=honorSystem.catalog;
   target.recordCenter=buildRecordCenter(target.players,orderedMatches);
-  const previousMatches=orderedMatches.slice(0,-1);
+  const goatMatches=normalizeGoatSnapshot(orderedMatches);
+  const previousMatches=goatMatches.slice(0,-1);
   const previousSeasonSystem=calculateHonorSystem(target.players,previousMatches);
   const previousHonorSystem=mergeMonthlyHonorSystem(previousSeasonSystem,target.players,previousMatches,{source:"snapshot"});
   const previousRecordCenter=buildRecordCenter(target.players,previousMatches);
   const previousGoat=buildGoatSystem(target.players,previousMatches,previousHonorSystem.honors,previousRecordCenter).rows;
-  const goatSystem=buildGoatSystem(target.players,orderedMatches,honors,target.recordCenter,previousGoat);
+  const goatSystem=buildGoatSystem(target.players,goatMatches,honors,target.recordCenter,previousGoat);
   target.goat=goatSystem.rows;
   target.goatMethodology=goatSystem.methodology;
   target.statusCenter=buildMoapStatusCenter(target.players,orderedMatches,seasonSystem.honors);
@@ -215,7 +216,7 @@ function applyAnalyticsToState(target){
   const peakCheck={id:"HONOR_PEAK",item:"每赛季巅峰赛唯一性",found:seasonSystem.issues.length,target:"0",result:seasonSystem.issues.length?"FAIL":"PASS",evidence:"MOAP巅峰赛冠军",details:seasonSystem.issues};
   target.healthChecks=[...validation.checks,peakCheck];
   target.meta={...(target.meta||{}),healthScore:Math.round(target.healthChecks.filter(check=>check.result==="PASS").length/target.healthChecks.length*100)};
-  const top=target.goat[0],honorTop=officialHonorRanking(target.players,stats)[0];
+  const top=target.goat.find(row=>row.rank===1),honorTop=officialHonorRanking(target.players,stats)[0];
   const seasonIds=[...new Set(orderedMatches.map(match=>match.season))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
   const awardWinners=id=>seasonIds.map(season=>{const row=target.honorBoard.find(item=>item.scope===season&&item.honorId===id);return row?.winners?.length?`${season} ${row.winners.join("/")}`:null;}).filter(Boolean).join("；")||"暂无";
   target.version={...(target.version||{}),...MOAP_RELEASE,formulaIntegrity:target.meta.healthScore===100?"PASS":"CHECK WARNINGS",currentGoat:top?.player||"—",goatIndex:top?.goatIndex||0,honorKing:honorTop?`${target.players.find(p=>p.playerId===honorTop.playerId)?.name||honorTop.playerId} · ${honorTop.honorCount}次荣誉`:"—",seasonMvp:awardWinners("H003")};
@@ -327,7 +328,7 @@ function buildLiveState(db){
   const nameBy=Object.fromEntries(players.map(p=>[p.playerId,p.name]));
   const resultMap={};db.results.forEach(r=>(resultMap[r.match_id]??=[]).push(r));
   const matches=db.matches.slice().sort((a,b)=>String(a.match_date).localeCompare(String(b.match_date))||a.id.localeCompare(b.id)).map(m=>({
-    matchId:m.id,season:m.season_id,round:m.round,date:m.match_date,matchType:m.match_type,venue:normalizedVenue(m.primarySourceMatchId||m.id,m.venue,{isOfficialSplitSession:!!m.isSplitSession}),isHomeVenue:!!m.is_home_venue,notes:m.notes||"",
+    matchId:m.id,season:m.season_id,round:m.round,date:m.match_date,matchType:m.match_type,status:m.status,venue:normalizedVenue(m.primarySourceMatchId||m.id,m.venue,{isOfficialSplitSession:!!m.isSplitSession}),isHomeVenue:!!m.is_home_venue,notes:m.notes||"",
     sourceMatchIds:m.sourceMatchIds||[m.id],primarySourceMatchId:m.primarySourceMatchId||m.id,sourceOrdinalStart:m.sourceOrdinalStart??null,sourceRounds:m.sourceRounds||[m.round],isSplitSession:!!m.isSplitSession,
     results:(resultMap[m.id]||[]).map(r=>({playerId:r.player_id,player:nameBy[r.player_id]||r.player_id,score:r.score==null?null:Number(r.score),isMvp:!!r.is_mvp,isAbsent:!!r.is_absent}))
   }));
@@ -361,7 +362,8 @@ function buildLiveState(db){
   const honorRanked=officialHonorRanking(players,honorStats);
   const honorRank=Object.fromEntries(honorRanked.map(x=>[x.playerId,x.rank]));
   const recordCenter=buildRecordCenter(players,matches);
-  const previousMatches=matches.slice(0,-1);
+  const goatMatches=matches.filter(m=>m.status==="official");
+  const previousMatches=goatMatches.slice(0,-1);
   const previousSourceIds=new Set(previousMatches.flatMap(match=>match.sourceMatchIds||[match.matchId]));
   const previousSourceMatches=source.matches.filter(match=>previousSourceIds.has(match.id));
   const previousSeasonSystem=calculateHonorSystem(players,previousMatches);
@@ -372,7 +374,7 @@ function buildLiveState(db){
   });
   const previousRecordCenter=buildRecordCenter(players,previousMatches);
   const previousGoat=buildGoatSystem(players,previousMatches,previousHonorSystem.honors,previousRecordCenter).rows;
-  const goatSystem=buildGoatSystem(players,matches,honors,recordCenter,previousGoat);
+  const goatSystem=buildGoatSystem(players,goatMatches,honors,recordCenter,previousGoat);
   const goat=goatSystem.rows;
   const goatBy=Object.fromEntries(goat.map(x=>[x.playerId,x]));
   const leaderboard=players.map(p=>{const c=metrics(p.playerId),h=honorStats[p.playerId],g=goatBy[p.playerId];return {playerId:p.playerId,player:p.name,...c,honorCount:h.honorCount,titles:h.titles,peakTitles:h.peakTitles,mvAwards:h.mvAwards,monthlyAwards:h.monthlyAwards,goatIndex:g.goatIndex,goatRank:g.rank};});
@@ -401,7 +403,7 @@ function buildLiveState(db){
   const validation=validateMoapData(players,matches,matchupRows);
   checks.push(...validation.checks);
   const passCount=checks.filter(x=>x.result==="PASS").length,healthScore=Math.round(passCount/checks.length*100);
-  const topGoat=goat[0],topHonor=officialHonorRanking(players,honorStats)[0];
+  const topGoat=goat.find(row=>row.rank===1),topHonor=officialHonorRanking(players,honorStats)[0];
   const awardWinners=id=>seasonIds.map(s=>{const row=honorSystem.board.find(a=>a.scope===s&&a.honorId===id);return row?.winners?.length?`${s} ${row.winners.join("/")}`:null}).filter(Boolean).join("；")||"暂无";
   const version={...CERTIFIED_SNAPSHOT.version,...MOAP_RELEASE,formulaIntegrity:healthScore===100?"PASS":"CHECK WARNINGS",currentGoat:topGoat?.player||"—",goatIndex:topGoat?.goatIndex||0,honorKing:topHonor?`${players.find(p=>p.playerId===topHonor.playerId)?.name||topHonor.playerId} · ${topHonor.honorCount}次荣誉`:"—",seasonMvp:awardWinners("H003"),scoringKing:"已由记录中心替代"};
   const statusCenter=buildMoapStatusCenter(players,matches,seasonSystem.honors);
@@ -929,11 +931,11 @@ function renderMonthlyReport(){
   holder.innerHTML=`${monthlyHonorPanelHtml(monthlyHonor,monthlyReportMonth)}<div class="monthly-kpis"><div><span>本月牌局</span><b>${matches.length}场</b></div><div><span>最高单场</span><b class="${scoreClass(topSingle?.score)}">${escapeHtml(topSingle?.player||"—")} ${fmtScore(topSingle?.score)}</b></div><div><span>最低单场</span><b class="${scoreClass(lowSingle?.score)}">${escapeHtml(lowSingle?.player||"—")} ${fmtScore(lowSingle?.score)}</b></div><div><span>最大领先分差</span><b>${escapeHtml(maxLead?.player||"—")} ${maxLead?`${Number(maxLead.dominance)>=0?"+":""}${Number(maxLead.dominance).toFixed(1)}`:"—"}</b></div></div><div class="monthly-section"><h4>本月积分及赛季排名变化</h4><div class="table-scroll"><table><thead><tr><th>积分排名</th><th>牌手</th><th>场次</th><th>本月积分</th><th>本月场均</th><th>${escapeHtml(season)}排名变化</th></tr></thead><tbody>${standingRows}</tbody></table></div></div><div class="monthly-grid"><article><h4>MVP情况</h4><p>${escapeHtml(mvpText)}</p></article><article><h4>正分情况</h4><p>${escapeHtml(positiveText)}</p></article><article><h4>爆发情况</h4><p>${escapeHtml(explosionText)}</p></article><article><h4>独赢</h4><p>${escapeHtml(soloText)}</p></article></div><div class="monthly-section"><h4>本月最佳连续表现</h4><p>${escapeHtml(stageText)}</p></div><div class="monthly-section"><h4>本月新创造 / 打破的纪录</h4>${recordEvents.length?`<div class="monthly-record-list">${recordEvents.map(e=>`<span><b>${escapeHtml(e.type)}</b> · ${escapeHtml(e.players)} · ${escapeHtml(e.name)} ${escapeHtml(e.value)} <small>${escapeHtml(e.date)} · ${escapeHtml(e.matchId)}</small></span>`).join("")}</div>`:'<p class="muted">本月没有新增、打破或追平当前有效纪录。</p>'}</div>`;
 }
 function renderOverview(){
-  const goat=[...(state.goat||[])].sort((a,b)=>a.rank-b.rank)[0]||{};
+  const goat=(state.goat||[]).find(row=>row.rank===1)||{};
   const goatChange=Number(goat.indexChange||0),goatMovement=Number(goat.movement||0);
-  const compositionNames={honors:"荣誉",career:"生涯",records:"纪录",longevity:"稳定性"};
+  const compositionNames={performance:"竞技",mvp:"MVP",honors:"荣誉",records:"纪录",stability:"稳定性"};
   const composition=Object.entries(goat.breakdown||{}).map(([key,item])=>{const score=Number(item?.score||0),max=Number(item?.max||0),level=max?Math.max(0,Math.min(100,score/max*100)):0;return `<div class="command-composition-segment"><div><span>${escapeHtml(compositionNames[key]||String(key).toUpperCase())}</span><small>${escapeHtml(item?.label||key)}</small></div><b>${score.toFixed(1)}<small> / ${max.toFixed(0)}</small></b><div class="command-composition-meter" aria-label="${escapeHtml(item?.label||key)} ${score.toFixed(1)} / ${max.toFixed(0)}"><i style="width:${level.toFixed(2)}%"></i></div></div>`;}).join("");
-  $("#overviewGoatHero").innerHTML=`<div class="command-goat-identity"><span class="command-goat-kicker">${iconSvg("crown","overview-goat-crown-icon")}<span>当前 GOAT · 历史 #${goat.rank||"—"}${goatMovement?` · ${goatMovement>0?"↑":"↓"}${Math.abs(goatMovement)}`:""}</span></span><h3>${escapeHtml(goat.player||"—")}</h3><p>${escapeHtml(goat.evaluation?.label||"历史观察中")}</p></div><div class="command-goat-index" tabindex="0"><span>GOAT 指数</span><strong>${Number(goat.goatIndex||0).toFixed(1)}</strong><b class="${goatChange>0?"score-pos":goatChange<0?"score-neg":""}">${goatChange>0?"+":""}${goatChange.toFixed(1)} <small>本期变化</small></b></div><div class="command-goat-composition"><div class="command-composition-head"><span>GOAT 构成</span><small>百分制</small></div><div class="command-composition-rail">${composition}</div></div><p class="command-goat-copy">${escapeHtml(goat.evaluation?.summary||"暂无GOAT综合评价。")}</p>`;
+  $("#overviewGoatHero").innerHTML=`<div class="command-goat-identity"><span class="command-goat-kicker">${iconSvg("crown","overview-goat-crown-icon")}<span>${goat.rank===1?"当前 GOAT · 历史 #1":"暂无正式 GOAT 排名"}${goatMovement?` · ${goatMovement>0?"↑":"↓"}${Math.abs(goatMovement)}`:""}</span></span><h3>${escapeHtml(goat.player||"—")}</h3><p>${escapeHtml(goat.evaluation?.label||"历史观察中")}</p></div><div class="command-goat-index" tabindex="0"><span>GOAT V3.0 指数</span><strong>${goat.rank===1?Number(goat.goatIndex).toFixed(1):"—"}</strong><b class="${goatChange>0?"score-pos":goatChange<0?"score-neg":""}">${goatChange>0?"+":""}${goatChange.toFixed(1)} <small>本期变化</small></b></div><div class="command-goat-composition"><div class="command-composition-head"><span>GOAT 构成</span><small>百分制</small></div><div class="command-composition-rail">${composition}</div></div><p class="command-goat-copy">${escapeHtml(goat.evaluation?.summary||"暂无GOAT综合评价。")}</p>`;
   renderGoatRows("#goatRanking");
   $("#latestAiRecap").innerHTML=latestRecapHtml();renderMonthlyReport();
 }
@@ -1323,7 +1325,7 @@ function renderPlayer(){
   const pid=currentPlayer,p=state.players.find(x=>x.playerId===pid),c=playerCareer(pid),prof=state.profiles[pid];
   const statusRow=state.statusCenter?.rankings?.find(x=>x.playerId===pid),career=statusRow?.career||{};
   const honors=state.honors[pid]||[],groups=groupPlayerHonors(honors);
-  $("#playerHeader").innerHTML=`<div class="profile-name-block"><span class="profile-kicker">牌手档案</span><h3>${escapeHtml(p.name)}</h3><div class="profile-observer-meta"><span><small>牌手编号</small><b>${escapeHtml(pid)}</b></span><span><small>荣誉排名</small><b>#${prof.honorRank}</b></span></div><div class="profile-career-status"><span class="profile-career-ovr"><small>生涯 OVR</small><b>${career.overallRating??"—"}</b></span><span class="profile-goat-status"><small>GOAT 定位</small><b>${c.goatRank===1?"当前 GOAT":"GOAT #"+c.goatRank}</b></span></div></div>`;
+  $("#playerHeader").innerHTML=`<div class="profile-name-block"><span class="profile-kicker">牌手档案</span><h3>${escapeHtml(p.name)}</h3><div class="profile-observer-meta"><span><small>牌手编号</small><b>${escapeHtml(pid)}</b></span><span><small>荣誉排名</small><b>#${prof.honorRank}</b></span></div><div class="profile-career-status"><span class="profile-career-ovr"><small>生涯 OVR</small><b>${career.overallRating??"—"}</b></span><span class="profile-goat-status"><small>GOAT 定位</small><b>${c.goatRank===1?"当前 GOAT":c.goatRank==null?"暂定指数":"GOAT #"+c.goatRank}</b></span></div></div>`;
   const obtainedGroups=groups.filter(group=>group.awards.length>0);
   const summary=$("#profileHonorSummary");if(summary)summary.textContent=`${obtainedGroups.length}类荣誉 · 生涯累计${honors.length}次`;
   const list=$("#profileHonorList");if(list)list.innerHTML=obtainedGroups.length?obtainedGroups.map(g=>profileHonorRowHtml(g)).join(""):'<p class="profile-honor-empty">暂无生涯荣誉</p>';
@@ -2055,12 +2057,12 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeProfileHonorModal();});
 function renderGoatRows(sel,limit=5){
-  const rows=[...(state.goat||[])].sort((a,b)=>a.rank-b.rank).slice(0,limit);
+  const rows=[...(state.goat||[])].sort((a,b)=>(a.rank??Infinity)-(b.rank??Infinity)||b.goatIndex-a.goatIndex).slice(0,limit);
   $(sel).innerHTML=rows.map(r=>{
     const b=r.breakdown||{};
     const change=Number(r.indexChange||0);
     const changeText=change>0?`+${change.toFixed(1)}`:change<0?change.toFixed(1):"—";
-    return `<div class="goat-row goat-row-v2" data-rank-movement="${Number(r.movement||0)}"><span class="rank ${r.rank===1?"top":""}">${String(r.rank||0).padStart(2,"0")}</span><div><div class="goat-row-title"><strong>${escapeHtml(r.player)}</strong><span class="muted">${escapeHtml(r.evaluation?.label||"")}</span></div><div class="goat-breakdown-mini"><span>荣誉 ${Number(b.honors?.score||0).toFixed(1)}</span><span>生涯 ${Number(b.career?.score||0).toFixed(1)}</span><span>纪录 ${Number(b.records?.score||0).toFixed(1)}</span><span>持续 ${Number(b.longevity?.score||0).toFixed(1)}</span></div><div class="bar"><i style="width:${Math.max(3,Math.min(100,Number(r.goatIndex||0)))}%"></i></div></div><div class="goat-score-v2"><span>指数</span><b>${Number(r.goatIndex||0).toFixed(1)}</b><small class="${change>0?"score-pos":change<0?"score-neg":""}">${changeText}</small></div></div>`;
+    return `<div class="goat-row goat-row-v2" data-rank-movement="${Number(r.movement||0)}"><span class="rank ${r.rank===1?"top":""}">${r.rank==null?"—":String(r.rank).padStart(2,"0")}</span><div><div class="goat-row-title"><strong>${escapeHtml(r.player)}</strong><span class="muted">${escapeHtml(r.evaluation?.label||"")}</span></div><div class="goat-breakdown-mini"><span>竞技 ${Number(b.performance?.score||0).toFixed(1)}</span><span>MVP ${Number(b.mvp?.score||0).toFixed(1)}</span><span>荣誉 ${Number(b.honors?.score||0).toFixed(1)}</span><span>纪录 ${Number(b.records?.score||0).toFixed(1)}</span><span>稳定 ${Number(b.stability?.score||0).toFixed(1)}</span></div><div class="bar"><i style="width:${Math.max(3,Math.min(100,Number(r.goatIndex||0)))}%"></i></div></div><div class="goat-score-v2"><span>指数</span><b>${Number(r.goatIndex||0).toFixed(1)}</b><small class="${change>0?"score-pos":change<0?"score-neg":""}">${changeText}</small></div></div>`;
   }).join("")||'<div class="empty">暂无GOAT评分</div>';
 }
 function renderSystem(){
@@ -2152,7 +2154,7 @@ function renderSystem(){
   $("#systemAuditPassCount").textContent=`${passCount} / ${totalChecks} 通过`;
   $("#versionInfo").innerHTML=[
     ["发布日期",version.releaseDate],["发布阶段",version.releaseStage],["当前状态",version.currentStatus],
-    ["GOAT 模型",state.goatMethodology||"四维数据模型"],["版本说明",version.note]
+    ["GOAT 模型",state.goatMethodology||"GOAT V3.0 五维固定评分模型"],["版本说明",version.note]
   ].map(([label,value])=>`<div class="system-manifest-row"><dt>${label}</dt><dd>${present(value)}</dd></div>`).join("");
 }
 

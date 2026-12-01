@@ -104,8 +104,8 @@ const formatCounts = {
 const awardBoard = seasonAwards.board.map(row=>({
   season:row.scope, honorId:row.honorId, winners:row.winners
 }));
-const reportRows = rows.map(row=>`| ${row.rank ?? "暂定"} | ${row.player} | ${row.games} | ${row.goatIndex.toFixed(1)} | ${row.breakdown.performance.score.toFixed(2)}/35 | ${row.breakdown.mvp.score.toFixed(2)}/15 | ${row.breakdown.honors.score.toFixed(2)}/20 | ${row.breakdown.records.score.toFixed(2)}/10 | ${row.breakdown.stability.score.toFixed(2)}/20 | ${row.previousVersionRank}（${row.previousVersionIndex.toFixed(1)}） |`).join("\\n");
-const honorRows = rows.map(row=>`| ${row.player} | ${row.honorRaw.H001} | ${row.honorRaw.H003} | ${row.honorRaw.H002} | ${row.honorRaw.H004} | ${row.honorRaw.weightedValue.toFixed(1)} | ${row.breakdown.honors.score.toFixed(1)} |`).join("\\n");
+const reportRows = rows.map(row=>`| ${row.rank ?? "暂定"} | ${row.player} | ${row.games} | ${row.goatIndex.toFixed(1)} | ${row.breakdown.performance.score.toFixed(2)}/35 | ${row.breakdown.mvp.score.toFixed(2)}/15 | ${row.breakdown.honors.score.toFixed(2)}/20 | ${row.breakdown.records.score.toFixed(2)}/10 | ${row.breakdown.stability.score.toFixed(2)}/20 | ${row.previousVersionRank}（${row.previousVersionIndex.toFixed(1)}） |`).join("\n");
+const honorRows = rows.map(row=>`| ${row.player} | ${row.honorRaw.H001} | ${row.honorRaw.H003} | ${row.honorRaw.H002} | ${row.honorRaw.H004} | ${row.honorRaw.weightedValue.toFixed(1)} | ${row.breakdown.honors.score.toFixed(1)} |`).join("\n");
 const report = `# MOAP GOAT V3.0 历史影子回测报告
 
 回测日期：2026-12-01
@@ -145,12 +145,12 @@ ${honorRows}
 
 | 赛季 | 荣誉 | 回测获奖者 |
 |---|---|---|
-${awardBoard.map(row=>`| ${row.season} | ${row.honorId} | ${row.winners.join(" / ") || "不颁发"} |`).join("\\n")}
+${awardBoard.map(row=>`| ${row.season} | ${row.honorId} | ${row.winners.join(" / ") || "不颁发"} |`).join("\n")}
 
 ## 五、模型变化观察
 
 - V3.0 使用固定绝对评分，不再使用牌手之间的 Min-Max 标准化。
-- 当前回测中，V3.0 排名首位为罗海泓，第二位为吴韬骏；V2.3.2 首位为吴韬骏。
+- 当前回测中，V2.3.2 与 V3.0 排名顺序一致；两版指数不直接比较。
 - 陈丰的对局竞技表现分高于吴韬骏，但荣誉、纪录与其他维度的综合差异使其总排名不同。
 - 所有五名牌手均达到 20 场正式排名门槛。
 - H002 按 0.5 计权，H004 仅计正式归档且按自然月去重。

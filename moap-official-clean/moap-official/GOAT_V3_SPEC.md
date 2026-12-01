@@ -1,7 +1,7 @@
-# MOAP GOAT V3.0 — Shadow Model Specification
+# MOAP GOAT V3.0 — Model Specification
 
 ## Status
-Shadow engine only. This branch does not change the production GOAT engine, page, deployment build, OVR, or Supabase data.
+Approved for production integration on 2026-12-01. The V2 engine remains available for historical comparison. OVR and Supabase source data are unchanged.
 
 ## Confirmed official honor weights
 - H001 season champion: 1.0
