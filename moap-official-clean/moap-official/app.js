@@ -4,7 +4,7 @@ const CERTIFIED_BASELINE_LABEL = `认证基线快照 · 截至 ${CERTIFIED_SNAPS
 import { HONOR_CATALOG, OFFICIAL_HONOR_IDS } from "./honor-details.js?v=h004-v2-five-criteria";
 import { calculateHonorSystem, buildMoapStatusCenter, formatMvpStars } from "./analytics-engine.js?v=season-race-1";
 import { buildRecordCenter, buildDataLeaderboard, scoredSeasonIds } from "./records-engine.js?v=season-race-2";
-import { buildGoatSystem } from "./goat-engine.js?v=goat-h004-weighted-2026-12-01";
+import { buildGoatSystem } from "./goat-engine.js";
 import { validateMoapData } from "./data-validation.js";
 import { MOAP_CONFIG } from "./config.js";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
@@ -110,12 +110,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v2.3.2",
+  version:"v2.3.1",
   releaseStage:"功能完善版本",
-  releaseDate:"2026-12-01",
-  currentStatus:"GOAT指数正式纳入月最佳牌手加权荣誉，五级同分规则与全站荣誉档案已整合",
+  releaseDate:"2026-10-16",
+  currentStatus:"全站筛选、荣誉体系、牌局详情与交互动效已完成整合",
   certification:"LIVE DATA VERIFIED",
-  note:"GOAT荣誉维度纳入H004月最佳牌手：每次正式月最佳按0.1计权，三项主要官方荣誉各按1.0计权；不改变GOAT四大维度比例及OVR。"
+  note:"完成 MOAP 品牌统一、赛制筛选、巅峰赛体系、荣誉档案、牌局详情与全站交互反馈优化。"
 });
 
 
@@ -180,22 +180,19 @@ function applyAnalyticsToState(target){
   if(!target?.players || !target?.matches)return target;
   target.matches.forEach(match=>{match.venue=normalizedVenue(match.matchId,match.venue);});
   const orderedMatches=[...target.matches].sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.round||0)-Number(b.round||0)||String(a.matchId).localeCompare(String(b.matchId)));
-  const seasonSystem=calculateHonorSystem(target.players,orderedMatches);
-  const honorSystem=mergeMonthlyHonorSystem(seasonSystem,target.players,orderedMatches,{source:"snapshot"});
-  const honors=honorSystem.honors;
-  target.honors=honors;
-  target.honorBoard=honorSystem.board;
-  target.honorCatalog=honorSystem.catalog;
+  const system = calculateHonorSystem(target.players,orderedMatches);
+  target.honors=system.honors;
+  target.honorBoard=system.board;
+  target.honorCatalog=system.catalog;
   target.recordCenter=buildRecordCenter(target.players,orderedMatches);
   const previousMatches=orderedMatches.slice(0,-1);
-  const previousSeasonSystem=calculateHonorSystem(target.players,previousMatches);
-  const previousHonorSystem=mergeMonthlyHonorSystem(previousSeasonSystem,target.players,previousMatches,{source:"snapshot"});
+  const previousHonorSystem=calculateHonorSystem(target.players,previousMatches);
   const previousRecordCenter=buildRecordCenter(target.players,previousMatches);
   const previousGoat=buildGoatSystem(target.players,previousMatches,previousHonorSystem.honors,previousRecordCenter).rows;
-  const goatSystem=buildGoatSystem(target.players,orderedMatches,honors,target.recordCenter,previousGoat);
+  const goatSystem=buildGoatSystem(target.players,orderedMatches,system.honors,target.recordCenter,previousGoat);
   target.goat=goatSystem.rows;
   target.goatMethodology=goatSystem.methodology;
-  target.statusCenter=buildMoapStatusCenter(target.players,orderedMatches,seasonSystem.honors);
+  target.statusCenter=buildMoapStatusCenter(target.players,orderedMatches,system.honors);
   target.profiles=target.profiles||{};
   const stats={};
   target.players.forEach(p=>{stats[p.playerId]=officialHonorStats(target.honors[p.playerId]||[]);});
@@ -212,7 +209,7 @@ function applyAnalyticsToState(target){
     target.profiles[p.playerId]={...(target.profiles?.[p.playerId]||{}),...h,honorRank:honorRanks[p.playerId],goatIndex:g?.goatIndex,goatRank:g?.rank};
   });
   const validation=validateMoapData(target.players,orderedMatches,target.matchups||[]);
-  const peakCheck={id:"HONOR_PEAK",item:"每赛季巅峰赛唯一性",found:seasonSystem.issues.length,target:"0",result:seasonSystem.issues.length?"FAIL":"PASS",evidence:"MOAP巅峰赛冠军",details:seasonSystem.issues};
+  const peakCheck={id:"HONOR_PEAK",item:"每赛季巅峰赛唯一性",found:system.issues.length,target:"0",result:system.issues.length?"FAIL":"PASS",evidence:"MOAP巅峰赛冠军",details:system.issues};
   target.healthChecks=[...validation.checks,peakCheck];
   target.meta={...(target.meta||{}),healthScore:Math.round(target.healthChecks.filter(check=>check.result==="PASS").length/target.healthChecks.length*100)};
   const top=target.goat[0],honorTop=officialHonorRanking(target.players,stats)[0];
@@ -362,17 +359,10 @@ function buildLiveState(db){
   const honorRank=Object.fromEntries(honorRanked.map(x=>[x.playerId,x.rank]));
   const recordCenter=buildRecordCenter(players,matches);
   const previousMatches=matches.slice(0,-1);
-  const previousSourceIds=new Set(previousMatches.flatMap(match=>match.sourceMatchIds||[match.matchId]));
-  const previousSourceMatches=source.matches.filter(match=>previousSourceIds.has(match.id));
-  const previousSeasonSystem=calculateHonorSystem(players,previousMatches);
-  const previousHonorSystem=mergeMonthlyHonorSystem(previousSeasonSystem,players,previousMatches,{
-    source:"cloud",
-    sourceMatches:previousSourceMatches,
-    sourceComplete:!normalization.issues.length&&previousSourceIds.size===previousSourceMatches.length,
-  });
+  const previousHonorSystem=calculateHonorSystem(players,previousMatches);
   const previousRecordCenter=buildRecordCenter(players,previousMatches);
   const previousGoat=buildGoatSystem(players,previousMatches,previousHonorSystem.honors,previousRecordCenter).rows;
-  const goatSystem=buildGoatSystem(players,matches,honors,recordCenter,previousGoat);
+  const goatSystem=buildGoatSystem(players,matches,seasonSystem.honors,recordCenter,previousGoat);
   const goat=goatSystem.rows;
   const goatBy=Object.fromEntries(goat.map(x=>[x.playerId,x]));
   const leaderboard=players.map(p=>{const c=metrics(p.playerId),h=honorStats[p.playerId],g=goatBy[p.playerId];return {playerId:p.playerId,player:p.name,...c,honorCount:h.honorCount,titles:h.titles,peakTitles:h.peakTitles,mvAwards:h.mvAwards,monthlyAwards:h.monthlyAwards,goatIndex:g.goatIndex,goatRank:g.rank};});

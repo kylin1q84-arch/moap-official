@@ -87,7 +87,7 @@ if (indexHtml.includes('/achievements-runtime.js') || indexHtml.includes('/achie
 }
 await writeFile(indexPath, indexHtml, 'utf8')
 
-console.log('MOAP v2.3.2 build completed successfully.')
+console.log('MOAP v2.3.1 build completed successfully.')
 console.log('Supabase URL: configured')
 console.log('Supabase key: configured')
 console.log('Honor details: included')
@@ -95,7 +95,6 @@ console.log('Directional precise matchup matrix: included')
 console.log('Unique honor engine: included')
 console.log('MOAP form center and S1-current career evaluation: included')
 console.log('Single/continuous record center and expanded data leaderboard: included')
-console.log('GOAT H004 weighted monthly honors: included')
 console.log('Fixed GOAT model and data validation: included')
 console.log('Achievement Center temporarily removed from deployed site; source retained in repository')
 console.log('Core official honors remain in player profiles and league reports')
