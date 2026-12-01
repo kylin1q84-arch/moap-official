@@ -7,7 +7,7 @@
   <title>MOAP｜五人麻将数据系统</title>
   <meta name="description" content="MOAP 五人麻将数据系统 · 实时分析，记录牌局、牌手表现、历史纪录与对位数据。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061411'/%3E%3Cpath d='M16 46V18h7l9 13 9-13h7v28h-7V29l-9 13-9-13v17z' fill='%23f2d990'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/style.css?v=5.0.3-monthly-brief">
+  <link rel="stylesheet" href="/style.css?v=5.0.4-rival-unified">
   <link rel="stylesheet" href="/season-race.css?v=1">
 </head>
 <body>
@@ -299,12 +299,12 @@
 
         <section class="rival-signal-rail" id="rivalKpis" aria-label="对位追踪信号"></section>
 
-        <section class="rival-relationship-workspace" aria-label="关系对位工作区">
+        <section class="rival-relationship-workspace rival-unified-workspace" aria-label="对位流向总览">
           <section class="rival-matrix-stage">
             <header class="rival-stage-head">
               <div>
-                <span class="rival-eyebrow">关系视图</span>
-                <h3>方向对位矩阵</h3>
+                <span class="rival-eyebrow">方向关系 / 整体流向</span>
+                <h3>对位流向总览</h3>
                 <p>行 = 攻击方 · 列 = 承受方 · A→B 与 B→A 为两条独立关系</p>
               </div>
               <div class="rival-stage-controls"><label class="rival-format-filter">赛制<select id="rivalFormatFilter"><option value="all">全部赛制</option><option value="regular">常规局</option><option value="split_long">巅峰赛</option></select></label><div class="segmented-control" id="rivalModeToggle" aria-label="对位统计口径">
@@ -312,7 +312,7 @@
                 <button type="button" data-rival-mode="average" aria-pressed="false">场均</button>
               </div></div>
             </header>
-            <div class="rival-direction-note"><span>A → B</span><small>点击有数据的方向格查看双方关系；方向矩阵不要求对称。</small></div>
+            <div class="rival-direction-note"><span>A → B</span><small>点击方向格查看双方关系；两个方向独立记录。</small><div class="rival-matrix-legend" aria-label="数值颜色"><span class="score-pos">● 正值</span><span class="score-neg">● 负值</span><span>— 无数据</span></div></div>
             <div class="matrix-wrap rival-matrix-scroll"><table class="matrix" id="netMatrix"></table></div>
             <p class="rival-mobile-scroll-hint">横向滑动查看完整方向矩阵</p>
           </section>
@@ -320,17 +320,14 @@
           <section class="rival-pair-lens" id="rivalDetailCard">
             <div id="rivalDetail" class="rival-lens-empty"><span>选择对位方向</span><p>选择矩阵中的一个方向，查看双方累计或场均关系。</p></div>
           </section>
-        </section>
 
-        <section class="rival-flow-stage">
-          <header class="rival-stage-head">
-            <div>
-              <span class="rival-eyebrow">汇总视图</span>
-              <h3>牌手流向汇总</h3>
-              <p>同一统计口径下的吃分、被吃分与净积分</p>
-            </div>
-          </header>
-          <div class="rival-summary-list" id="rivalSummaryTable" role="table" aria-label="牌手对位流向汇总"></div>
+          <section class="rival-flow-stage" aria-labelledby="rivalFlowHeading">
+            <header class="rival-flow-heading">
+              <h4 id="rivalFlowHeading">牌手流向概览</h4>
+              <small>与上方矩阵共用赛制及统计口径 · 已记录方向</small>
+            </header>
+            <div class="rival-summary-list rival-flow-cards" id="rivalSummaryTable" aria-label="牌手对位流向汇总"></div>
+          </section>
         </section>
       </section>
 
@@ -377,6 +374,6 @@
 <div class="toast" id="toast"></div>
 
 
-  <script type="module" src="/app.js?v=5.0.3-monthly-brief"></script>
+  <script type="module" src="/app.js?v=5.0.4-rival-unified"></script>
 </body>
 </html>

@@ -66,7 +66,7 @@ import {
   animateNavIndicator,
   animateStatusTrendChanges,
   animateIconClick
-} from "./animations.js?v=4.10.0-season-race";
+} from "./animations.js?v=4.10.1-rival-unified";
 let state = JSON.parse(JSON.stringify(CERTIFIED_SNAPSHOT));
 clearLegacyRivalState(state);
 let currentView = "overview";
@@ -1732,9 +1732,9 @@ function rivalDisplayMatrix(){
 }
 function renderMatrix(target,dataMatrix,clickable=false){
   const names=state.players.map(p=>p.name);
-  let html=`<thead><tr><th class="rival-axis-corner"><span>攻击方</span><small>承受方 →</small></th>${names.map(n=>`<th class="rival-col-header" scope="col">${escapeHtml(n)}</th>`).join("")}</tr></thead><tbody>`;
+  let html=`<thead><tr><th class="rival-axis-corner"><span>攻击方</span><small>承受方 →</small></th>${names.map(n=>`<th class="rival-col-header" scope="col" data-rival-column="${escapeHtml(n)}">${escapeHtml(n)}</th>`).join("")}</tr></thead><tbody>`;
   names.forEach(a=>{
-    html+=`<tr><th class="rival-row-header" scope="row"><div class="player-cell matchup-player-cell">${matchupPlayerNameHtml(a)}</div></th>`;
+    html+=`<tr data-rival-row="${escapeHtml(a)}"><th class="rival-row-header" scope="row"><div class="player-cell matchup-player-cell">${matchupPlayerNameHtml(a)}</div></th>`;
     names.forEach(b=>{
       if(a===b)html+=`<td><span class="matrix-cell neutral diagonal" aria-label="不可比较">—</span></td>`;
       else{
@@ -1743,7 +1743,7 @@ function renderMatrix(target,dataMatrix,clickable=false){
         else{
           const v=Number(dataMatrix?.[a]?.[b]||0),cls=v>0?"pos":v<0?"neg":"neutral";
           const value=fmtRivalValue(v);
-          html+=`<td><button type="button" class="matrix-cell ${cls}" aria-label="${escapeHtml(a)} 到 ${escapeHtml(b)}：${value}" ${clickable?`data-rival-a="${escapeHtml(a)}" data-rival-b="${escapeHtml(b)}"`:""}>${value}</button></td>`;
+          html+=`<td><button type="button" class="matrix-cell ${cls}" aria-pressed="false" aria-label="${escapeHtml(a)} 到 ${escapeHtml(b)}：${value}" ${clickable?`data-rival-a="${escapeHtml(a)}" data-rival-b="${escapeHtml(b)}"`:""}>${value}</button></td>`;
         }
       }
     });
@@ -1783,12 +1783,16 @@ function renderRival(){
     ["当前口径",rivalMode==="average"?"场均":"累计",rivalMode==="average"?"方向净分÷共同记录场次":"方向原始格累计"]
   ].map((x,index)=>`<article class="rival-signal" data-signal-index="${index}"><span>${x[0]}</span><strong>${x[1]}</strong><small>${x[2]}</small></article>`).join("");
   const rows=rivalSummaryForMode();
-  $("#rivalSummaryTable").innerHTML=`<div class="rival-summary-head" role="row"><span role="columnheader">牌手</span><span role="columnheader">吃分</span><span role="columnheader">被吃分</span><span role="columnheader">净积分</span></div>${rows.map(r=>`<div class="rival-summary-row" role="row"><strong role="cell">${matchupPlayerNameHtml(r.player)}</strong><span class="score-pos" role="cell">${fmtRivalValue(r.eat)}</span><span class="score-neg" role="cell">${fmtRivalEaten(r.eaten)}</span><b class="${scoreClass(r.total)}" role="cell">${fmtRivalValue(r.total)}</b></div>`).join("")}`;
+  $("#rivalSummaryTable").innerHTML=rows.map(r=>{
+    const hasData=Object.values(data.rivalHistory?.[r.player]||{}).some(items=>items.length);
+    return `<article class="rival-summary-row rival-flow-card" data-rival-summary-player="${escapeHtml(r.player)}"><header><strong>${matchupPlayerNameHtml(r.player)}</strong><small class="rival-flow-role" aria-hidden="true"></small></header><div class="rival-flow-net"><small>净积分</small><b class="${hasData?scoreClass(r.total):"muted"}">${hasData?fmtRivalValue(r.total):"—"}</b></div><dl><div><dt>吃分</dt><dd class="score-pos">${hasData?fmtRivalValue(r.eat):"—"}</dd></div><div><dt>被吃分</dt><dd class="score-neg">${hasData?fmtRivalEaten(r.eaten):"—"}</dd></div></dl></article>`;
+  }).join("");
   if(!meta.entries){
-    selectedRivalPair=null;$("#rivalDetailCard")?.classList.remove("has-selection");$("#rivalDetail").className="rival-lens-empty";$("#rivalDetail").innerHTML="<span>暂无方向记录</span><p>当前赛制暂无精准对位数据。</p>";
+    selectedRivalPair=null;syncRivalSelection();$("#rivalDetailCard")?.classList.remove("has-selection");$("#rivalDetail").className="rival-lens-empty";$("#rivalDetail").innerHTML="<span>暂无方向记录</span><p>当前赛制暂无精准对位数据。</p>";
     return;
   }
-  if(selectedRivalPair&&!((data.rivalHistory?.[selectedRivalPair[0]]?.[selectedRivalPair[1]]||[]).length||(data.rivalHistory?.[selectedRivalPair[1]]?.[selectedRivalPair[0]]||[]).length))selectedRivalPair=null;
+  if(selectedRivalPair&&!(data.rivalHistory?.[selectedRivalPair[0]]?.[selectedRivalPair[1]]||[]).length)selectedRivalPair=null;
+  syncRivalSelection();
   if(selectedRivalPair)showRivalDetail(selectedRivalPair[0],selectedRivalPair[1]);
   else{$("#rivalDetailCard")?.classList.remove("has-selection");$("#rivalDetail").className="rival-lens-empty";$("#rivalDetail").innerHTML="<span>选择对位方向</span><p>选择矩阵中的一个方向，查看双方累计或场均关系。</p>";}
 }
@@ -1842,8 +1846,30 @@ function openRivalDetailModal(a,b){
   $("#rivalDetailModalBackdrop").hidden=false;
   document.body.classList.add("modal-open");
 }
+function syncRivalSelection(){
+  const [a,b]=selectedRivalPair||[];
+  const matrix=$("#netMatrix");
+  if(matrix){
+    const columns=[...matrix.querySelectorAll("[data-rival-column]")];
+    matrix.querySelectorAll("[data-rival-row]").forEach(row=>{
+      const selected=row.dataset.rivalRow===a;
+      row.classList.toggle("is-selected-row",selected);
+      [...row.children].forEach((cell,i)=>cell.classList.toggle("is-selected-col",i>0&&columns[i-1]?.dataset.rivalColumn===b));
+    });
+    columns.forEach(cell=>cell.classList.toggle("is-selected-col",cell.dataset.rivalColumn===b));
+    matrix.querySelectorAll("[data-rival-a]").forEach(cell=>{
+      const active=cell.dataset.rivalA===a&&cell.dataset.rivalB===b;
+      cell.classList.toggle("is-selected",active);cell.setAttribute("aria-pressed",String(active));
+    });
+  }
+  $("#rivalSummaryTable")?.querySelectorAll("[data-rival-summary-player]").forEach(card=>{
+    const from=card.dataset.rivalSummaryPlayer===a,to=card.dataset.rivalSummaryPlayer===b;
+    card.classList.toggle("is-selected-from",from);card.classList.toggle("is-selected-to",to);
+    const label=card.querySelector(".rival-flow-role");if(label)label.textContent=from?"攻击方":to?"承受方":"";
+  });
+}
 function showRivalDetail(a,b){
-  selectedRivalPair=[a,b];
+  selectedRivalPair=[a,b];syncRivalSelection();
   const data=activeRivalData(),history=data.rivalHistory?.[a]?.[b]||[],reverseHistory=data.rivalHistory?.[b]?.[a]||[];
   const forwardRaw=Number(data.rivalNet?.[a]?.[b]||0),reverseRaw=Number(data.rivalNet?.[b]?.[a]||0);
   const forward=rivalMode==="average"&&history.length?forwardRaw/history.length:forwardRaw,reverse=rivalMode==="average"&&reverseHistory.length?reverseRaw/reverseHistory.length:reverseRaw;
@@ -1858,17 +1884,17 @@ function showRivalDetail(a,b){
   const html=`<header class="rival-lens-head"><div><span class="rival-eyebrow">已选方向</span><h3>${escapeHtml(a)} → ${escapeHtml(b)}</h3></div><strong>${rivalMode==="average"?"场均":"累计"}</strong></header>
     <div class="rival-pair-comparison">
       <article class="rival-pair-direction is-forward"><header><span>正向</span><strong>${escapeHtml(a)} → ${escapeHtml(b)}</strong><small>${history.length} 场</small></header><dl><div><dt>净积分</dt><dd class="${scoreClass(forward)}">${fmtRivalValue(forward)}</dd></div><div><dt>吃分</dt><dd class="score-pos">${fmtRivalValue(f.eat)}</dd></div><div><dt>被吃分</dt><dd class="score-neg">${fmtRivalEaten(f.eaten)}</dd></div></dl></article>
-      <article class="rival-pair-direction is-reverse"><header><span>反向</span><strong>${escapeHtml(b)} → ${escapeHtml(a)}</strong><small>${reverseHistory.length} 场</small></header><dl><div><dt>净积分</dt><dd class="${scoreClass(reverse)}">${fmtRivalValue(reverse)}</dd></div><div><dt>吃分</dt><dd class="score-pos">${fmtRivalValue(r.eat)}</dd></div><div><dt>被吃分</dt><dd class="score-neg">${fmtRivalEaten(r.eaten)}</dd></div></dl></article>
+      <article class="rival-pair-direction is-reverse"><header><span>反向</span><strong>${escapeHtml(b)} → ${escapeHtml(a)}</strong><small>${reverseHistory.length} 场</small></header><dl><div><dt>净积分</dt><dd class="${scoreClass(reverse)}">${reverseHistory.length?fmtRivalValue(reverse):"—"}</dd></div><div><dt>吃分</dt><dd class="score-pos">${reverseHistory.length?fmtRivalValue(r.eat):"—"}</dd></div><div><dt>被吃分</dt><dd class="score-neg">${reverseHistory.length?fmtRivalEaten(r.eaten):"—"}</dd></div></dl></article>
     </div>
     <p class="rival-direction-disclaimer">两个方向完全独立记录，不要求互为相反数。当前显示${rivalMode==="average"?"场均":"累计"}口径。</p>
-    <button type="button" class="rival-history-action" data-rival-detail-open="${escapeHtml(`${a}|${b}`)}"><span>查看对位明细 →</span><small>查看逐场明细 → · ${history.length}场</small></button>`;
+    <button type="button" class="rival-history-action" data-rival-detail-open="${escapeHtml(`${a}|${b}`)}"><span>查看逐场对位明细 →</span><small>${history.length} 场方向记录</small></button>`;
   transitionRivalDetail({
     target,
     update:()=>{
       $("#rivalDetailCard")?.classList.add("has-selection");
       target.className="rival-detail-content";
       target.innerHTML=html;
-      $$('[data-rival-a]').forEach(cell=>cell.classList.toggle("is-selected",cell.dataset.rivalA===a&&cell.dataset.rivalB===b));
+      syncRivalSelection();
     },
     onUpdated:()=>animateNumbers(target)
   });
