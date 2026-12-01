@@ -1,15 +1,11 @@
 import { eligiblePlayers } from "./analytics-engine.js?v=season-race-1";
-import { buildDataLeaderboard, rankDataLeaderboard, scoredSeasonIds, sortedMatches } from "./records-engine.js?v=season-race-2";
+import { buildDataLeaderboard, rankDataLeaderboard, scoredSeasonIds, buildRoundHistory } from "./records-engine.js?v=unified-rankings";
 import { CORE_HONOR_IDS, HONOR_CATALOG } from "./honor-details.js";
 import { isPeakMatch } from "./match-format.js";
 
 const tabs = [
-  ["overview", "赛季总览"], ["boards", "四大赛季排行榜"],
+  ["overview", "赛季总览"],
   ["honors", "官方荣誉争夺"], ["trend", "赛季排名走势"],
-];
-const boards = [
-  ["seasonTotal", "累计积分榜"], ["average", "场均积分榜"],
-  ["mvpStars", "MVP 星数榜"], ["nonNegativeRate", "正分率榜"],
 ];
 const honorCatalog = HONOR_CATALOG.filter(honor => CORE_HONOR_IDS.has(honor.honorId));
 const numericOrder = new Intl.Collator("zh-CN", { numeric: true });
@@ -32,39 +28,6 @@ export function seasonChoices({ seasons = [], matches = [] }) {
 export function startedRaceSeasons(data) {
   const knownSeasons = new Map(seasonChoices(data).map(season => [season.id, season]));
   return scoredSeasonIds(data.matches).map(id => knownSeasons.get(id));
-}
-
-function roundHistory(matches, rows) {
-  const groups = new Map(), entriesByMatch = new Map(), totals = new Map();
-  for (const row of rows) {
-    for (const entry of row.entries) {
-      const list = entriesByMatch.get(entry.match.matchId) || [];
-      list.push({ playerId: row.playerId, player: row.player, score: entry.score });
-      entriesByMatch.set(entry.match.matchId, list);
-    }
-  }
-  for (const match of sortedMatches(matches)) {
-    const hasRound = match.round != null && String(match.round).trim() !== "" && Number.isFinite(Number(match.round));
-    const roundKey = hasRound ? `round:${Number(match.round)}` : `match:${match.matchId}`;
-    const group = groups.get(roundKey) || { round: match.round, matches: [] };
-    group.matches.push(match);
-    group.end = match;
-    groups.set(roundKey, group);
-  }
-  const byEnd = new Map([...groups.values()].map(group => [group.end, group]));
-  return sortedMatches([...byEnd.keys()]).map(end => {
-    const group = byEnd.get(end);
-    for (const match of group.matches) {
-      for (const entry of entriesByMatch.get(match.matchId)) {
-        const prior = totals.get(entry.playerId)?.total ?? 0;
-        totals.set(entry.playerId, { playerId: entry.playerId, player: entry.player, total: prior + entry.score });
-      }
-    }
-    return {
-      round: group.round, date: end.date, matchIds: group.matches.map(match => match.matchId),
-      rows: rankDataLeaderboard([...totals.values()], "seasonTotal"),
-    };
-  });
 }
 
 function honorRace(honor, row, season, matches) {
@@ -104,7 +67,7 @@ export function buildSeasonRace(data, seasonId) {
   const points = buildDataLeaderboard(eligiblePlayers(data.players || [], seasonId), scopedMatches, { season: seasonId, metric: "seasonTotal" });
   const completedIds = new Set(points.flatMap(row => row.entries.map(entry => entry.match.matchId)));
   const completed = scopedMatches.filter(match => completedIds.has(match.matchId));
-  const history = roundHistory(completed, points);
+  const history = buildRoundHistory(completed, points);
   const previous = new Map((history.at(-2)?.rows || []).map(row => [row.playerId, row.rank]));
   const honorRows = new Map((data.honorBoard || []).filter(row => row.scope === seasonId)
     .map(row => [row.honorId, row]));
@@ -139,33 +102,6 @@ function table(headers, body, label) {
   </div>`;
 }
 
-function rankMovement(row) {
-  if (row.previousRank == null) return "新入榜";
-  const difference = row.previousRank - row.rank;
-  return difference ? `${difference > 0 ? "↑" : "↓"}${Math.abs(difference)}` : "—";
-}
-
-function leaderboard(model, key) {
-  const rows = model.boards[key];
-  if (!rows.length) return empty(key === "mvpStars" ? "该赛季暂无有效 MVP 记录。" : "该赛季暂无有效成绩。");
-  const headings = {
-    seasonTotal: ["累计积分", "有效场次", "场均积分", "距上一名", "较上一轮"],
-    average: ["场均积分", "累计积分", "有效场次", "距榜首"],
-    mvpStars: ["MVP 星数", "MVP 次数", "三星MVP", "四星MVP", "五星MVP"],
-    nonNegativeRate: ["正分率", "正分场次", "有效场次", "累计积分"],
-  };
-  const columns = {
-    seasonTotal: row => [point(row.total), row.games, point(row.average), row.gap ?? "—", rankMovement(row)],
-    average: row => [fmt(row.average, 2), point(row.total), row.games, fmt(Math.abs(rows[0].average - row.average), 2)],
-    mvpStars: row => [row.totalStars, row.mvpCount, row.threeStar, row.fourStar, row.fiveStar],
-    nonNegativeRate: row => [`${fmt(row.positive.rate * 100, 2)}%`, row.positive.count, row.games, point(row.total)],
-  };
-  const body = rows.map(row => `<tr${row.rank === 1 ? ' class="race-first"' : ""}><td>${row.rank}</td>
-    <th scope="row">${playerButton(row)}</th>${columns[key](row).map((value, i) => `<td${i === 0 ? ' class="race-primary-number"' : ""}>${esc(value)}</td>`).join("")}</tr>`).join("");
-  const note = key === "mvpStars" ? '<p class="race-note">仅列出取得 MVP 的牌手，名次沿用年度最有价值牌手的同星决胜规则。</p>' : "";
-  return note + table(["排名", "牌手", ...headings[key]], body, boards.find(([id]) => id === key)[1]);
-}
-
 function leaders(rows, metric, formatter) {
   if (!rows.length) return ["暂无数据", "—"];
   const top = rows.filter(row => row.rank === 1);
@@ -187,6 +123,7 @@ function overview(model, currentSeason, state, spotlightId) {
   return `<div class="race-panel-head"><div><h3>${esc(season.name || season.id)}概览</h3>
     <p class="race-note">${season.id === currentSeason ? "当前赛季 · " : ""}${esc(status)}</p></div></div>
     <dl class="race-kpis">${metrics.map(([label, value, detail]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd><small>${esc(detail)}</small></div>`).join("")}</dl>
+    <button type="button" class="race-data-link" data-race-open-records>查看本赛季完整数据榜 →</button>
     ${season.id === state.statusCenter?.currentSeasonRating?.season ? spotlight(state, spotlightId) : ""}`;
 }
 
@@ -300,10 +237,10 @@ function renderChart(root, history, type) {
   show(history.length - 1);
 }
 
-export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlayer }) {
+export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlayer, onOpenRecords }) {
   const workspace = root.querySelector("#seasonRaceWorkspace");
   const seasonSelect = root.querySelector("#raceSeasonFilter");
-  let tab = "overview", board = "seasonTotal", trend = "total", selectedSeason, spotlightId, model, currentSeason;
+  let tab = "overview", trend = "total", selectedSeason, spotlightId, model, currentSeason;
   workspace.innerHTML = `<div class="race-tabs" role="tablist" aria-label="赛季竞争模块">${tabs.map(([key, label]) =>
     `<button type="button" role="tab" id="race-tab-${key}" aria-controls="race-panel" data-race-tab="${key}">${label}</button>`).join("")}</div>
     <div id="race-panel" class="race-panel" role="tabpanel" tabindex="0"></div>`;
@@ -318,7 +255,6 @@ export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlaye
     });
     panel.setAttribute("aria-labelledby", `race-tab-${tab}`);
     if (tab === "overview") panel.innerHTML = overview(model, currentSeason, getState(), spotlightId);
-    if (tab === "boards") panel.innerHTML = switchGroup(boards, board, "race-board", "排行榜指标") + leaderboard(model, board);
     if (tab === "honors") panel.innerHTML = honorPanel(model);
     if (tab === "trend") {
       panel.innerHTML = switchGroup([["total", "累计积分"], ["rank", "排名变化"]], trend, "race-trend", "走势指标")
@@ -334,8 +270,7 @@ export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlaye
     currentSeason = seasons.filter(item => item.status === "active").at(-1)?.id;
     if (has(selection?.season)) selectedSeason = selection.season;
     const seasonId = has(selectedSeason) ? selectedSeason : seasons.at(-1)?.id;
-    if (selection?.tab) tab = selection.tab;
-    if (selection?.board) board = selection.board;
+    if (selection?.tab) tab = tabs.some(([id])=>id===selection.tab)?selection.tab:"overview";
     if (!data.players?.some(player => player.playerId === spotlightId)) spotlightId = getCurrentPlayer();
     const options = seasons.map(season => `<option value="${esc(season.id)}">${esc(season.name || season.id)}${season.id === currentSeason ? " · 当前" : ""}</option>`).join("");
     if (seasonSelect.dataset.raceOptions !== options) {
@@ -352,18 +287,17 @@ export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlaye
   workspace.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (!button) return;
-    if (button.dataset.racePlayer) {
+    if (button.hasAttribute("data-race-open-records")) {
+      onOpenRecords?.(model.season?.id);
+    } else if (button.dataset.racePlayer) {
       onOpenPlayer(button.dataset.racePlayer);
     } else if (button.dataset.raceTab) {
       tab = button.dataset.raceTab;
       renderPanel();
-    } else if (button.dataset.raceBoard || button.dataset.raceTrend) {
-      const selector = button.dataset.raceBoard ? "board" : "trend";
-      const key = button.dataset.raceBoard || button.dataset.raceTrend;
-      if (selector === "board") board = key;
-      else trend = key;
+    } else if (button.dataset.raceTrend) {
+      trend = button.dataset.raceTrend;
       renderPanel();
-      panel.querySelector(`[data-race-${selector}="${key}"]`)?.focus({ preventScroll: true });
+      panel.querySelector(`[data-race-trend="${trend}"]`)?.focus({ preventScroll: true });
     }
   });
   workspace.addEventListener("keydown", event => {

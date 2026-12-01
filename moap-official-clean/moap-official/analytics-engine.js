@@ -127,6 +127,26 @@ function rankRows(rows, criteria) {
   });
 }
 
+const H003_RANK_CRITERIA = [
+    { key: "mvpStars", dir: "desc", label: "累计MVP星数", unit: "星" },
+    { key: "fiveStarMvps", dir: "desc", label: "五星MVP次数", unit: "次" },
+    { key: "fourPlusMvps", dir: "desc", label: "四星及以上MVP次数", unit: "次" },
+    { key: "threePlusMvps", dir: "desc", label: "三星及以上MVP次数", unit: "次" },
+    { key: "mvps", dir: "desc", label: "MVP总次数", unit: "次" },
+    { key: "mvpTotal", dir: "desc", label: "MVP场次累计积分", unit: "分" },
+    { key: "mvpRate", dir: "desc", label: "MVP率", unit: "%" }
+  ];
+
+export function rankMvpStarLeaderboard(rows) {
+  const eligible = rows.map(row => {
+    const stars=aggregateMvpStars(row.entries,row.games);
+    return {...row,...stars, entries:row.entries, mvpStars:stars.totalStars, fiveStarMvps:stars.fiveStar,
+      fourPlusMvps:stars.fourPlus, threePlusMvps:stars.threePlus, mvps:stars.mvpCount,
+      mvpTotal:stars.mvpPoints, mvpRate:stars.mvpRate};
+  }).filter(row=>row.games>0&&row.mvps>0);
+  return rankRows(eligible,H003_RANK_CRITERIA.map(c=>[c.key,c.dir]));
+}
+
 function typeStats(entries, matchType) {
   const selected = entries.filter(entry => entry.matchType === matchType);
   const scores = selected.map(entry => entry.score);
@@ -594,15 +614,7 @@ function seasonAwards(players, matches, season) {
   const peakAward=push("H002",peakRows,[{key:"peakScore",dir:"desc",label:"巅峰赛最终积分",unit:"分"}]);
   if(issues.length){peakAward.status="DATA_ISSUE";peakAward.reason="MULTIPLE_PEAK_MATCHES";peakAward.summary=`${season}存在多场巅峰赛，需核对数据后再评选。`;}
 
-  push("H003", rows, [
-    { key: "mvpStars", dir: "desc", label: "累计MVP星数", unit: "星" },
-    { key: "fiveStarMvps", dir: "desc", label: "五星MVP次数", unit: "次" },
-    { key: "fourPlusMvps", dir: "desc", label: "四星及以上MVP次数", unit: "次" },
-    { key: "threePlusMvps", dir: "desc", label: "三星及以上MVP次数", unit: "次" },
-    { key: "mvps", dir: "desc", label: "MVP总次数", unit: "次" },
-    { key: "mvpTotal", dir: "desc", label: "MVP场次累计积分", unit: "分" },
-    { key: "mvpRate", dir: "desc", label: "MVP率", unit: "%" }
-  ], { eligibility: row => row.games > 0 && row.mvps > 0 });
+  push("H003", rows, H003_RANK_CRITERIA, { eligibility: row => row.games > 0 && row.mvps > 0 });
 
   const awards = [];
   for (const result of results) {

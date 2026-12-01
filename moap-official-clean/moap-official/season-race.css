@@ -177,3 +177,10 @@
 
 #recordSeasonRaceLink { margin: 0 0 12px; }
 #recordSeasonRaceLink[hidden] { display: none; }
+
+/* Three competition sections; full rankings live in the records center. */
+[data-view="season-race"] .race-data-link{display:inline-flex;align-items:center;margin:14px 0 6px;padding:9px 12px;border:0;border-radius:8px;background:rgba(215,178,91,.08);color:var(--gold2);cursor:pointer;font-size:12px;font-weight:650}
+@media(max-width:760px){
+ [data-view="season-race"] .race-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ [data-view="season-race"] .race-tabs button{min-width:0;white-space:normal;line-height:1.4;font-size:12px;padding-inline:4px}
+}

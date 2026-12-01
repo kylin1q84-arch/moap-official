@@ -1,3 +1,5 @@
+import { rankMvpStarLeaderboard } from "./analytics-engine.js?v=unified-rankings";
+
 const EPS = 1e-9;
 const num = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 const sum = values => values.reduce((total, value) => total + num(value), 0);
@@ -325,6 +327,53 @@ function summaryRows(players, matches, season, type) {
 
 export function buildDataLeaderboard(players, matches, { season = "all", type = "all", metric = "points" } = {}) {
   return rankDataLeaderboard(summaryRows(players, matches, season, type), metric);
+}
+
+// Canonical ranking entry point for the combined records center.
+export function buildUnifiedDataLeaderboard(players,matches,{season="all",type="all",metric="points"}={}) {
+  const selected=selectMatches(matches,{season,type});
+  const roster=season==="all"?players:players.filter(p=>seasonNumber(p.joinSeason)<=seasonNumber(season));
+  if(metric==="mvpStars")return rankMvpStarLeaderboard(summaryRows(roster,selected,"all","all"));
+  const rows=buildDataLeaderboard(roster,selected,{metric:metric==="points"?"seasonTotal":metric});
+  if(metric==="average")return rows.map(r=>({...r,gapToLeader:Math.abs(rows[0].average-r.average)}));
+  if(metric!=="points")return rows;
+  const history=season==="all"?[]:buildRoundHistory(selected,rows);
+  const previous=new Map((history.at(-2)?.rows||[]).map(r=>[r.playerId,r.rank]));
+  return rows.map((row,i)=>({...row,gap:i===0?null:rows[i-1].total-row.total,
+    previousRank:previous.get(row.playerId)??null,hasRoundComparison:history.length>=2}));
+}
+
+export function buildRoundHistory(matches, rows) {
+  const groups = new Map(), entriesByMatch = new Map(), totals = new Map();
+  for (const row of rows) {
+    for (const entry of row.entries) {
+      const list = entriesByMatch.get(entry.match.matchId) || [];
+      list.push({ playerId: row.playerId, player: row.player, score: entry.score });
+      entriesByMatch.set(entry.match.matchId, list);
+    }
+  }
+  for (const match of sortedMatches(matches)) {
+    const hasRound = match.round != null && String(match.round).trim() !== "" && Number.isFinite(Number(match.round));
+    const roundKey = hasRound ? `round:${Number(match.round)}` : `match:${match.matchId}`;
+    const group = groups.get(roundKey) || { round: match.round, matches: [] };
+    group.matches.push(match);
+    group.end = match;
+    groups.set(roundKey, group);
+  }
+  const byEnd = new Map([...groups.values()].map(group => [group.end, group]));
+  return sortedMatches([...byEnd.keys()]).map(end => {
+    const group = byEnd.get(end);
+    for (const match of group.matches) {
+      for (const entry of entriesByMatch.get(match.matchId)) {
+        const prior = totals.get(entry.playerId)?.total ?? 0;
+        totals.set(entry.playerId, { playerId: entry.playerId, player: entry.player, total: prior + entry.score });
+      }
+    }
+    return {
+      round: group.round, date: end.date, matchIds: group.matches.map(match => match.matchId),
+      rows: rankDataLeaderboard([...totals.values()], "seasonTotal"),
+    };
+  });
 }
 
 export function rankDataLeaderboard(rows, metric) {

@@ -7,8 +7,8 @@
   <title>MOAP｜五人麻将数据系统</title>
   <meta name="description" content="MOAP 五人麻将数据系统 · 实时分析，记录牌局、牌手表现、历史纪录与对位数据。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061411'/%3E%3Cpath d='M16 46V18h7l9 13 9-13h7v28h-7V29l-9 13-9-13v17z' fill='%23f2d990'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/style.css?v=5.0.4-rival-unified">
-  <link rel="stylesheet" href="/season-race.css?v=1">
+  <link rel="stylesheet" href="/style.css?v=5.0.5-unified-rankings">
+  <link rel="stylesheet" href="/season-race.css?v=2-unified">
 </head>
 <body>
 
@@ -88,10 +88,10 @@
               <label>赛季<select id="dataSeasonFilter"><option value="all">全部赛季</option><option value="S1">S1</option><option value="S2">S2</option><option value="S3">S3</option></select></label>
               <label>牌局类型<select id="dataMatchTypeFilter"><option value="all">全部</option><option value="four">四人局</option><option value="five">五人局</option></select></label>
               <label>赛制<select id="dataFormatFilter"><option value="all">全部赛制</option><option value="regular">常规局</option><option value="split_long">巅峰赛</option></select></label>
-              <label>数据类型<select id="dataMetricFilter"><option value="points">积分</option><option value="mvp">MVP</option><option value="positive">正分</option><option value="negative">负分</option><option value="soloWin">独赢</option><option value="soloLoss">独输</option><option value="explosion">爆发</option><option value="explosionTier">爆发档位</option></select></label>
+              <label>数据类型<select id="dataMetricFilter"><option value="points">累计积分</option><option value="average">场均积分</option><option value="mvpStars">MVP星数</option><option value="nonNegativeRate">正分率</option><option value="mvp">MVP次数</option><option value="positive">正分次数</option><option value="negative">负分</option><option value="soloWin">独赢</option><option value="soloLoss">独输</option><option value="explosion">爆发</option><option value="explosionTier">爆发档位</option></select></label>
             </div>
           </header>
-          <button type="button" class="btn" id="recordSeasonRaceLink" hidden>查看赛季累计积分榜 →</button>
+          <p class="records-method-note" id="dataLeaderboardMetricNote" aria-live="polite"></p>
           <div class="records-table-surface records-desktop-ranking table-scroll"><table class="record-table"><thead id="dataLeaderboardHead"></thead><tbody id="dataLeaderboardBody"></tbody></table></div>
           <div class="records-mobile-ranking" id="dataLeaderboardMobile" aria-live="polite"></div>
         </section>
@@ -374,6 +374,6 @@
 <div class="toast" id="toast"></div>
 
 
-  <script type="module" src="/app.js?v=5.0.4-rival-unified"></script>
+  <script type="module" src="/app.js?v=5.0.5-unified-rankings"></script>
 </body>
 </html>
