@@ -2667,8 +2667,8 @@ select.moap-native-select{
 [data-view="overview"] .command-composition-rail{
   position:relative;
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:18px;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:12px;
 }
 [data-view="overview"] .command-composition-segment{position:relative;min-width:0}
 [data-view="overview"] .command-composition-segment>div:first-child{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
