@@ -66,7 +66,7 @@ const evidenceChecks = Object.entries(MONTHLY_HONOR_CONFIRMATIONS).map(([month, 
     `H004 evidence mismatch for ${month}`);
   return month;
 });
-const ids = matches.map(match => Number(String(match.matchId).replace(/\\D/g,""))).sort((a,b)=>a-b);
+const ids = matches.map(match => Number(String(match.matchId).replace(/\D/g,""))).sort((a,b)=>a-b);
 assert.equal(matches.length,79);
 assert.deepEqual(ids,Array.from({length:79},(_,index)=>index+1));
 for (const match of matches) {

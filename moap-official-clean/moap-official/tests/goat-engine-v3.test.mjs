@@ -10,6 +10,7 @@ const match = (id, scores, type="四人局") => ({
 });
 const emptyRecords = {views:{all:{all:{single:[],continuous:[]}}}};
 const run = (matches, honors={}, records=emptyRecords, roster=players) => buildGoatV3System(roster,matches,honors,records).rows;
+const award = (honorId, scope, status) => ({honorId,scope,...(status?{status}:{})});
 
 test("the fixed honor weights use the approved hierarchy",()=>{
   assert.equal(GOAT_V3_POLICY.honors.H001,1);
