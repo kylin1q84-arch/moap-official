@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CERTIFIED_SNAPSHOT } from "../certified-data.js";
-import { aggregateMvpStars, calculateHonorSystem, getMvpStarLevel } from "../analytics-engine.js";
+import { aggregateMvpStars, calculateHonorSystem, getMvpStarLevel, calculateOvr, buildSeasonRatings, buildCurrentSeasonRatings, buildMoapStatusCenter } from "../analytics-engine.js";
 import { buildDataLeaderboard, buildUnifiedDataLeaderboard, buildGroupedDataLeaderboard, RECORD_RANKING_GROUPS, recordRankingSort, scoredSeasonIds } from "../records-engine.js";
 import { buildSeasonRace, seasonChoices, startedRaceSeasons } from "../season-race.js";
 
@@ -219,4 +219,45 @@ test("rate modes use valid played games and preserve all underlying statistics",
  assert.ok(stars.filter(r=>r.mvp.count===0).every(r=>r.rank===null&&r.totalStars===0));
  const explosion=buildGroupedDataLeaderboard(players,matches,{group:"explosion",sort:"rate"});
  assert.ok(explosion.every(r=>Object.values(r.explosionBins).reduce((a,b)=>a+b,0)===r.explosion.count));
+});
+
+test("OVR same scope and fixed five dimensions independent of roster and honors",()=>{
+ const data=CERTIFIED_SNAPSHOT,{players,matches}=data, honors=calculateHonorSystem(players,matches).honors;
+ const status=buildMoapStatusCenter(players,matches,honors),without=buildMoapStatusCenter(players,matches,{});
+ for(const r of status.rankings){
+   const c=r.career,other=without.rankings.find(x=>x.playerId===r.playerId);
+   assert.equal(c.overallRating,other.career.overallRating);
+   assert.deepEqual(c.dimensionScores,other.career.dimensionScores);
+   const latest=c.seasonHistory.find(s=>s.season===status.currentSeasonRating.season);
+   assert.equal(latest?.rating,r.seasonPerformance?.rating);
+   assert.deepEqual(latest?.dimensionScores,r.seasonPerformance?.dimensionScores);
+   assert.ok(c.overallRating>=50&&c.overallRating<=99);
+ }
+ const all=buildCurrentSeasonRatings(players,matches), single=buildCurrentSeasonRatings([players[0]],matches);
+ assert.equal(single.rows[0].rating,all.rows.find(r=>r.playerId===players[0].playerId).rating);
+});
+test("OVR equal per-game performances have equal mature ratings, no counting reward",()=>{
+ const entries=Array.from({length:10},(_,i)=>({score:i%2===0?60:-30,isMvp:i%2===0,matchType:"五人局"}));
+ const a=calculateOvr(entries),b=calculateOvr([...entries,...entries]);
+ assert.equal(a.rating,b.rating);assert.deepEqual(a.dimensionScores,b.dimensionScores);
+ const provisional=calculateOvr(entries.slice(0,2));assert.equal(provisional.provisional,true);
+ assert.ok(Math.abs(provisional.rating-75)<Math.abs(a.rating-75));
+ assert.equal(calculateOvr([]).rating,null);
+ assert.equal(calculateOvr([{score:null},{score:99,isAbsent:true}]).rating,null);
+});
+test("OVR opportunity and star quality, crash and positive volatility are evaluated as designed",()=>{
+ const base=Array.from({length:10},(_,i)=>({score:i===0?60:0,isMvp:i===0,matchType:"五人局"}));
+ const four=base.map(e=>({...e,matchType:"四人局"}));
+ assert.ok(calculateOvr(base).mvpEfficiency>calculateOvr(four).mvpEfficiency);
+ const star=base.map((e,i)=>({...e,score:i===0?100:e.score}));
+ assert.ok(calculateOvr(star).dimensionScores.mvpImpact>calculateOvr(base).dimensionScores.mvpImpact);
+ assert.equal(calculateOvr(star).dimensionScores.stability,calculateOvr(base).dimensionScores.stability);
+ const crash=base.map((e,i)=>({...e,score:i===1?-50:e.score}));
+ assert.ok(calculateOvr(crash).dimensionScores.stability<calculateOvr(base).dimensionScores.stability);
+});
+test("season OVR excludes empty future seasons and does not change archived ratings",()=>{
+ const prior=buildSeasonRatings(players,matches,"S1");
+ const more=[...matches,game("later","S9","2030-01-01",1,[score("A",null)])];
+ assert.deepEqual(buildSeasonRatings(players,more,"S1"),prior);
+ assert.equal(buildCurrentSeasonRatings(players,more).season,"S2");
 });
