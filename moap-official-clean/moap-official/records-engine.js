@@ -332,7 +332,8 @@ export function buildDataLeaderboard(players, matches, { season = "all", type = 
 // Canonical ranking entry point for the combined records center.
 export function buildUnifiedDataLeaderboard(players,matches,{season="all",type="all",metric="points"}={}) {
   const selected=selectMatches(matches,{season,type});
-  const roster=season==="all"?players:players.filter(p=>seasonNumber(p.joinSeason)<=seasonNumber(season));
+  const migrated=["points","average","mvpStars","nonNegativeRate"].includes(metric);
+  const roster=season==="all"||!migrated?players:players.filter(p=>seasonNumber(p.joinSeason)<=seasonNumber(season));
   if(metric==="mvpStars")return rankMvpStarLeaderboard(summaryRows(roster,selected,"all","all"));
   const rows=buildDataLeaderboard(roster,selected,{metric:metric==="points"?"seasonTotal":metric});
   if(metric==="average")return rows.map(r=>({...r,gapToLeader:Math.abs(rows[0].average-r.average)}));
@@ -353,6 +354,7 @@ export function buildRoundHistory(matches, rows) {
     }
   }
   for (const match of sortedMatches(matches)) {
+    if(!entriesByMatch.has(match.matchId))continue;
     const hasRound = match.round != null && String(match.round).trim() !== "" && Number.isFinite(Number(match.round));
     const roundKey = hasRound ? `round:${Number(match.round)}` : `match:${match.matchId}`;
     const group = groups.get(roundKey) || { round: match.round, matches: [] };
