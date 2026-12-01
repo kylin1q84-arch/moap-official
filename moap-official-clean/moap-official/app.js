@@ -362,7 +362,8 @@ function buildLiveState(db){
   const honorRanked=officialHonorRanking(players,honorStats);
   const honorRank=Object.fromEntries(honorRanked.map(x=>[x.playerId,x.rank]));
   const recordCenter=buildRecordCenter(players,matches);
-  const goatMatches=matches.filter(m=>m.status==="official");
+  const sourceStatusById=new Map(source.matches.map(m=>[m.id,m.status]));
+  const goatMatches=matches.filter(m=>(m.sourceMatchIds||[m.matchId]).every(id=>sourceStatusById.get(id)==="official"));
   const previousMatches=goatMatches.slice(0,-1);
   const previousSourceIds=new Set(previousMatches.flatMap(match=>match.sourceMatchIds||[match.matchId]));
   const previousSourceMatches=source.matches.filter(match=>previousSourceIds.has(match.id));

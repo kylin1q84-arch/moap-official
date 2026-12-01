@@ -35,8 +35,8 @@ At least 20 valid official games are required for a formal GOAT rank. Below 20 g
 ## Determinism and fairness
 All component formulas use fixed absolute scales; no cohort Min-Max normalization. Adding or removing an unrelated player does not change another player's score. Four-player and five-player games use roster-size-adjusted finish percentiles and per-game standardized score.
 
-## Explicit limitations for shadow review
-The relative-score mapping, MVP opportunity multiplier, neutral handling for insufficient longitudinal/format samples, and S/A/B record values are model choices to be reviewed against the historical backtest before any production adoption.
+## Model calibration notes
+The relative-score mapping, MVP opportunity multiplier, neutral handling for insufficient longitudinal/format samples, and S/A/B record values are model choices retained as approved model calibration choices; future changes require explicit review.
 
 ## Historical shadow backtest data reconciliation
 
