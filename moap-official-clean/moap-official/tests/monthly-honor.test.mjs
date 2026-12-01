@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { H004_POLICY_VERSION, calculateMonthlyHonorSystem, monthlyHonorEvidence, monthlyHonorSourceStatuses } from "../monthly-honor-engine.js";
+import { MONTHLY_HONOR_CONFIRMATIONS } from "../monthly-honor-archive.js";
 import { CORE_HONOR_IDS, OFFICIAL_HONOR_IDS } from "../honor-details.js";
 import { isPeakMatch } from "../match-format.js";
 import { comparePlayers, preparePlayerComparison } from "../player-compare.js";
@@ -143,3 +144,49 @@ test("VS displays confirmed calendar months once in career mode; season honors r
   assert.equal(comparePlayers(index, "A", "B", "S1").monthlyHonors, null);
 });
 
+
+test("H004 V2 compares MVP count before any star-level distribution", () => {
+  const tied = [
+    game(1, [70, 0, -35, -35, null]), game(2, [0, 55, -25, -30, null]),
+    game(3, [0, 30, -15, -15, null]),
+  ];
+  const { board: [award] } = run(tied, { confirmations: policies(tied, "B") });
+  assert.deepEqual(award.winnerIds, ["B"]);
+  assert.equal(award.details.tiebreak.decidedBy, "mvpCount");
+  assert.deepEqual(award.details.formula.map(row => row.指标),
+    ["MVP星效", "MVP累计星数", "MVP总次数", "MVP场次累计积分", "当月场均积分"]);
+});
+
+test("H004 V2 leaves an award vacant when five criteria tie even if non-negative rate differs", () => {
+  const tied = [
+    game(1, [70, 0, -35, -35, null]), game(2, [0, 70, -35, -35, null]),
+    game(3, [-10, -20, 40, -10, null]), game(4, [-10, 0, 30, -20, null]),
+  ];
+  const { board: [award] } = run(tied, { confirmations: policies(tied, null) });
+  assert.equal(award.status, "NOT_AWARDED");
+  assert.deepEqual(award.leaders, ["甲", "乙"]);
+  assert.equal(award.details.ranking[0].metrics.nonNegativeRate, 0.5);
+  assert.equal(award.details.ranking[1].metrics.nonNegativeRate, 0.75);
+});
+
+test("all existing H004 archive records replay under V2 without changing match evidence", () => {
+  assert.equal(H004_POLICY_VERSION, 2);
+  for (const [month, record] of Object.entries(MONTHLY_HONOR_CONFIRMATIONS)) {
+    const matches = JSON.parse(record.evidence).map(([matchId, date, season, round, matchType, sourceMatchIds, results]) => ({
+      matchId, date, season, round, matchType, sourceMatchIds,
+      results: results.map(([playerId, score, isAbsent, isMvp]) => ({ playerId, score, isAbsent, isMvp })),
+    }));
+    const archivedPlayers = [...new Set(matches.flatMap(match => match.results.map(row => row.playerId)))].sort()
+      .map(playerId => ({ playerId, name: playerId, joinSeason: "S1" }));
+    assert.equal(record.policyVersion, H004_POLICY_VERSION);
+    assert.equal(monthlyHonorEvidence(matches), record.evidence);
+    const { board: [award] } = calculateMonthlyHonorSystem(archivedPlayers, matches, {
+      asOf: record.confirmedAt + "T12:00:00+08:00", source: "cloud",
+      sourceStatuses: new Map(matches.map(match => [match.matchId, "official"])),
+      confirmations: { [month]: record },
+    });
+    assert.equal(award.status, record.winnerId ? "OFFICIAL_AWARDED" : "NOT_AWARDED");
+    assert.deepEqual(award.winnerIds, record.winnerId ? [record.winnerId] : []);
+  }
+  assert.equal(MONTHLY_HONOR_CONFIRMATIONS["2026-08"].winnerId, "P001");
+});

@@ -1,7 +1,7 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.7/+esm";
 import { CERTIFIED_SNAPSHOT } from "./certified-data.js";
 const CERTIFIED_BASELINE_LABEL = `认证基线快照 · 截至 ${CERTIFIED_SNAPSHOT.meta.releaseDate} · ${CERTIFIED_SNAPSHOT.meta.matches} 场`;
-import { HONOR_CATALOG, OFFICIAL_HONOR_IDS } from "./honor-details.js?v=h004-month-match-minimum";
+import { HONOR_CATALOG, OFFICIAL_HONOR_IDS } from "./honor-details.js?v=h004-v2-five-criteria";
 import { calculateHonorSystem, buildMoapStatusCenter, formatMvpStars } from "./analytics-engine.js?v=season-race-1";
 import { buildRecordCenter, buildDataLeaderboard, scoredSeasonIds } from "./records-engine.js?v=season-race-2";
 import { buildGoatSystem } from "./goat-engine.js";
@@ -13,8 +13,8 @@ import { canonicalizeMatchIds } from "./match-id.js";
 import { matchFormatKey, matchFormatLabel, filterMatchesByFormat } from "./match-format.js?v=4.8.1-format-filters";
 let monthlyHonorSupport;
 const monthlyHonorReady = Promise.all([
-  import("./monthly-honor-engine.js?v=h004-month-match-minimum"),
-  import("./monthly-honor-archive.js?v=2026-12-01"),
+  import("./monthly-honor-engine.js?v=h004-v2-five-criteria"),
+  import("./monthly-honor-archive.js?v=h004-v2-2026-12-01"),
 ]).then(([engine, archive]) => {
   monthlyHonorSupport = { ...engine, confirmations: archive.MONTHLY_HONOR_CONFIRMATIONS };
 }).catch(error => console.error("H004 support could not be loaded", error));
@@ -895,7 +895,7 @@ function monthlyHonorPanelHtml(award,month){
   const title=names.length?names.join(" / "):notAwarded?"本月无获奖者":"暂无符合资格的牌手";
   const summary=award?.summary||"本月暂无可用的H004评选数据。";
   const topHtml=ranking.slice(0,3).map(row=>{const m=row.metrics||{};return `<div class="monthly-honor-top-row"><span class="rank">#${row.rank}</span><strong>${escapeHtml(row.player)}</strong><b>${Number(m.starEfficiency||0).toFixed(2)}星/场</b><small>${Number(m.totalStars||0)}星 · ${Number(m.games||0)}场</small></div>`;}).join("");
-  const stats=primary?`<div class="monthly-honor-kpis"><div><span>有效参赛</span><b>${Number(metrics.games||0)}场</b></div><div><span>MVP累计星数</span><b>${Number(metrics.totalStars||0)}★</b></div><div><span>MVP次数</span><b>${Number(metrics.mvpCount||0)}次</b></div><div><span>场均积分</span><b>${fmtAvg(metrics.average)}</b></div><div><span>正分率</span><b>${fmtPct(metrics.nonNegativeRate)}</b></div></div>`:"";
+  const stats=primary?`<div class="monthly-honor-kpis"><div><span>有效参赛</span><b>${Number(metrics.games||0)}场</b></div><div><span>MVP累计星数</span><b>${Number(metrics.totalStars||0)}★</b></div><div><span>MVP次数</span><b>${Number(metrics.mvpCount||0)}次</b></div><div><span>MVP场次累计积分</span><b>${fmtScore(metrics.mvpPoints||0)}</b></div><div><span>场均积分</span><b>${fmtAvg(metrics.average)}</b></div></div>`:"";
   const top=topHtml?`<div class="monthly-honor-top"><h4>H004星效排名 · 前三</h4>${topHtml}</div>`:"";
   return `<section class="monthly-honor-panel"><div class="monthly-hero monthly-honor-hero"><div><span>H004 · ${escapeHtml(monthLabel(month))} · ${escapeHtml(statusLabel)}</span><h4>MOAP月最佳牌手 · ${escapeHtml(title)}</h4><p>${escapeHtml(summary)}</p></div><b>${primary?Number(metrics.starEfficiency||0).toFixed(2):"—"}<small>星/场</small></b></div>${stats}${top}</section>`;
 }
@@ -1991,11 +1991,11 @@ function mvpSeasonDetailHtml(award,isOpen=false){
 }
 function monthlyHonorRankingHtml(award){
   const rows=award?.details?.ranking||[];
-  return `<section class="profile-honor-ranking"><h4>当月有效月资格排名</h4><div class="profile-honor-ranking-scroll"><table><thead><tr><th>排名</th><th>牌手</th><th>有效场次</th><th>MVP星效</th><th>累计星数</th><th>MVP次数</th><th>五星次数</th><th>场均积分</th><th>正分率</th></tr></thead><tbody>${rows.map(row=>{const m=row.metrics||{};return `<tr><td>#${row.rank}</td><td>${escapeHtml(row.player)}</td><td>${Number(m.games||0)}</td><td>${Number(m.starEfficiency||0).toFixed(2)}</td><td>${Number(m.totalStars||0)}★</td><td>${Number(m.mvpCount||0)}</td><td>${Number(m.fiveStar||0)}</td><td>${escapeHtml(fmtAvg(m.average))}</td><td>${escapeHtml(fmtPct(m.nonNegativeRate))}</td></tr>`}).join("")}</tbody></table></div></section>`;
+  return `<section class="profile-honor-ranking"><h4>当月有效月资格排名</h4><div class="profile-honor-ranking-scroll"><table><thead><tr><th>排名</th><th>牌手</th><th>有效场次</th><th>MVP星效</th><th>累计星数</th><th>MVP次数</th><th>MVP场次累计积分</th><th>场均积分</th></tr></thead><tbody>${rows.map(row=>{const m=row.metrics||{};return `<tr><td>#${row.rank}</td><td>${escapeHtml(row.player)}</td><td>${Number(m.games||0)}</td><td>${Number(m.starEfficiency||0).toFixed(2)}</td><td>${Number(m.totalStars||0)}★</td><td>${Number(m.mvpCount||0)}</td><td>${escapeHtml(fmtScore(m.mvpPoints||0))}</td><td>${escapeHtml(fmtAvg(m.average))}</td></tr>`}).join("")}</tbody></table></div></section>`;
 }
 function monthlyHonorDetailHtml(award,isOpen=false){
   const row=honorWinnerRow(award),m=row?.metrics||{},matches=row?.mvpMatches||[],tie=award?.details?.tiebreak||{};
-  const body=`<div class="profile-honor-winner">获奖者：<strong>${escapeHtml(award.details?.winner||"—")}</strong> · ${escapeHtml(monthLabel(award.scope))}</div><div class="profile-honor-metric-grid mvp-star-metrics">${honorStatHtml("MVP星效",`${Number(m.starEfficiency||0).toFixed(2)}星/场`)}${honorStatHtml("有效参赛场次",`${Number(m.games||0)}场`)}${honorStatHtml("MVP累计星数",`${Number(m.totalStars||0)}★`)}${honorStatHtml("MVP次数",`${Number(m.mvpCount||0)}次`)}${honorStatHtml("五星MVP",`${Number(m.fiveStar||0)}次`)}${honorStatHtml("四星及以上",`${Number(m.fourPlus||0)}次`)}${honorStatHtml("三星及以上",`${Number(m.threePlus||0)}次`)}${honorStatHtml("MVP场次积分",fmtScore(m.mvpPoints||0),scoreClass(m.mvpPoints||0))}${honorStatHtml("场均积分",fmtAvg(m.average))}${honorStatHtml("正分率",fmtPct(m.nonNegativeRate))}</div><div class="profile-honor-decision"><span>同分决胜：<b>${tie.triggered?"已触发":"未触发"}</b></span><span>最终依据：<b>${escapeHtml(tie.decidedLabel||"MVP星效")}</b></span><p>${escapeHtml(tie.summary||"由MVP星效直接决出月最佳牌手。")}</p></div>${monthlyHonorRankingHtml(award)}<section class="profile-mvp-matches"><h4>当月MVP明细</h4>${matches.map(mvpMatchDetailHtml).join("")||'<div class="empty compact">当月暂无MVP记录</div>'}</section><details class="profile-honor-rule"><summary>查看荣誉规则</summary><p>${escapeHtml(award.details?.rule||honorCatalogItem("H004")?.rule||"")}</p></details>`;
+  const body=`<div class="profile-honor-winner">获奖者：<strong>${escapeHtml(award.details?.winner||"—")}</strong> · ${escapeHtml(monthLabel(award.scope))}</div><div class="profile-honor-metric-grid mvp-star-metrics">${honorStatHtml("MVP星效",`${Number(m.starEfficiency||0).toFixed(2)}星/场`)}${honorStatHtml("有效参赛场次",`${Number(m.games||0)}场`)}${honorStatHtml("MVP累计星数",`${Number(m.totalStars||0)}★`)}${honorStatHtml("MVP次数",`${Number(m.mvpCount||0)}次`)}${honorStatHtml("MVP场次累计积分",fmtScore(m.mvpPoints||0),scoreClass(m.mvpPoints||0))}${honorStatHtml("场均积分",fmtAvg(m.average))}</div><div class="profile-honor-decision"><span>同分决胜：<b>${tie.triggered?"已触发":"未触发"}</b></span><span>最终依据：<b>${escapeHtml(tie.decidedLabel||"MVP星效")}</b></span><p>${escapeHtml(tie.summary||"由MVP星效直接决出月最佳牌手。")}</p></div>${monthlyHonorRankingHtml(award)}<section class="profile-mvp-matches"><h4>当月MVP明细</h4>${matches.map(mvpMatchDetailHtml).join("")||'<div class="empty compact">当月暂无MVP记录</div>'}</section><details class="profile-honor-rule"><summary>查看荣誉规则</summary><p>${escapeHtml(award.details?.rule||honorCatalogItem("H004")?.rule||"")}</p></details>`;
   return profileHonorSeasonCardHtml({award,title:"MOAP月最佳牌手",summary:`${Number(m.starEfficiency||0).toFixed(2)}星/场`,body,isOpen});
 }
 function openProfileHonorModal(honorId){

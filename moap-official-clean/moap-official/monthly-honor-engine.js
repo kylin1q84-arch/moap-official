@@ -1,11 +1,11 @@
-import { HONOR_CATALOG } from "./honor-details.js?v=h004-month-match-minimum";
+import { HONOR_CATALOG } from "./honor-details.js?v=h004-v2";
 import { aggregateMvpStars } from "./analytics-engine.js";
 import { validateMoapData } from "./data-validation.js";
 
 const EPS = 1e-9;
 const num = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 const catalog = HONOR_CATALOG.find(item => item.honorId === "H004");
-export const H004_POLICY_VERSION = 1;
+export const H004_POLICY_VERSION = 2;
 const shanghaiDate = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
 });
@@ -149,14 +149,9 @@ export function calculateMonthlyHonorSystem(players = [], matches = [], {
   const criteria = [
     { key: "starEfficiency", dir: "desc", label: "MVP星效", unit: "星/场" },
     { key: "totalStars", dir: "desc", label: "MVP累计星数", unit: "星" },
-    { key: "fiveStar", dir: "desc", label: "五星MVP次数", unit: "次" },
-    { key: "fourPlus", dir: "desc", label: "四星及以上MVP次数", unit: "次" },
-    { key: "threePlus", dir: "desc", label: "三星及以上MVP次数", unit: "次" },
     { key: "mvpCount", dir: "desc", label: "MVP总次数", unit: "次" },
     { key: "mvpPoints", dir: "desc", label: "MVP场次累计积分", unit: "分" },
-    { key: "average", dir: "desc", label: "当月场均积分", unit: "分/场" },
-    { key: "nonNegativeRate", dir: "desc", label: "当月正分率", unit: "%" },
-    { key: "bestScore", dir: "desc", label: "当月最高单场积分", unit: "分" }
+    { key: "average", dir: "desc", label: "当月场均积分", unit: "分/场" }
   ];
   for (const month of months) {
     const scoped = matches.filter(match => monthKey(match.date) === month);
