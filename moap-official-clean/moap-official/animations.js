@@ -26,7 +26,7 @@ const NUMBER_SELECTOR = [
   ".monthly-hero > b",
   ".split-stats strong",
   ".rival-signal strong",
-  ".rival-summary-row [role='cell']",
+  ".rival-flow-card .rival-flow-net b, .rival-flow-card dd",
   ".rival-pair-direction dd",
   ".goat-score-v2 > b"
 ].join(",");
