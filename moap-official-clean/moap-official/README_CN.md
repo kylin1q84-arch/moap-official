@@ -21,3 +21,7 @@ MOAP 使用原生 HTML、CSS、JavaScript。页面先显示仓库内的认证基
 ## 部署
 
 `npm run build` 输出至 `dist`。Vercel 构建需提供 `NEXT_PUBLIC_SUPABASE_URL` 与 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`。本轮不需要数据库迁移，也不改变公开云端读取方式。
+
+## 月度竞争简报
+
+数据总览保留月最佳评选、月度积分榜及赛季排名变化、GOAT 月初至月末变化、月度历史纪录事件。仅使用规范化正式牌局；GOAT 历史截点按当前规则重新计算，仅计截至相应月份且已正式确认的 H004，不是历史存档指数。当前月以最新正式牌局为截止；不修改任何评分公式或荣誉评选规则。

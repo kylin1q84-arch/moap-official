@@ -29,6 +29,7 @@ const sourceFiles = [
   'records-engine.js',
   'goat-engine-v3.js',
   'goat-production.js',
+  'monthly-brief.js',
   'data-validation.js',
 ]
 
@@ -101,4 +102,4 @@ console.log('Fixed GOAT model and data validation: included')
 console.log('Achievement Center temporarily removed from deployed site; source retained in repository')
 console.log('Core official honors remain in player profiles and league reports')
 
-console.log('Monthly report, immersive ambient background, centered record tables, season personal data, matchup detail page and current-season OVR: included')
+console.log('Monthly competition brief, immersive ambient background, centered record tables, season personal data, matchup detail page and current-season OVR: included')

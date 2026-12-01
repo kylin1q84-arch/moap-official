@@ -6837,3 +6837,13 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
 .monthly-honor-top-row b{color:var(--gold2);font-size:12px;white-space:nowrap}
 .monthly-honor-top-row small{color:var(--muted);font-size:11px;white-space:nowrap}
 @media(max-width:560px){.monthly-honor-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.monthly-honor-top-row{grid-template-columns:30px minmax(60px,1fr) auto}.monthly-honor-top-row small{grid-column:2/-1}.monthly-honor-hero{align-items:flex-start}}
+
+/* Compact monthly competition brief: preserve the existing overview design. */
+[data-view="overview"] .monthly-brief-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+[data-view="overview"] .monthly-brief-heading h4{margin:0;color:var(--gold2);font-size:14px}
+.monthly-brief-heading small,.monthly-brief-note{color:var(--muted);font-size:11px}
+[data-view="overview"] .monthly-brief-section .monthly-brief-note{margin-top:10px;color:var(--muted);font-size:11px;line-height:1.65}
+.monthly-season-change{display:block;white-space:nowrap;font-size:11px}
+.monthly-brief-section th,.monthly-brief-section td{white-space:nowrap}
+.monthly-brief-events summary{cursor:pointer;color:var(--muted);font-size:12px;padding:5px 0}
+.monthly-brief-events .monthly-record-list{margin-top:8px}
