@@ -37,3 +37,7 @@ All component formulas use fixed absolute scales; no cohort Min-Max normalizatio
 
 ## Explicit limitations for shadow review
 The relative-score mapping, MVP opportunity multiplier, neutral handling for insufficient longitudinal/format samples, and S/A/B record values are model choices to be reviewed against the historical backtest before any production adoption.
+
+## Historical shadow backtest data reconciliation
+
+The reproducible script `scripts/goat-v3-backtest.mjs` reconstructs canonical official matches by normalizing the certified 65-row source snapshot (64 canonical matches after the S2 split-session merge) and appending confirmed monthly archive evidence through 2026-11-23. It checks all 18 archived months against the exact H004 evidence string before calculating. This is a repository-evidence reconstruction, not a direct live Supabase query. It does not write to the database or production runtime.

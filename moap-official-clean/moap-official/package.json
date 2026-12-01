@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node --test tests/*.test.mjs && node build.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "backtest:goat-v3": "node scripts/goat-v3-backtest.mjs"
   }
 }

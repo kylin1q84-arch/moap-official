@@ -104,3 +104,23 @@ test("season count, cross-season stability and format adaptability use documente
   assert.equal(row.stabilityRaw.crossSeasonScore,2.5);
   assert.equal(row.stabilityRaw.formatAdaptabilityScore,2.5);
 });
+
+test("ten monthly honors equal one H001 or H003; two H002 equal one major honor",()=>{
+  const monthlyAwards=Array.from({length:10},(_,i)=>award("H004",`2026-${String(i+1).padStart(2,"0")}`,"OFFICIAL_AWARDED"));
+  const roster=[
+    {playerId:"A",name:"甲",joinSeason:"S1"},
+    {playerId:"B",name:"乙",joinSeason:"S1"},
+    {playerId:"C",name:"丙",joinSeason:"S1"},
+    {playerId:"D",name:"丁",joinSeason:"S1"}
+  ];
+  const rows=run([],{
+    A:monthlyAwards,
+    B:[award("H001","S1")],
+    C:[award("H003","S1")],
+    D:[award("H002","S1"),award("H002","S2")]
+  },emptyRecords,roster);
+  for(const row of rows){
+    assert.equal(row.honorRaw.weightedValue,1);
+    assert.equal(row.breakdown.honors.score,2);
+  }
+});
