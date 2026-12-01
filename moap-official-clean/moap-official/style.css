@@ -6905,3 +6905,12 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
  [data-view="rival"] .rival-matrix-legend{margin-left:0}
 }
 @media(prefers-reduced-motion:reduce){[data-view="rival"] .rival-flow-card{transition:none}}
+
+/* Grouped records rankings: shared fields and an independent sort selector. */
+[data-view="records"] .records-data-filters{grid-template-columns:repeat(5,minmax(105px,140px));max-width:100%}
+[data-view="records"] .record-data-leaderboard[data-category="mvp"] .record-table,[data-view="records"] .record-data-leaderboard[data-category="explosion"] .record-table{min-width:1050px}
+[data-view="records"] .record-data-leaderboard .unified-rank-primary{font-weight:760;color:var(--gold2)}
+[data-view="records"] .record-data-leaderboard .unified-rank-primary.score-neg{color:var(--red)}
+[data-view="records"] .grouped-ranking-breakdown{margin-top:10px}
+@media(max-width:1200px){[data-view="records"] .records-data-filters{grid-template-columns:repeat(2,minmax(0,1fr))}[data-view="records"] .records-data-filters label:nth-child(3){grid-column:1/-1}}
+@media(max-width:340px){[data-view="records"] .records-data-filters{grid-template-columns:1fr}[data-view="records"] .records-data-filters label:nth-child(3){grid-column:auto}}

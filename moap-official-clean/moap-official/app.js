@@ -3,7 +3,7 @@ import { CERTIFIED_SNAPSHOT } from "./certified-data.js";
 const CERTIFIED_BASELINE_LABEL = `认证基线快照 · 截至 ${CERTIFIED_SNAPSHOT.meta.releaseDate} · ${CERTIFIED_SNAPSHOT.meta.matches} 场`;
 import { HONOR_CATALOG, OFFICIAL_HONOR_IDS } from "./honor-details.js?v=h004-v2-five-criteria";
 import { calculateHonorSystem, buildMoapStatusCenter, formatMvpStars } from "./analytics-engine.js?v=season-race-1";
-import { buildRecordCenter, buildDataLeaderboard, buildUnifiedDataLeaderboard, scoredSeasonIds } from "./records-engine.js?v=unified-rankings";
+import { buildRecordCenter, buildDataLeaderboard, buildGroupedDataLeaderboard, RECORD_RANKING_GROUPS, recordRankingSort, scoredSeasonIds } from "./records-engine.js?v=grouped-rankings";
 import { buildProductionGoat as buildGoatSystem, normalizeGoatSnapshot } from "./goat-production.js?v=calibrated-20261201";
 import { validateMoapData } from "./data-validation.js";
 import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
@@ -83,6 +83,7 @@ let dataSeason = "all";
 let dataMatchType = "all";
 let dataFormat = "all";
 let dataMetric = "points";
+let dataSort = "total";
 let playerSeasonMatchType = "all";
 let playerSeasonFormat = "all";
 let playerSeasonMetric = "points";
@@ -767,7 +768,7 @@ async function renderSeasonRace(selection) {
       getCurrentPlayer: () => currentPlayer,
       onOpenRecords: season => {
         if(!season)return;
-        dataSeason=season;dataMatchType="all";dataFormat="all";dataMetric="points";
+        dataSeason=season;dataMatchType="all";dataFormat="all";dataMetric="points";dataSort="total";
         $("#dataSeasonFilter").value=season;$("#dataMatchTypeFilter").value="all";$("#dataFormatFilter").value="all";$("#dataMetricFilter").value="points";
         showView("records",{forceRender:true});
       },
@@ -1047,58 +1048,60 @@ function recordCurrentHolders(record){return (record?.ranking||[]).filter(row=>r
 function recordFirstHolder(record){return [...recordCurrentHolders(record)].sort((a,b)=>String(a.createdAt||"9999").localeCompare(String(b.createdAt||"9999"))||String(a.playerId).localeCompare(String(b.playerId)))[0]||null;}
 function recordLatestCoHolder(record,first){return [...recordCurrentHolders(record)].filter(row=>!first||row.playerId!==first.playerId).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||""))||String(a.playerId).localeCompare(String(b.playerId)))[0]||null;}
 function dataMetricLabel(metric){return ({points:"累计积分",average:"场均积分",mvpStars:"MVP星数",nonNegativeRate:"正分率",mvp:"MVP",positive:"正分",negative:"负分",soloWin:"独赢",soloLoss:"独输",explosion:"爆发",explosionTier:"爆发档位"})[metric]||"积分";}
-function unifiedRankingFields(r){
-  const score=n=>[fmtScore(n),scoreClass(n)];
-  const p=(label,n)=>[label,...score(n)];
-  if(dataMetric==="mvpStars")return [["MVP星数",r.totalStars+"星",""],["MVP次数",r.mvpCount],["三星MVP",r.threeStar],["四星MVP",r.fourStar],["五星MVP",r.fiveStar],["有效场次",r.games],["MVP率",fmtPct(r.mvpRate)]];
-  if(dataMetric==="average")return [["场均积分",fmtAvg(r.average),scoreClass(r.average)],p("累计积分",r.total),["有效场次",r.games],["距榜首",fmtAvg(r.gapToLeader)]];
-  if(dataMetric==="nonNegativeRate")return [["正分率",fmtPct(r.positive.rate),""],["正分场次",r.positive.count],["有效场次",r.games],p("累计积分",r.total)];
-  const fields=[p("累计积分",r.total),["有效场次",r.games],["场均积分",fmtAvg(r.average)],p("最高累计积分",r.cumulativeHigh),p("最低累计积分",r.cumulativeLow),["距上一名",r.gap==null?"—":fmtScore(r.gap)]];
-  if(dataSeason!=="all"){
-    const change=r.previousRank==null?null:r.previousRank-r.rank;
-    fields.push(["较上一轮",!r.hasRoundComparison?"—":change==null?"新入榜":change===0?"—":(change>0?"↑":"↓")+Math.abs(change)]);
+function groupedRankingFields(r,group,sort,season){
+  const points=(label,n)=>[label,n==null?"—":fmtScore(n),n==null?"":scoreClass(n)];
+  const average=(label,n)=>[label,fmtAvg(n),n==null?"":scoreClass(n)];
+  let fields,primary;
+  if(group==="points"){
+    fields=[points("累计积分",r.total),average("场均积分",r.average),["有效场次",r.games],points("最高累计积分",r.cumulativeHigh),points("最低累计积分",r.cumulativeLow),["累计距上一名",r.gap==null?"—":fmtScore(r.gap)],["场均距榜首",fmtAvg(r.gapToLeader)]];
+    if(season!=="all"){
+      const change=r.previousRank==null?null:r.previousRank-r.pointsRank;
+      fields.push(["累计排名较上一轮",!r.hasRoundComparison?"—":change==null?"新入榜":change===0?"—":(change>0?"↑":"↓")+Math.abs(change)]);
+    }
+    primary=sort==="average"?"场均积分":"累计积分";
+  }else{
+    const prefix={mvp:"MVP",positive:"正分",negative:"负分",soloWin:"独赢",soloLoss:"独输",explosion:"爆发"}[group];
+    const x=r[group];
+    fields=[[prefix+"次数",x.count],[prefix+"率",fmtPct(x.rate)],["有效场次",r.games],points(prefix+"积分",x.points),average(prefix+"场均",x.count?x.average:null)];
+    if(group==="mvp")fields.unshift(["MVP星数",r.totalStars+"星"]);
+    if(group==="mvp")fields.push(...["one","two","three","four","five"].map((k,i)=>[["一","二","三","四","五"][i]+"星MVP",r[k+"Star"]||0]));
+    if(group==="explosion")fields.push(...[50,60,70,80,90,100].map(n=>[n===100?"100+分":n+"–"+(n+9)+"分",r.explosionBins?.["over"+n]||0]));
+    primary=sort==="stars"?"MVP星数":prefix+(sort==="rate"?"率":"次数");
   }
-  return fields;
+  return [fields.find(f=>f[0]===primary),...fields.filter(f=>f[0]!==primary)];
 }
-function dataLeaderboardMobileHtml(rows){
+function dataLeaderboardMobileHtml(rows,group,sort,season){
   if(!rows.length)return '<div class="records-mobile-empty empty">当前筛选范围暂无数据。</div>';
   return rows.map(r=>{
-    const rank=String(r.rank).padStart(2,"0");
-    if(["points","average","mvpStars","nonNegativeRate"].includes(dataMetric)){
-      const fields=unifiedRankingFields(r);
-      return `<article class="records-mobile-data-row ${r.rank===1?"is-leader":""}"><header><span>${rank}</span><strong>${escapeHtml(r.player)}</strong><b class="${fields[0][2]||""}">${escapeHtml(fields[0][1])}</b></header><div class="records-mobile-data-meta">${fields.slice(1).map(([label,value,cls=""])=>`<span>${label} <b class="${cls}">${escapeHtml(value)}</b></span>`).join("")}</div></article>`;
-    }
-    if(dataMetric==="explosionTier"){
-      const x=r.explosionBins||{};
-      return `<article class="records-mobile-data-row records-mobile-tier-row ${r.rank===1?"is-leader":""}"><header><span>${rank}</span><strong>${escapeHtml(r.player)}</strong><b>${r.explosion?.count||0}场</b></header><div class="records-mobile-tier-grid"><span><small>50+</small><b>${x.over50||0}</b></span><span><small>60+</small><b>${x.over60||0}</b></span><span><small>70+</small><b>${x.over70||0}</b></span><span><small>80+</small><b>${x.over80||0}</b></span><span><small>90+</small><b>${x.over90||0}</b></span><span><small>100+</small><b>${x.over100||0}</b></span></div><small class="records-mobile-games">参赛 ${r.games} 场 · 爆发档位按原始牌局积分统计</small></article>`;
-    }
-    const x=r[dataMetric],labels={mvp:["MVP次数","MVP积分","MVP场均","MVP率"],positive:["正分次数","正分积分","正分场均","正分率"],negative:["负分次数","负分积分","负分场均","负分率"],soloWin:["独赢次数","独赢积分","独赢场均","独赢率"],soloLoss:["独输次数","独输积分","独输场均","独输率"],explosion:["爆发次数","爆发积分","爆发场均","爆发率"]}[dataMetric];
-    return `<article class="records-mobile-data-row ${r.rank===1?"is-leader":""}"><header><span>${rank}</span><strong>${escapeHtml(r.player)}</strong><b>${x.count}次</b></header><div class="records-mobile-data-meta"><span>参赛场次 <b>${r.games}</b></span><span>${labels[1]} <b class="${scoreClass(x.points)}">${fmtScore(x.points)}</b></span><span>${labels[2]} <b>${x.count?fmtAvg(x.average):"—"}</b></span><span>${labels[3]} <b>${fmtPct(x.rate)}</b></span></div></article>`;
+    const fields=groupedRankingFields(r,group,sort,season),rank=r.rank==null?"—":String(r.rank).padStart(2,"0");
+    const split=group==="explosion"?fields.length-6:group==="mvp"?fields.length-5:fields.length;
+    const extras=fields.slice(split);
+    return `<article class="records-mobile-data-row ${r.rank===1?"is-leader":""}"><header><span>${rank}</span><strong>${escapeHtml(r.player)}</strong><b class="${fields[0][2]||""}">${escapeHtml(fields[0][1])}</b></header><div class="records-mobile-data-meta">${fields.slice(1,split).map(([label,value,cls=""])=>`<span>${label} <b class="${cls}">${escapeHtml(value)}</b></span>`).join("")}</div>${extras.length?`<div class="records-mobile-tier-grid grouped-ranking-breakdown">${extras.map(([label,value])=>`<span><small>${label}</small><b>${escapeHtml(value)}</b></span>`).join("")}</div>`:""}</article>`;
   }).join("");
 }
 function renderDataLeaderboard(){
-  const seasonSel=$("#dataSeasonFilter"),typeSel=$("#dataMatchTypeFilter"),formatSel=$("#dataFormatFilter"),metricSel=$("#dataMetricFilter");if(!seasonSel)return;
-  dataSeason=seasonSel.value||dataSeason;dataMatchType=typeSel.value||dataMatchType;dataFormat=formatSel.value||dataFormat;dataMetric=metricSel.value||dataMetric;
-  const rows=buildUnifiedDataLeaderboard(state.players||[],filterMatchesByFormat(state.matches||[],dataFormat),{season:dataSeason,type:dataMatchType,metric:dataMetric});
-  const head=$("#dataLeaderboardHead"),body=$("#dataLeaderboardBody");
-  const stage=head?.closest(".record-data-leaderboard");if(stage)stage.dataset.metric=dataMetric;
+  const seasonSel=$("#dataSeasonFilter"),typeSel=$("#dataMatchTypeFilter"),formatSel=$("#dataFormatFilter"),metricSel=$("#dataMetricFilter"),sortSel=$("#dataSortFilter");
+  if(!seasonSel||!sortSel)return;
+  dataSeason=seasonSel.value||dataSeason;dataMatchType=typeSel.value||dataMatchType;dataFormat=formatSel.value||dataFormat;
+  const next=metricSel.value||"points";
+  if(next!==dataMetric){dataMetric=next;dataSort=recordRankingSort(next);}
+  dataSort=recordRankingSort(dataMetric,dataSort);
+  const options=RECORD_RANKING_GROUPS[dataMetric]||RECORD_RANKING_GROUPS.points;
+  const optionHtml=options.map(([id,label])=>`<option value="${id}">${label}</option>`).join("");
+  if(sortSel.dataset.rankingGroup!==dataMetric){sortSel.innerHTML=optionHtml;sortSel.dataset.rankingGroup=dataMetric;}
+  sortSel.value=dataSort;
+  const rows=buildGroupedDataLeaderboard(state.players||[],filterMatchesByFormat(state.matches||[],dataFormat),{season:dataSeason,type:dataMatchType,group:dataMetric,sort:dataSort});
+  const head=$("#dataLeaderboardHead"),body=$("#dataLeaderboardBody"),stage=head?.closest(".record-data-leaderboard");
+  if(stage){stage.dataset.metric="grouped";stage.dataset.category=dataMetric;}
   const note=$("#dataLeaderboardMetricNote");
-  if(note)note.textContent=dataMetric==="mvpStars"?"仅列获得MVP的牌手；按现有H003同星决胜顺序，对当前筛选范围计算。":dataMetric==="points"?"累计积分相同并列；单赛季显示较上一轮排名变化。":dataMetric==="nonNegativeRate"?"0分计入正分场次；正分率相同并列。":dataMetric==="average"?"按场均积分排名，相同并列。":"";
-  if(["points","average","mvpStars","nonNegativeRate"].includes(dataMetric)){
-    const sample=rows[0]||{total:0,games:0,average:0,cumulativeHigh:0,cumulativeLow:0,positive:{rate:0,count:0},totalStars:0,mvpCount:0,threeStar:0,fourStar:0,fiveStar:0,mvpRate:0,gapToLeader:0};
-    const fields=unifiedRankingFields(sample);
-    head.innerHTML='<tr><th>排名</th><th>牌手</th>'+fields.map(([label])=>`<th>${label}</th>`).join("")+'</tr>';
-    body.innerHTML=rows.map(r=>`<tr><td><span class="rank ${r.rank===1?"top":""}">${String(r.rank).padStart(2,"0")}</span></td><td><strong>${escapeHtml(r.player)}</strong></td>${unifiedRankingFields(r).map(([label,value,cls=""],i)=>`<td class="${cls} ${i===0?"unified-rank-primary":""}">${escapeHtml(value)}</td>`).join("")}</tr>`).join("");
-  }else if(dataMetric==="explosionTier"){
-    head.innerHTML='<tr><th>排名</th><th>牌手</th><th>场次</th><th>50+</th><th>60+</th><th>70+</th><th>80+</th><th>90+</th><th>100+</th><th>爆发场次</th></tr>';
-    body.innerHTML=rows.map(r=>{const x=r.explosionBins||{};return `<tr><td><span class="rank ${r.rank===1?"top":""}">${String(r.rank).padStart(2,"0")}</span></td><td><strong>${escapeHtml(r.player)}</strong></td><td>${r.games}</td><td>${x.over50||0}</td><td>${x.over60||0}</td><td>${x.over70||0}</td><td>${x.over80||0}</td><td>${x.over90||0}</td><td>${x.over100||0}</td><td><b>${r.explosion?.count||0}</b></td></tr>`;}).join("");
-  }else{
-    const key=dataMetric,labels={mvp:["MVP次数","MVP积分","MVP场均积分","MVP率"],positive:["正分次数","正分积分","正分场均积分","正分率"],negative:["负分次数","负分积分","负分场均积分","负分率"],soloWin:["独赢次数","独赢积分","独赢场均积分","独赢率"],soloLoss:["独输次数","独输积分","独输场均积分","独输率"],explosion:["爆发次数","爆发积分","爆发场均积分","爆发率"]}[key];
-    head.innerHTML=`<tr><th>排名</th><th>牌手</th><th>场次</th><th>${labels[0]}</th><th>${labels[1]}</th><th>${labels[2]}</th><th>${labels[3]}</th></tr>`;
-    body.innerHTML=rows.map(r=>{const x=r[key];return `<tr><td><span class="rank ${r.rank===1?"top":""}">${String(r.rank).padStart(2,"0")}</span></td><td><strong>${escapeHtml(r.player)}</strong></td><td>${r.games}</td><td>${x.count}</td><td class="${scoreClass(x.points)}">${fmtScore(x.points)}</td><td>${x.count?fmtAvg(x.average):"—"}</td><td>${fmtPct(x.rate)}</td></tr>`;}).join("");
-  }
-  if(!rows.length)body.innerHTML=`<tr><td colspan="10" class="empty">当前筛选范围暂无数据。</td></tr>`;
-  const mobile=$("#dataLeaderboardMobile");if(mobile)mobile.innerHTML=dataLeaderboardMobileHtml(rows);
+  if(note)note.textContent=dataMetric==="mvp"&&dataSort==="stars"?"按H003同星决胜规则排序；未获得MVP的牌手展示零星，不列名次。":dataMetric==="points"?"累计积分或场均积分相同并列；积分差距和上一轮变化注明各自口径。":dataMetric==="explosion"?"单场积分≥50计为爆发；档位互斥，不重复累计。":dataMetric==="positive"?"0分计入正分；按所选次数或比率排序。":dataSort==="rate"?"比率相同并列，分母为当前筛选范围内的有效参赛场次。":"按现有次数排名规则排序。";
+  const emptyMetric={count:0,rate:0,points:0,average:0};
+  const sample=rows[0]||{total:0,games:0,average:0,cumulativeHigh:null,cumulativeLow:null,totalStars:0,[dataMetric]:emptyMetric};
+  const fields=groupedRankingFields(sample,dataMetric,dataSort,dataSeason);
+  head.innerHTML='<tr><th>排名</th><th>牌手</th>'+fields.map(([label],i)=>`<th class="${i===0?"unified-rank-primary":""}">${label}${i===0?" ↓":""}</th>`).join("")+'</tr>';
+  body.innerHTML=rows.map(r=>`<tr><td><span class="rank ${r.rank===1?"top":""}">${r.rank==null?"—":String(r.rank).padStart(2,"0")}</span></td><td><strong>${escapeHtml(r.player)}</strong></td>${groupedRankingFields(r,dataMetric,dataSort,dataSeason).map(([label,value,cls=""],i)=>`<td class="${cls} ${i===0?"unified-rank-primary":""}">${escapeHtml(value)}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${fields.length+2}" class="empty">当前筛选范围暂无数据。</td></tr>`;
+  const mobile=$("#dataLeaderboardMobile");if(mobile)mobile.innerHTML=dataLeaderboardMobileHtml(rows,dataMetric,dataSort,dataSeason);
+  syncPremiumDropdowns();
 }
 function recordLedgerMobileHtml(records){
   if(!records.length)return '<div class="records-mobile-empty empty">暂无纪录。</div>';
@@ -1168,7 +1171,8 @@ $("#recordFormatFilter")?.addEventListener("change",e=>refreshRecordResults(()=>
 $("#dataSeasonFilter")?.addEventListener("change",e=>refreshDataLeaderboard(()=>{dataSeason=e.target.value;}));
 $("#dataMatchTypeFilter")?.addEventListener("change",e=>refreshDataLeaderboard(()=>{dataMatchType=e.target.value;}));
 $("#dataFormatFilter")?.addEventListener("change",e=>refreshDataLeaderboard(()=>{dataFormat=e.target.value;}));
-$("#dataMetricFilter")?.addEventListener("change",e=>refreshDataLeaderboard(()=>{dataMetric=e.target.value;}));
+$("#dataMetricFilter")?.addEventListener("change",e=>refreshDataLeaderboard(()=>{dataMetric=e.target.value;dataSort=recordRankingSort(dataMetric);}));
+$("#dataSortFilter")?.addEventListener("change",e=>refreshDataLeaderboard(()=>{dataSort=recordRankingSort(dataMetric,e.target.value);}));
 
 function renderMatchPlayerOptions(){
   const holder=$("#matchPlayerOptions");if(!holder)return;

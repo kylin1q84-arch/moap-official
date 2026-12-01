@@ -1,4 +1,4 @@
-import { rankMvpStarLeaderboard } from "./analytics-engine.js?v=unified-rankings";
+import { rankMvpStarLeaderboard, aggregateMvpStars } from "./analytics-engine.js?v=unified-rankings";
 
 const EPS = 1e-9;
 const num = value => Number.isFinite(Number(value)) ? Number(value) : 0;
@@ -342,6 +342,48 @@ export function buildUnifiedDataLeaderboard(players,matches,{season="all",type="
   const previous=new Map((history.at(-2)?.rows||[]).map(r=>[r.playerId,r.rank]));
   return rows.map((row,i)=>({...row,gap:i===0?null:rows[i-1].total-row.total,
     previousRank:previous.get(row.playerId)??null,hasRoundComparison:history.length>=2}));
+}
+
+// One category, one shared dataset; sort only changes the displayed ranking.
+export const RECORD_RANKING_GROUPS = Object.freeze({
+  points:[["total","累计积分"],["average","场均积分"]],
+  mvp:[["stars","MVP星数"],["count","MVP次数"],["rate","MVP率"]],
+  positive:[["count","正分次数"],["rate","正分率"]],
+  negative:[["count","负分次数"],["rate","负分率"]],
+  soloWin:[["count","独赢次数"],["rate","独赢率"]],
+  soloLoss:[["count","独输次数"],["rate","独输率"]],
+  explosion:[["count","爆发次数"],["rate","爆发率"]]
+});
+export function recordRankingSort(group,sort) {
+  const options=RECORD_RANKING_GROUPS[group]||RECORD_RANKING_GROUPS.points;
+  return options.some(([id])=>id===sort)?sort:options[0][0];
+}
+export function buildGroupedDataLeaderboard(players,matches,{season="all",type="all",group="points",sort}={}){
+  if(!Object.hasOwn(RECORD_RANKING_GROUPS,group))group="points";
+  sort=recordRankingSort(group,sort);
+  if(group==="points"){
+    const rows=buildUnifiedDataLeaderboard(players,matches,{season,type,metric:"points"});
+    const leaderAverage=rows.length?Math.max(...rows.map(row=>row.average)):0;
+    const enriched=rows.map(row=>({...row,pointsRank:row.rank,gapToLeader:leaderAverage-row.average}));
+    return sort==="average"?rankDataLeaderboard(enriched,"average"):enriched;
+  }
+  const rows=buildDataLeaderboard(players,matches,{season,type,metric:group});
+  if(group==="mvp"){
+    const enriched=rows.map(row=>{
+      const stars=aggregateMvpStars(row.entries,row.games);
+      return {...row,totalStars:stars.totalStars,oneStar:stars.oneStar,twoStar:stars.twoStar,threeStar:stars.threeStar,fourStar:stars.fourStar,fiveStar:stars.fiveStar};
+    });
+    if(sort==="stars"){
+      const ranked=buildUnifiedDataLeaderboard(players,matches,{season,type,metric:"mvpStars"});
+      const byId=new Map(enriched.map(row=>[row.playerId,row]));
+      return [...ranked.map(row=>({...byId.get(row.playerId),rank:row.rank})),
+        ...enriched.filter(row=>!row.mvp.count).map(row=>({...row,rank:null}))];
+    }
+    if(sort==="count")return enriched;
+    return rankedRows(enriched,(a,b)=>eq(a.mvp.rate,b.mvp.rate)?String(a.playerId).localeCompare(String(b.playerId)):b.mvp.rate-a.mvp.rate,(a,b)=>eq(a.mvp.rate,b.mvp.rate));
+  }
+  if(sort==="count")return rows;
+  return rankedRows(rows,(a,b)=>eq(a[group].rate,b[group].rate)?String(a.playerId).localeCompare(String(b.playerId)):b[group].rate-a[group].rate,(a,b)=>eq(a[group].rate,b[group].rate));
 }
 
 export function buildRoundHistory(matches, rows) {

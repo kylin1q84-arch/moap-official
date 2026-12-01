@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CERTIFIED_SNAPSHOT } from "../certified-data.js";
 import { aggregateMvpStars, calculateHonorSystem, getMvpStarLevel } from "../analytics-engine.js";
-import { buildDataLeaderboard, buildUnifiedDataLeaderboard, scoredSeasonIds } from "../records-engine.js";
+import { buildDataLeaderboard, buildUnifiedDataLeaderboard, buildGroupedDataLeaderboard, RECORD_RANKING_GROUPS, recordRankingSort, scoredSeasonIds } from "../records-engine.js";
 import { buildSeasonRace, seasonChoices, startedRaceSeasons } from "../season-race.js";
 
 const players = [
@@ -183,4 +183,40 @@ test("old data-type rankings remain unchanged",()=>{
   for(const metric of ["mvp","positive","negative","soloWin","soloLoss","explosion","explosionTier"]){
     assert.deepEqual(buildUnifiedDataLeaderboard(players,matches,{season:"S2",metric}),buildDataLeaderboard(players,matches,{season:"S2",metric}));
   }
+});
+
+test("seven categories with fifteen valid sort choices share the same fields",()=>{
+ assert.equal(Object.keys(RECORD_RANKING_GROUPS).length,7);
+ assert.equal(Object.values(RECORD_RANKING_GROUPS).flat().length,15);
+ assert.equal(recordRankingSort("mvp","average"),"stars");
+ assert.equal(recordRankingSort("points","stars"),"total");
+ for(const [group,options] of Object.entries(RECORD_RANKING_GROUPS)){
+   const rows=options.map(([sort])=>buildGroupedDataLeaderboard(players,matches,{group,sort}));
+   const snapshot=rs=>rs.map(({rank,...row})=>row).sort((a,b)=>a.playerId.localeCompare(b.playerId));
+   for(const rs of rows)assert.deepEqual(snapshot(rs),snapshot(rows[0]));
+ }
+});
+test("existing ranking orders and H003 ties are preserved in grouped queries",()=>{
+ for(const season of ["all","S1","S2"]){
+   const cases=[["points","total","points"],["points","average","average"],["mvp","stars","mvpStars"],["mvp","count","mvp"],["positive","rate","nonNegativeRate"],["positive","count","positive"],["negative","count","negative"],["soloWin","count","soloWin"],["soloLoss","count","soloLoss"],["explosion","count","explosionTier"]];
+   for(const [group,sort,metric] of cases){
+     const grouped=buildGroupedDataLeaderboard(players,matches,{season,group,sort}).filter(r=>r.rank!=null);
+     const legacy=buildUnifiedDataLeaderboard(players,matches,{season,metric});
+     assert.deepEqual(grouped.map(r=>[r.playerId,r.rank]),legacy.map(r=>[r.playerId,r.rank]));
+   }
+ }
+});
+test("rate modes use valid played games and preserve all underlying statistics",()=>{
+ for(const group of ["mvp","positive","negative","soloWin","soloLoss","explosion"]){
+   const rows=buildGroupedDataLeaderboard(players,matches,{group,sort:"rate"});
+   for(let i=0;i<rows.length;i++){
+     const r=rows[i];assert.equal(r[group].rate,r[group].count/r.games);
+     if(i)assert.ok(rows[i-1][group].rate>=r[group].rate);
+   }
+ }
+ const stars=buildGroupedDataLeaderboard(players,matches,{group:"mvp",sort:"stars"});
+ assert.ok(stars.every(r=>r.totalStars===r.oneStar+2*r.twoStar+3*r.threeStar+4*r.fourStar+5*r.fiveStar));
+ assert.ok(stars.filter(r=>r.mvp.count===0).every(r=>r.rank===null&&r.totalStars===0));
+ const explosion=buildGroupedDataLeaderboard(players,matches,{group:"explosion",sort:"rate"});
+ assert.ok(explosion.every(r=>Object.values(r.explosionBins).reduce((a,b)=>a+b,0)===r.explosion.count));
 });
