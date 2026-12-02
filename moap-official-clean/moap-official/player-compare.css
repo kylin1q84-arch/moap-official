@@ -163,8 +163,8 @@
 .player-compare .pc-legend .pc-b::before { border-top-style: dashed; }
 
 .player-compare .pc-shared { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
-.player-compare .pc-shared > div > div { padding: 10px 0; border-bottom: 1px solid var(--line2); }
-.player-compare .pc-shared dt dt { color: var(--muted); font-size: 13px; }
+.player-compare .pc-shared > div { padding: 10px 0; border-bottom: 1px solid var(--line2); }
+.player-compare .pc-shared dt { color: var(--muted); font-size: 13px; }
 .player-compare .pc-shared dd { color: var(--gold2); font-size: 21px; font-variant-numeric: tabular-nums; }
 .player-compare .pc-table-wrap { max-width: 100%; overflow-x: auto; }
 .player-compare .pc-table-wrap table { width: 100%; min-width: 680px; border-collapse: collapse; }
