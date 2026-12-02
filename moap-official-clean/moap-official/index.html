@@ -7,10 +7,10 @@
   <title>MOAP｜五人麻将数据系统</title>
   <meta name="description" content="MOAP 五人麻将数据系统 · 实时分析，记录牌局、牌手表现、历史纪录与对位数据。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061411'/%3E%3Cpath d='M16 46V18h7l9 13 9-13h7v28h-7V29l-9 13-9-13v17z' fill='%23f2d990'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/style.css?v=5.3.3">
-  <link rel="stylesheet" href="/season-race.css?v=5.3.3">
-  <link rel="stylesheet" href="/scoring-transparency.css?v=5.3.3">
-  <link rel="stylesheet" href="/experience.css?v=5.3.3">
+  <link rel="stylesheet" href="/style.css?v=5.4.0">
+  <link rel="stylesheet" href="/season-race.css?v=5.4.0">
+  <link rel="stylesheet" href="/scoring-transparency.css?v=5.4.0">
+  <link rel="stylesheet" href="/experience.css?v=5.4.0">
 </head>
 <body>
 
@@ -40,7 +40,7 @@
   <div class="layout">
     <aside class="sidebar">
       <nav id="sidebarNav"></nav>
-      <div class="side-footer"><span><i aria-hidden="true"></i>SUPABASE · 云端数据</span><small>MOAP v5.3.3</small></div>
+      <div class="side-footer"><span><i aria-hidden="true"></i>SUPABASE · 云端数据</span><small>MOAP v5.4.0</small></div>
     </aside>
 
     <main>
@@ -68,6 +68,10 @@
           <header class="overview-section-head"><div><span>牌局数据简报</span><h3>最新牌局 · MOAP赛后简报</h3></div><small>自动读取最新牌局与纪录动态</small></header>
           <div id="latestAiRecap"></div>
         </section>
+        <section class="overview-open-section season-honor-module" aria-labelledby="overviewSeasonHonorTitle">
+          <header class="overview-section-head"><div><span>赛季荣誉 / 实时形势</span><h3 id="overviewSeasonHonorTitle">赛季荣誉争夺</h3></div><small>官方评选口径 · 当前赛季</small></header>
+          <div id="overviewSeasonHonors"></div>
+        </section>
         <section class="overview-open-section monthly-report-card">
           <header class="overview-section-head monthly-report-head">
             <div><span>月度观察</span><h3>月度竞争简报</h3><small>月最佳、积分榜、GOAT变化与历史事件</small></div>
@@ -79,7 +83,7 @@
 
       <section class="view" data-view="records">
         <header class="records-workbench-masthead page-identity">
-          <div class="page-identity-copy"><span class="records-kicker page-identity-eyebrow">纪录工作台 / 历史数据</span><h2 class="page-identity-title">记录中心</h2><p class="page-identity-description">查询综合排名、单场纪录与连续纪录</p></div>
+          <div class="page-identity-copy"><span class="records-kicker page-identity-eyebrow">纪录工作台 / 历史数据</span><h2 class="page-identity-title">记录中心</h2><p class="page-identity-description">查询综合排名、赛季走势与历史纪录</p></div>
           <div class="records-official-mark page-identity-meta" aria-label="MOAP历史纪录册"><span>MOAP 纪录册</span><strong>历史</strong></div>
         </header>
 
@@ -97,6 +101,19 @@
           <p class="records-method-note" id="dataLeaderboardMetricNote" aria-live="polite"></p>
           <div class="records-table-surface records-desktop-ranking table-scroll"><table class="record-table"><thead id="dataLeaderboardHead"></thead><tbody id="dataLeaderboardBody"></tbody></table></div>
           <div class="records-mobile-ranking" id="dataLeaderboardMobile" aria-live="polite"></div>
+        </section>
+
+        <section class="records-query-stage season-trend-module" id="recordsSeasonTrend" aria-labelledby="recordsSeasonTrendTitle">
+          <header class="records-query-head season-trend-head">
+            <div><span class="records-kicker">逐轮变化</span><h3 id="recordsSeasonTrendTitle">赛季走势</h3><small id="recordsSeasonTrendScope">跟随综合数据榜赛季筛选</small></div>
+            <div class="race-switch" role="group" aria-label="走势指标">
+              <button type="button" data-season-trend-mode="total" aria-pressed="true">累计积分</button>
+              <button type="button" data-season-trend-mode="rank" aria-pressed="false">排名变化</button>
+            </div>
+          </header>
+          <button type="button" id="recordsSeasonTrendCurrent" class="season-trend-shortcut">查看当前赛季 →</button>
+          <p class="race-note">同轮多场牌局合并后排名；牌手从首场有效成绩起进入走势。</p>
+          <div class="race-chart" id="recordsSeasonChart"></div>
         </section>
 
         <section class="records-query-stage records-ledger-stage record-center-card" aria-labelledby="recordQueryTitle">
@@ -146,18 +163,6 @@
             <div class="analysis-method" id="statusMethodology"></div>
           </div>
         </section>
-      </section>
-
-      <section class="view" data-view="season-race">
-        <header class="hero page-identity">
-          <div class="page-identity-copy">
-            <span class="page-identity-eyebrow">SEASON RACE CENTER</span>
-            <h2 class="page-identity-title">赛季竞争中心</h2>
-            <p class="page-identity-description">赛季积分、官方荣誉与逐轮排名</p>
-          </div>
-          <label class="page-identity-meta page-identity-meta-control">选择赛季<select id="raceSeasonFilter"></select></label>
-        </header>
-        <div id="seasonRaceWorkspace" aria-busy="true"><p role="status">正在加载赛季数据…</p></div>
       </section>
 
       <section class="view" data-view="player">
@@ -381,6 +386,6 @@
 <div class="toast" id="toast"></div>
 
 
-  <script type="module" src="/app.js?v=5.3.3"></script>
+  <script type="module" src="/app.js?v=5.4.0"></script>
 </body>
 </html>
