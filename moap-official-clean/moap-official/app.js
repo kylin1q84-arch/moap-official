@@ -7,6 +7,7 @@ import { buildRecordCenter, buildDataLeaderboard, buildGroupedDataLeaderboard, R
 import { buildProductionGoat as buildGoatSystem, normalizeGoatSnapshot } from "./goat-production.js?v=calibrated-20261201";
 import { validateMoapData } from "./data-validation.js";
 import { fetchAllRows } from "./cloud-pagination.js";
+import { createDatasetCache, groupByMatchId, debounceLatest } from "./experience-runtime.js";
 import { renderAbilityProfile, goatDetailsHtml } from "./scoring-transparency.js";
 import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
 import { MOAP_CONFIG } from "./config.js";
@@ -93,8 +94,8 @@ let playerSeasonMetric = "points";
 let rivalMode = "cumulative";
 let rivalFormat = "all";
 let selectedRivalPair = null;
-let recordFormatCache = null;
-let rivalFormatCache = null;
+const recordFormatCache=createDatasetCache(3),rivalFormatCache=createDatasetCache(3);
+const groupedLeaderboardCache=createDatasetCache(48),playerSeasonCache=createDatasetCache(48),monthlyBriefCache=createDatasetCache(12),precisionCache=createDatasetCache(2);
 const selectedMatchPlayers = new Set();
 
 const NAV = [
@@ -115,12 +116,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.2.0",
-  releaseStage:"赛季争冠情景模拟",
+  version:"v5.3.0",
+  releaseStage:"性能与交互体验优化",
   releaseDate:"2026-12-02",
-  currentStatus:"H001 争冠预测 · 剩余牌局模拟 · 净胜分条件",
+  currentStatus:"数据缓存 · 异步模拟 · 移动端体验",
   certification:"LIVE DATA VERIFIED",
-  note:"新增赛季争冠预测，按历史完整常规局样本及H001决胜规则进行情景模拟。保留免登录直达录入；核心评分、荣誉及云端原始数据不变。"
+  note:"优化重复计算、争冠模拟主线程负担、牌局搜索、移动端布局及动画降级。保留免登录直达录入；核心评分、荣誉及云端原始数据不变。"
 });
 
 
@@ -470,6 +471,7 @@ async function readCloudData(){
   const nextState=buildLiveState({players,seasons,matches,results,awards,versions,matchups});
   const draft=appBooted?captureEntryDraft():null;
   state=nextState;
+  for(const cache of [recordFormatCache,rivalFormatCache,groupedLeaderboardCache,playerSeasonCache,monthlyBriefCache,precisionCache])cache.clear();
   currentRole="admin"; // UI availability only; actual writes are authorized by the existing RPC.
   if(appBooted){renderedViews.clear();initNav();populateSelects();initEntry();restoreEntryDraft(draft);showView(currentView,{forceRender:true});}
   lastCloudSyncAt=new Date().toISOString();
@@ -509,7 +511,7 @@ function hasPreciseMatchup(match){
   const ids=participants.map(row=>row.playerId);
   if(ids.length<2)return false;
   const active=new Set(ids);
-  const rows=(state.matchups||[]).filter(row=>row.matchId===match.matchId);
+  const rows=precisionCache.get(state,"index",()=>groupByMatchId(state.matchups||[])).get(match.matchId)||[];
   if(rows.length!==ids.length*(ids.length-1))return false;
   const cells=new Map();
   for(const row of rows){
@@ -520,7 +522,7 @@ function hasPreciseMatchup(match){
   return participants.every(row=>ids.filter(to=>to!==row.playerId).every(to=>cells.has(`${row.playerId}|${to}`))
     &&ids.filter(to=>to!==row.playerId).reduce((sum,to)=>sum+cells.get(`${row.playerId}|${to}`),0)===Number(row.score));
 }
-function firstPreciseMatchId(){return (state.matches||[]).find(hasPreciseMatchup)?.matchId||null;}
+function firstPreciseMatchId(){return precisionCache.get(state,"first",()=> (state.matches||[]).find(hasPreciseMatchup)?.matchId||null);}
 function latestActualSeason(){return [...new Set((state.matches||[]).map(m=>m.season).filter(Boolean))].sort((a,b)=>Number(String(a).replace(/\D/g,""))-Number(String(b).replace(/\D/g,""))).at(-1)||"S3";}
 
 
@@ -636,15 +638,17 @@ function syncPremiumSelect(state,{rebuild=false}={}){
   if(!state?.select?.isConnected)return;
   const options=[...state.select.options];
   const signature=options.map(option=>`${option.value}\u0000${option.text}\u0000${option.disabled}`).join("\u0001");
+  const selection=options.map(option=>option.selected?"1":"0").join("");
   if(rebuild||signature!==state.signature){
     state.signature=signature;
     state.panel.innerHTML=options.map((option,index)=>`<button type="button" class="moap-dropdown-option" role="option" tabindex="-1" data-option-index="${index}" aria-selected="${option.selected}" aria-disabled="${option.disabled}"><span>${escapeHtml(option.text)}</span></button>`).join("");
-  }else{
+  }else if(selection!==state.selection){
     [...state.panel.querySelectorAll(".moap-dropdown-option")].forEach((row,index)=>row.setAttribute("aria-selected",String(Boolean(options[index]?.selected))));
   }
-  const selected=state.select.selectedOptions?.[0]||options[0];
-  state.trigger.querySelector(".moap-select-value").textContent=selected?.text||"请选择";
-  state.trigger.disabled=state.select.disabled;
+  state.selection=selection;
+  const selected=state.select.selectedOptions?.[0]||options[0],label=selected?.text||"请选择",value=state.trigger.querySelector(".moap-select-value");
+  if(value.textContent!==label)value.textContent=label;
+  if(state.trigger.disabled!==state.select.disabled)state.trigger.disabled=state.select.disabled;
   state.wrapper.classList.toggle("is-disabled",state.select.disabled);
 }
 
@@ -719,7 +723,13 @@ function enhancePremiumSelect(select){
 }
 
 function syncPremiumDropdowns(){
-  premiumSelects.forEach(state=>syncPremiumSelect(state));
+  premiumSelects.forEach((state,select)=>{
+    if(!select.isConnected){
+      if(activePremiumDropdown===state)finishPremiumDropdownClose(state);
+      state.observer?.disconnect();clearTimeout(state.closeTimer);state.panel.remove();premiumSelects.delete(select);return;
+    }
+    syncPremiumSelect(state);
+  });
   syncMatchPlayerOptionAccessibility();
 }
 
@@ -842,6 +852,7 @@ function renderViewContent(id, raceSelection){
 
 function showView(id,{immediate=false,forceRender=false,raceSelection}={}){
   closeAllPremiumDropdowns({immediate:true});
+  if(id!=="matches")scheduleMatchSearch.cancel();
   if(id==="honors"||!NAV.some(([viewId])=>viewId===id))id="overview";
   if(id==="entry"&&currentRole!=="admin"){toast("当前账号为只读成员");id="overview";}
   const outgoing=$(".view.active"),incoming=$(`.view[data-view="${id}"]`);
@@ -925,7 +936,7 @@ function renderMonthlyReport(){
   if(!monthlyReportMonth||!months.includes(monthlyReportMonth)||(!monthlyReportMonthTouched&&monthlyReportMonth!==months[0]))monthlyReportMonth=months[0]||"";
   select.innerHTML=months.map(m=>`<option value="${m}">${monthLabel(m)}</option>`).join("")||'<option value="">暂无月份</option>';select.value=monthlyReportMonth;
   const holder=$("#monthlyReport"),month=monthlyReportMonth;
-  const brief=buildMonthlyBrief(state.players||[],state.goatMatches||[],state.honors||{},month);
+  const brief=monthlyBriefCache.get(state,month,()=>buildMonthlyBrief(state.players||[],state.goatMatches||[],state.honors||{},month));
   if(!brief){holder.innerHTML='<div class="empty">该月份暂无正式牌局。</div>';return;}
   const award=(state.honorBoard||[]).find(item=>item.honorId==="H004"&&item.scope===month);
   const standingRows=brief.standings.map(r=>`<tr><td><span class="rank ${r.rank===1?"top":""}">${r.rank??"—"}</span></td><td>${escapeHtml(r.player)}</td><td>${r.games}</td><td class="${r.games?scoreClass(r.total):""}">${r.games?fmtScore(r.total):"—"}</td><td>${fmtAvg(r.average)}</td><td>${r.seasonChanges.map(s=>`<span class="monthly-season-change">${escapeHtml(s.season)} · ${escapeHtml(monthlyRankChange(s.before,s.after))}</span>`).join("")||"—"}</td></tr>`).join("");
@@ -1130,7 +1141,7 @@ function renderDataLeaderboard(){
   const optionHtml=options.map(([id,label])=>`<option value="${id}">${label}</option>`).join("");
   if(sortSel.dataset.rankingGroup!==dataMetric){sortSel.innerHTML=optionHtml;sortSel.dataset.rankingGroup=dataMetric;}
   sortSel.value=dataSort;
-  const rows=buildGroupedDataLeaderboard(state.players||[],filterMatchesByFormat(state.matches||[],dataFormat),{season:dataSeason,type:dataMatchType,group:dataMetric,sort:dataSort});
+  const rows=groupedLeaderboardCache.get(state,JSON.stringify([dataSeason,dataMatchType,dataFormat,dataMetric,dataSort]),()=>buildGroupedDataLeaderboard(state.players||[],filterMatchesByFormat(state.matches||[],dataFormat),{season:dataSeason,type:dataMatchType,group:dataMetric,sort:dataSort}));
   const head=$("#dataLeaderboardHead"),body=$("#dataLeaderboardBody"),stage=head?.closest(".record-data-leaderboard");
   if(stage){stage.dataset.metric="grouped";stage.dataset.category=dataMetric;}
   const note=$("#dataLeaderboardMetricNote");
@@ -1149,10 +1160,7 @@ function recordLedgerMobileHtml(records){
 }
 function activeRecordCenter(){
   if(recordFormat==="all")return state.recordCenter||buildRecordCenter(state.players||[],state.matches||[]);
-  if(recordFormatCache?.matches===state.matches&&recordFormatCache?.players===state.players&&recordFormatCache?.format===recordFormat)return recordFormatCache.center;
-  const center=buildRecordCenter(state.players||[],filterMatchesByFormat(state.matches||[],recordFormat));
-  recordFormatCache={matches:state.matches,players:state.players,format:recordFormat,center};
-  return center;
+  return recordFormatCache.get(state,recordFormat,()=>buildRecordCenter(state.players||[],filterMatchesByFormat(state.matches||[],recordFormat)));
 }
 function renderRecords({includeLeaderboard=true}={}){
   const sectionSel=$("#recordSectionFilter"),seasonSel=$("#recordSeasonFilter"),typeSel=$("#recordTypeFilter"),formatSel=$("#recordFormatFilter");
@@ -1239,7 +1247,9 @@ function populateSelects(){
     `<option value="${escapeHtml(season)}">${escapeHtml(season)}</option>`).join("");
   if(!querySeasons.includes(dataSeason)) dataSeason = "all";
   $("#dataSeasonFilter").value = dataSeason;
-  $("#matchSeason").innerHTML='<option value="all">全部赛季</option>'+seasons.map(s=>`<option value="${s}">${s}</option>`).join("");
+  const matchSeason=$("#matchSeason"),selectedMatchSeason=matchSeason.value;
+  matchSeason.innerHTML='<option value="all">全部赛季</option>'+seasons.map(s=>`<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+  matchSeason.value=seasons.includes(selectedMatchSeason)?selectedMatchSeason:"all";
   const currentSeason=latestActualSeason();
   $("#entrySeason").innerHTML=(state.seasons||[]).map(s=>`<option value="${s.id}" ${s.id===currentSeason?"selected":""}>${s.id}${s.id===currentSeason?"（进行中）":""}</option>`).join("");
   if(!state.players.some(p=>p.playerId===currentPlayer)) currentPlayer=state.players[0]?.playerId||"P001";
@@ -1284,7 +1294,7 @@ function drawTrend(pid){
   $("#chartCaption").textContent=`${arr.length}场 · 当前累计 ${fmtScore(arr[arr.length-1].cumulative)}`;
 }
 function playerSeasonDataRow(pid,season,type,metric,matches){
-  return buildDataLeaderboard(state.players||[],matches,{season,type,metric}).find(row=>row.playerId===pid)||null;
+  return playerSeasonCache.get(state,JSON.stringify([season,type,metric,playerSeasonFormat]),()=>buildDataLeaderboard(state.players||[],matches,{season,type,metric})).find(row=>row.playerId===pid)||null;
 }
 function playerSeasonCardFields(metric,row){
   if(metric==="points")return [
@@ -1573,12 +1583,16 @@ function renderMatches(reset=false,{append=false,startIndex=0}={}){
   $("#loadMoreBtn").style.display=rows.length>matchLimit?"block":"none";
   return visible.length;
 }
+const scheduleMatchSearch=debounceLatest(()=>{if(currentView==="matches")refreshMatches();},140);
 function refreshMatches(){
+  scheduleMatchSearch.cancel();
   const root=$('.view[data-view="matches"]'),target=$("#matchList");
   transitionMatchContent({target,update:()=>renderMatches(true),onUpdated:()=>animateNumbers(root,{duration:.52})});
 }
 ["matchSeason","matchType","matchFormat"].forEach(id=>$("#"+id).addEventListener("change",refreshMatches));
-$("#matchQuery").addEventListener("input",refreshMatches);
+$("#matchQuery").addEventListener("input",event=>{if(!event.isComposing)scheduleMatchSearch();});
+$("#matchQuery").addEventListener("compositionend",scheduleMatchSearch);
+$("#matchQuery").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.isComposing)refreshMatches();});
 $("#matchPlayerTrigger")?.addEventListener("click",()=>{$("#matchPlayerMenu")?.hidden?openMatchPlayerDropdown():closeMatchPlayerDropdown({focusTrigger:true});});
 $("#matchPlayerTrigger")?.addEventListener("keydown",event=>{if(!["Enter"," ","ArrowDown","ArrowUp"].includes(event.key))return;event.preventDefault();if($("#matchPlayerMenu")?.hidden)openMatchPlayerDropdown({focus:event.key==="ArrowUp"?"last":"selected"});});
 $("#matchPlayerClear")?.addEventListener("click",()=>{selectedMatchPlayers.clear();renderMatchPlayerOptions();refreshMatches();schedulePremiumDropdownPosition();});
@@ -1774,13 +1788,12 @@ function fmtRivalValue(n){const v=Number(n||0);return rivalMode==="average"?`${v
 function fmtRivalEaten(n){const v=Number(n||0);if(!v)return rivalMode==="average"?"0.00":"0";return rivalMode==="average"?`-${v.toFixed(2)}`:`-${Number.isInteger(v)?v:v.toFixed(2)}`;}
 function activeRivalData(){
   if(rivalFormat==="all")return state;
-  if(rivalFormatCache?.matches===state.matches&&rivalFormatCache?.matchups===state.matchups&&rivalFormatCache?.players===state.players&&rivalFormatCache?.format===rivalFormat)return rivalFormatCache.data;
-  const matches=filterMatchesByFormat(state.matches||[],rivalFormat);
-  const matchIds=new Set(matches.map(match=>match.matchId));
-  const rows=(state.matchups||[]).filter(row=>matchIds.has(row.matchId));
-  const data=buildRivalData(state.players||[],matches,rows);
-  rivalFormatCache={matches:state.matches,matchups:state.matchups,players:state.players,format:rivalFormat,data};
-  return data;
+  return rivalFormatCache.get(state,rivalFormat,()=>{
+    const matches=filterMatchesByFormat(state.matches||[],rivalFormat);
+    const matchIds=new Set(matches.map(match=>match.matchId));
+    const rows=(state.matchups||[]).filter(row=>matchIds.has(row.matchId));
+    return buildRivalData(state.players||[],matches,rows);
+  });
 }
 function rivalPairGames(a,b){
   return (activeRivalData().rivalHistory?.[a]?.[b]||[]).length;
@@ -2248,6 +2261,7 @@ function initImmersiveBackground(){
   if(reduced||lowCpu||lowMemory){
     document.documentElement.classList.add("ambient-reduced");
   }
+  if(lowCpu||lowMemory)document.documentElement.classList.add("motion-lite");
 }
 
 function boot(){
@@ -2270,6 +2284,7 @@ async function start(){
     if (!monthlyHonorSupport || state !== snapshot) return;
     const system = mergeMonthlyHonorSystem({ honors: snapshot.honors, board: snapshot.honorBoard }, snapshot.players, snapshot.matches);
     snapshot.honorBoard = system.board;
+    monthlyBriefCache.clear();
     if (renderedViews.has("overview")) renderMonthlyReport();
   });
 
