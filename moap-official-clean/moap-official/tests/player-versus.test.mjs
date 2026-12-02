@@ -48,7 +48,7 @@ test("directional comparisons require the full verified matrix and never infer i
  assert.deepEqual(all.precise.first,{date:"2025-01-01",matchId:"M1"});
  const swapped=comparePlayers(preparePlayerComparison(data),"B","A");
  assert.deepEqual(swapped.precise.sides,all.precise.sides.toReversed());
- assert.equal(swapped.shared.difference,-all.shared.difference);
+ assert.equal(swapped.shared.difference,0-all.shared.difference);
  const invalid=comparePlayers(preparePlayerComparison({...data,matchups:rows.slice(1)}),"A","B");
  assert.equal(invalid.precise.games,0);
  assert.equal(invalid.precise.sides[0].average,null);
@@ -78,4 +78,13 @@ test("every certified pair has a valid scoped OVR and unchanged GOAT; duplicate 
  assert.match(source,/五维能力对比/);
  assert.match(source,/data-pc="precise"/);
  assert.match(source,/details class="pc-archive"/);
+});
+
+test("annual peak honor is not awarded for a draft or duplicate match in an active season",()=>{
+ const draft={...data,matches:[g,{...g2,status:"draft"},g3]};
+ const duplicate={...data,matches:[g,g2,g3,{...g2,matchId:"M4"}]};
+ for(const source of [draft,duplicate]){
+  const m=comparePlayers(preparePlayerComparison(source),"A","B");
+  assert.deepEqual(m.honors.find(h=>h.honorId==="H002").seasons[0],[]);
+ }
 });
