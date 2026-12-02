@@ -373,7 +373,7 @@ export const OVR_DIMENSIONS = Object.freeze([
   ["爆发能力","bigStage",15], ["稳定性","stability",10]
 ]);
 export const OVR_MIN_GAMES = 10;
-export const OVR_METHODOLOGY = "统一五维能力模型（50–99分）：得分30%＝场均积分；牌局质量25%＝正分率15%＋正分场均10%；MVP影响力20%＝按四/五人局机会修正的MVP效率12%＋MVP平均星级8%；爆发15%＝爆发率10%＋爆发场均5%；稳定性10%＝极端负分率6%＋负分下行波动4%。正分含0分，爆发≥50分，极端负分≤−40分。固定评分锚点，不随其他牌手的排名变化；不足10场向中性75分收缩，标记暂定；无有效场次不评分。累计积分、荣誉及参赛总量均不直接计分。历史、当前赛季与生涯共用公式；生涯按全部有效参赛牌局直接计算，不是赛季OVR平均。";
+export const OVR_METHODOLOGY = "统一五维能力模型（50–99分）：得分30%＝场均积分；牌局质量25%＝正分率15%＋正分场均10%；MVP影响力20%＝按四/五人局机会修正的MVP效率12%＋MVP平均星级8%；爆发15%＝爆发率10%＋爆发场均5%；稳定性10%＝极端负分率6%＋负分下行波动4%。正分含0分，爆发≥50分，极端负分≤−40分。固定评分锚点，不随其他牌手的排名变化；不足10场各维向中性50/100收缩（对应OVR约75），标记暂定；无有效场次不评分。累计积分、荣誉及参赛总量均不直接计分。历史、当前赛季与生涯共用公式；生涯按全部有效参赛牌局直接计算，不是赛季OVR平均。";
 const clamp01=x=>Math.max(0,Math.min(1,x));
 function ovrScale(value,anchors){
   if(value<=anchors[0][0])return anchors[0][1];
@@ -391,18 +391,28 @@ export function calculateOvr(entries=[]){
   const expectedMvp=valid.reduce((s,e)=>s+1/(e.matchType==="四人局"?4:e.matchType==="五人局"?5:Math.max(1,e.match?.results?.filter(r=>!r.isAbsent&&r.score!=null).length||5)),0);
   const mvpEfficiency=mvps.length/expectedMvp,averageStars=mean(mvps.map(e=>getMvpStarLevel(e.score)));
   const crashRate=scores.filter(x=>x<=-40).length/games,downside=Math.sqrt(mean(scores.map(x=>Math.min(0,x)**2)));
-  const scoring=ovrScale(mean(scores),[[-30,0],[-10,.25],[0,.5],[10,.85],[25,1]]);
-  const quality=.6*ovrScale(positive.length/games,[[.2,0],[.5,.65],[.7,.9],[.85,1]])+.4*ovrScale(mean(positive),[[0,0],[20,.5],[40,.85],[60,1]]);
-  const mvpImpact=.6*ovrScale(mvpEfficiency,[[0,0],[1,.65],[1.5,.9],[2,1]])+.4*ovrScale(averageStars,[[0,0],[1,.35],[2,.6],[3,.85],[5,1]]);
-  const bigStage=(2/3)*ovrScale(explosions.length/games,[[0,0],[.05,.4],[.10,.7],[.20,1]])+(1/3)*ovrScale(mean(explosions),[[0,0],[50,.5],[75,.8],[100,1]]);
-  const stability=.6*ovrScale(crashRate,[[0,1],[.1,.85],[.25,.4],[.5,0]])+.4*ovrScale(downside,[[0,1],[10,.85],[25,.45],[50,0]]);
+  // Keep the production anchors as the single source for both scoring and explanation.
+  const inputs={
+    scoring:[["场均积分",mean(scores),[[-30,0],[-10,.25],[0,.5],[10,.85],[25,1]],30,"points"]],
+    quality:[["正分率",positive.length/games,[[.2,0],[.5,.65],[.7,.9],[.85,1]],15,"rate"],["正分场均",mean(positive),[[0,0],[20,.5],[40,.85],[60,1]],10,"points"]],
+    mvpImpact:[["机会修正MVP效率",mvpEfficiency,[[0,0],[1,.65],[1.5,.9],[2,1]],12,"ratio"],["MVP平均星级",averageStars,[[0,0],[1,.35],[2,.6],[3,.85],[5,1]],8,"stars"]],
+    bigStage:[["爆发率",explosions.length/games,[[0,0],[.05,.4],[.10,.7],[.20,1]],10,"rate"],["爆发场均",mean(explosions),[[0,0],[50,.5],[75,.8],[100,1]],5,"points"]],
+    stability:[["极端负分率",crashRate,[[0,1],[.1,.85],[.25,.4],[.5,0]],6,"rate"],["下行均方根",downside,[[0,1],[10,.85],[25,.45],[50,0]],4,"points"]]
+  };
+  const evidence=Object.fromEntries(Object.entries(inputs).map(([key,items])=>[key,items.map(([label,value,anchors,weight,unit])=>({label,value,anchors,weight,unit,normalized:ovrScale(value,anchors)}))]));
+  const part=(key,i)=>evidence[key][i].normalized;
+  const scoring=part("scoring",0);
+  const quality=.6*part("quality",0)+.4*part("quality",1);
+  const mvpImpact=.6*part("mvpImpact",0)+.4*part("mvpImpact",1);
+  const bigStage=(2/3)*part("bigStage",0)+(1/3)*part("bigStage",1);
+  const stability=.6*part("stability",0)+.4*part("stability",1);
   const reliability=Math.min(1,games/OVR_MIN_GAMES);
   const raw={scoring,quality,mvpImpact,bigStage,stability};
   const adjusted=Object.fromEntries(Object.entries(raw).map(([key,value])=>[key,100*clamp01(.5+reliability*(value-.5))]));
   const composite=OVR_DIMENSIONS.reduce((s,[,key,weight])=>s+adjusted[key]*weight/100,0);
   return {rating:Math.round(50+49*composite/100),composite:Number(composite.toFixed(2)),
     dimensionScores:Object.fromEntries(Object.entries(adjusted).map(([key,v])=>[key,Number(v.toFixed(1))])),
-    provisional:games<OVR_MIN_GAMES,sampleGames:games,mvpEfficiency,averageMvpStars:averageStars,crashRate,downside};
+    provisional:games<OVR_MIN_GAMES,sampleGames:games,mvpEfficiency,averageMvpStars:averageStars,crashRate,downside,ovrEvidence:{dimensions:evidence,rawDimensionScores:raw,adjustedDimensionScores:adjusted,reliability,composite,expectedMvp,actualMvp:mvps.length}};
 }
 function rankOvrRows(rows){
   return rankRows(rows.filter(row=>row.rating!=null),[["composite","desc"]]);
@@ -686,7 +696,7 @@ function careerMetrics(players,matches,honors={}){
   const seasonRows=Object.fromEntries(seasons.map(season=>[season,buildSeasonRatings(players,matches,season).rows.map(r=>({
     playerId:r.playerId,player:r.player,season,games:r.games,total:r.total,average:r.average,positiveRate:r.positiveRate,mvps:r.mvps,mvpRate:r.mvpRate,
     explosionCount:r.bigStageCount,explosionPoints:r.explosionTotal,explosionAverage:r.explosionAverage,explosionRate:r.bigStageRate,best:r.best,worst:r.worst,volatility:r.volatility,
-    rating:r.rating,composite:r.composite,dimensionScores:r.dimensionScores,ratingLabel:r.ratingLabel,ratingRank:r.rank,rank:r.rank,provisional:r.provisional,sampleGames:r.sampleGames,averageMvpStars:r.averageMvpStars,mvpEfficiency:r.mvpEfficiency,crashRate:r.crashRate,downside:r.downside
+    rating:r.rating,composite:r.composite,dimensionScores:r.dimensionScores,ovrEvidence:r.ovrEvidence,ratingLabel:r.ratingLabel,ratingRank:r.rank,rank:r.rank,provisional:r.provisional,sampleGames:r.sampleGames,averageMvpStars:r.averageMvpStars,mvpEfficiency:r.mvpEfficiency,crashRate:r.crashRate,downside:r.downside
   }))]));
   for(const season of seasons){const ranks=ordinalRanks(seasonRows[season],"total");seasonRows[season].forEach(r=>r.totalRank=ranks[r.playerId]);}
   let rows=players.map(p=>{
