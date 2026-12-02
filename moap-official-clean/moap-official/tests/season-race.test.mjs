@@ -95,7 +95,7 @@ test("three awards preserve source rank, status, and leaders across open and clo
       const source = honorBoard.find(row => row.scope === id && row.honorId === item.honorId);
       assert.deepEqual(item.ranking, source.details.ranking);
       assert.deepEqual(item.leaders, source.winners);
-      if (source.winners.length) assert.equal(item.status, id === "S1" ? "正式获奖" : "实时暂列");
+      if (source.winners.length) assert.equal(item.status, id === "S1" || item.honorId === "H002" ? "正式获奖" : "实时暂列");
       assert.equal(item.rule, source.details.rule);
     }
   }
@@ -273,3 +273,27 @@ test("dashboard selects an active scored season, not a future empty season",()=>
  assert.match(html,/评选规则与前三名/);
 });
 
+
+test("annual peak award is final while other seasonal honors remain live; regular matches never change it",()=>{
+ const current=buildSeasonRace(input,"S2");
+ const peak=current.honors.find(r=>r.honorId==="H002");
+ assert.equal(peak.status,"正式获奖");
+ assert.equal(peak.tone,"official");
+ assert.deepEqual(peak.leaders,["乙","丙"]);
+ assert.match(peak.note,/M07/);
+ assert.match(seasonHonorSummaryHtml(current),/最终|比赛结果与评选规则/);
+ assert.equal(current.honors[0].tone,"live");
+ assert.equal(current.honors[2].tone,"live");
+ const extra=[...matches,game("later","S2","2026-01-20",4,[score("A",100,{isMvp:true}),score("B",-50),score("C",-50)])];
+ const after=buildSeasonRace({...input,matches:extra,honorBoard:calculateHonorSystem(players,extra).board},"S2").honors[1];
+ assert.deepEqual(after.leaders,peak.leaders);
+ assert.equal(after.status,"正式获奖");
+ const draft=matches.map(m=>m.matchId==="M07"?{...m,status:"draft"}:m);
+ const pending=buildSeasonRace({...input,matches:draft,honorBoard:calculateHonorSystem(players,draft).board},"S2").honors[1];
+ assert.notEqual(pending.tone,"official");
+ assert.deepEqual(pending.leaders,[]);
+ const multiple=[...matches,game("extraPeak","S2","2026-02-01",6,[score("A",40),score("B",-40)],{isSplitSession:true})];
+ const conflict=buildSeasonRace({...input,matches:multiple,honorBoard:calculateHonorSystem(players,multiple).board},"S2").honors[1];
+ assert.equal(conflict.tone,"pending");
+ assert.deepEqual(conflict.leaders,[]);
+});
