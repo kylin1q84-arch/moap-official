@@ -852,7 +852,8 @@ function renderViewContent(id, raceSelection){
 
 function showView(id,{immediate=false,forceRender=false,raceSelection}={}){
   closeAllPremiumDropdowns({immediate:true});
-  if(id!=="matches")scheduleMatchSearch.cancel();
+  if(id!=="matches"&&scheduleMatchSearch.pending()){scheduleMatchSearch.cancel();renderedViews.delete("matches");}
+  if(id!=="season-race")seasonRaceController?.suspend?.();
   if(id==="honors"||!NAV.some(([viewId])=>viewId===id))id="overview";
   if(id==="entry"&&currentRole!=="admin"){toast("当前账号为只读成员");id="overview";}
   const outgoing=$(".view.active"),incoming=$(`.view[data-view="${id}"]`);
