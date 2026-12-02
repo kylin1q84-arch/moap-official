@@ -118,7 +118,7 @@ function recordMetrics(player, recordCenter) {
   const records = [];
   for (const section of ["single","continuous"]) {
     for (const record of sections[section] || []) {
-      if (!record || record.value == null || !record.holders?.some(holder => holder.playerId === player.playerId)) continue;
+      if (!record || record.goatEligible===false || record.value == null || !record.holders?.some(holder => holder.playerId === player.playerId)) continue;
       if (NEGATIVE_RECORD_IDS.has(record.id) || seen.has(record.id)) continue;
       seen.add(record.id);
       const tier = S_TIER_IDS.has(record.id) ? "S" : A_TIER_IDS.has(record.id) ? "A" : "B";
