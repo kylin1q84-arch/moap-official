@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {buildRecordCenter,buildExtendedRecordCenter,buildExtendedRecordView,completeDirectionRows} from "../records-engine.js";
 import {buildProductionGoat} from "../goat-production.js";
+import {buildGoatV3System} from "../goat-engine-v3.js";
 import {matchRecordEvents} from "../match-insights.js";
 import {CERTIFIED_SNAPSHOT} from "../certified-data.js";
 
@@ -58,4 +59,15 @@ test("GOAT continues to use legacy record catalog; historic direction events hon
  const events=matchRecordEvents([{playerId:"A",name:"A"},{playerId:"B",name:"B"},{playerId:"C",name:"C"},{playerId:"D",name:"D"}],[g],"M1",rows);
  assert.ok(events.some(e=>e.name==="单场最大吃分"&&e.type==="新创造"));
  assert.ok(!events.some(e=>e.name==="单场MVP最高积分"));
+});
+
+test("GOAT engine itself excludes extensions even when passed a combined record catalog",()=>{
+ const legacy=buildRecordCenter(players,[g]);
+ const expanded=buildExtendedRecordView(players,[g],{matchups:rows});
+ const original=legacy.views.all.all;
+ const mixed={views:{all:{all:{
+  single:[...original.single,...expanded.single.filter(r=>r.goatEligible===false)],
+  continuous:[...original.continuous,...expanded.continuous.filter(r=>r.goatEligible===false)]
+ }}}};
+ assert.deepEqual(buildGoatV3System(players,[g],{},mixed).rows,buildGoatV3System(players,[g],{},legacy).rows);
 });
