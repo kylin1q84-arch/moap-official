@@ -118,12 +118,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.5.0",
-  releaseStage:"历史纪录体系扩展",
+  version:"v5.6.0",
+  releaseStage:"双人实力对决优化",
   releaseDate:"2026-12-02",
-  currentStatus:"11项单场纪录 · 15项连续纪录",
+  currentStatus:"统一OVR对比 · 精准交锋档案",
   certification:"LIVE DATA VERIFIED",
-  note:"扩展单场及连续纪录至26项，完整精准对位核验后纳入四项方向纪录。新增纪录不纳入GOAT，隐藏重复MVP最高积分展示但原评分资格保持不变。"
+  note:"双人VS接入现有五维OVR及完整方向格核验，增加赛季、人数和赛制筛选，区分同场成绩与精准对位，精简重复生涯轨迹及荣誉展示。原始数据和评分规则不变。"
 });
 
 
@@ -1286,10 +1286,10 @@ $("#openPlayerCompare")?.addEventListener("click", async event => {
   trigger.disabled = true;
   trigger.setAttribute("aria-busy", "true");
   try {
-    const { openPlayerCompare } = await import("./player-compare.js?v=4");
+    const { openPlayerCompare } = await import("./player-compare.js?v=5.6.0");
     if (currentView !== "player") return;
-    const { players, matches, goat, seasons, honors } = state;
-    await openPlayerCompare(structuredClone({ players, matches, goat, seasons, honors }), {
+    const { players, matches, goat, seasons, honors, statusCenter } = state;
+    await openPlayerCompare(structuredClone({ players, matches, goat, seasons, honors, statusCenter, matchups:state.recordMatchups??state.matchups??[] }), {
       playerId: currentPlayer,
       sourceLabel: lastCloudSyncAt ? "最近成功同步的数据" : CERTIFIED_BASELINE_LABEL,
       canOpen: () => currentView === "player",
