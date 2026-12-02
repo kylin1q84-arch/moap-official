@@ -7,8 +7,9 @@
   <title>MOAP｜五人麻将数据系统</title>
   <meta name="description" content="MOAP 五人麻将数据系统 · 实时分析，记录牌局、牌手表现、历史纪录与对位数据。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061411'/%3E%3Cpath d='M16 46V18h7l9 13 9-13h7v28h-7V29l-9 13-9-13v17z' fill='%23f2d990'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/style.css?v=5.0.9">
-  <link rel="stylesheet" href="/season-race.css?v=5.0.9">
+  <link rel="stylesheet" href="/style.css?v=5.1.0">
+  <link rel="stylesheet" href="/season-race.css?v=5.1.0">
+  <link rel="stylesheet" href="/scoring-transparency.css?v=5.1.0">
 </head>
 <body>
 
@@ -38,7 +39,7 @@
   <div class="layout">
     <aside class="sidebar">
       <nav id="sidebarNav"></nav>
-      <div class="side-footer"><span><i aria-hidden="true"></i>SUPABASE · 云端数据</span><small>MOAP v5.0.9</small></div>
+      <div class="side-footer"><span><i aria-hidden="true"></i>SUPABASE · 云端数据</span><small>MOAP v5.1.0</small></div>
     </aside>
 
     <main>
@@ -57,7 +58,7 @@
               <div id="overviewGoatHero"></div>
             </section>
             <aside class="command-goat-standing command-standing-zone">
-              <div class="command-zone-head"><span>02 / GOAT 排名</span><small>当前历史排名</small></div>
+              <div class="command-zone-head"><span>02 / GOAT 排名</span><small>点击牌手查看评分明细</small></div>
               <div id="goatRanking"></div>
             </aside>
           </div>
@@ -175,6 +176,7 @@
             <div class="profile-honor-list" id="profileHonorList"></div>
           </section>
         </div>
+        <section class="player-observatory-panel ability-profile" id="playerAbilityProfile" aria-label="五维能力档案"></section>
         <div class="player-season-data-card player-observatory-panel">
             <div class="section-head player-season-data-head player-observatory-section-head">
               <div><span>赛季数据</span><h3>赛季个人综合数据</h3><small>S1–S3 + 合计 · 支持牌局类型与数据类型筛选</small></div>
@@ -374,9 +376,10 @@
     </main>
   </div>
 </div>
+<dialog class="goat-detail-dialog" id="goatDetailDialog" aria-labelledby="goatDetailTitle"><header class="goat-detail-header"><div><span>历史地位 / GOAT</span><h2 id="goatDetailTitle">评分明细</h2></div><button class="btn utility" id="goatDetailClose" type="button" autofocus>关闭</button></header><div id="goatDetailBody"></div></dialog>
 <div class="toast" id="toast"></div>
 
 
-  <script type="module" src="/app.js?v=5.0.9"></script>
+  <script type="module" src="/app.js?v=5.1.0"></script>
 </body>
 </html>

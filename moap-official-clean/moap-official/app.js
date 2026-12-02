@@ -7,6 +7,7 @@ import { buildRecordCenter, buildDataLeaderboard, buildGroupedDataLeaderboard, R
 import { buildProductionGoat as buildGoatSystem, normalizeGoatSnapshot } from "./goat-production.js?v=calibrated-20261201";
 import { validateMoapData } from "./data-validation.js";
 import { fetchAllRows } from "./cloud-pagination.js";
+import { renderAbilityProfile, goatDetailsHtml } from "./scoring-transparency.js";
 import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
 import { MOAP_CONFIG } from "./config.js";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
@@ -73,6 +74,7 @@ clearLegacyRivalState(state);
 let currentView = "overview";
 const renderedViews = new Set();
 let currentPlayer = "P001";
+let abilityScope="all";
 let matchLimit = 15;
 let monthlyReportMonth = "";
 let monthlyReportMonthTouched = false;
@@ -113,12 +115,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.0.9",
-  releaseStage:"稳定性优化",
+  version:"v5.1.0",
+  releaseStage:"评分透明化与能力分析",
   releaseDate:"2026-12-02",
-  currentStatus:"完整云端分页 · 数据校验 · 主动同步",
+  currentStatus:"GOAT 评分明细 · OVR 五维能力档案 · 成长轨迹",
   certification:"LIVE DATA VERIFIED",
-  note:"完整分页读取、数据校验、版本及资源缓存统一；保留免登录直达录入。GOAT、OVR、荣誉评选及云端原始数据不变。"
+  note:"增加评分原始依据、固定锚点、五维能力档案与赛季成长轨迹；保留免登录直达录入。GOAT、OVR、荣誉评选及云端原始数据不变。"
 });
 
 
@@ -1343,6 +1345,8 @@ function renderPlayer(){
   const list=$("#profileHonorList");if(list)list.innerHTML=obtainedGroups.length?obtainedGroups.map(g=>profileHonorRowHtml(g)).join(""):'<p class="profile-honor-empty">暂无生涯荣誉</p>';
   renderPlayerSeasonData(pid);
   drawTrend(pid);
+  const ability=$("#playerAbilityProfile");
+  if(ability){try{renderAbilityProfile(ability,state,pid,abilityScope);}catch(error){console.error("Ability profile",error);ability.textContent="能力档案暂时无法加载，请重新同步后重试。";}}
 }
 
 $("#openPlayerCompare")?.addEventListener("click", async event => {
@@ -1355,7 +1359,7 @@ $("#openPlayerCompare")?.addEventListener("click", async event => {
     const { players, matches, goat, seasons, honors } = state;
     await openPlayerCompare(structuredClone({ players, matches, goat, seasons, honors }), {
       playerId: currentPlayer,
-      sourceLabel: state.version.version === MOAP_RELEASE.version ? "当前已同步数据" : CERTIFIED_BASELINE_LABEL,
+      sourceLabel: lastCloudSyncAt ? "最近成功同步的数据" : CERTIFIED_BASELINE_LABEL,
       canOpen: () => currentView === "player",
       returnFocus: trigger,
     });
@@ -2111,9 +2115,27 @@ function renderGoatRows(sel,limit=5){
     const b=r.breakdown||{};
     const change=Number(r.indexChange||0);
     const changeText=change>0?`+${change.toFixed(1)}`:change<0?change.toFixed(1):"—";
-    return `<div class="goat-row goat-row-v2" data-rank-movement="${Number(r.movement||0)}"><span class="rank ${r.rank===1?"top":""}">${r.rank==null?"—":String(r.rank).padStart(2,"0")}</span><div><div class="goat-row-title"><strong>${escapeHtml(r.player)}</strong><span class="muted">${escapeHtml(r.evaluation?.label||"")}</span></div><div class="goat-breakdown-mini"><span>竞技 ${Number(b.performance?.score||0).toFixed(1)}</span><span>MVP ${Number(b.mvp?.score||0).toFixed(1)}</span><span>荣誉 ${Number(b.honors?.score||0).toFixed(1)}</span><span>纪录 ${Number(b.records?.score||0).toFixed(1)}</span><span>稳定 ${Number(b.stability?.score||0).toFixed(1)}</span></div><div class="bar"><i style="width:${Math.max(3,Math.min(100,Number(r.goatIndex||0)))}%"></i></div></div><div class="goat-score-v2"><span>指数</span><b>${Number(r.goatIndex||0).toFixed(1)}</b><small class="${change>0?"score-pos":change<0?"score-neg":""}">${changeText}</small></div></div>`;
+    return `<div class="goat-row goat-row-v2" data-rank-movement="${Number(r.movement||0)}"><span class="rank ${r.rank===1?"top":""}">${r.rank==null?"—":String(r.rank).padStart(2,"0")}</span><div><div class="goat-row-title"><button type="button" class="goat-detail-trigger" data-goat-detail="${escapeHtml(r.playerId)}" aria-haspopup="dialog" title="查看评分明细">${escapeHtml(r.player)} <span aria-hidden="true">↗</span></button><span class="muted">${escapeHtml(r.evaluation?.label||"")}</span></div><div class="goat-breakdown-mini"><span>竞技 ${Number(b.performance?.score||0).toFixed(1)}</span><span>MVP ${Number(b.mvp?.score||0).toFixed(1)}</span><span>荣誉 ${Number(b.honors?.score||0).toFixed(1)}</span><span>纪录 ${Number(b.records?.score||0).toFixed(1)}</span><span>稳定 ${Number(b.stability?.score||0).toFixed(1)}</span></div><div class="bar"><i style="width:${Math.max(3,Math.min(100,Number(r.goatIndex||0)))}%"></i></div></div><div class="goat-score-v2"><span>指数</span><b>${Number(r.goatIndex||0).toFixed(1)}</b><small class="${change>0?"score-pos":change<0?"score-neg":""}">${changeText}</small></div></div>`;
   }).join("")||'<div class="empty">暂无GOAT评分</div>';
 }
+const goatDialog=$("#goatDetailDialog");
+let goatDialogTrigger=null;
+document.addEventListener("click",event=>{
+  const scope=event.target.closest("[data-ability-scope]");
+  if(scope){abilityScope=scope.dataset.abilityScope;const root=$("#playerAbilityProfile");renderAbilityProfile(root,state,currentPlayer,abilityScope);[...root.querySelectorAll("[data-ability-scope]")].find(b=>b.dataset.abilityScope===abilityScope)?.focus({preventScroll:true});return;}
+  const trigger=event.target.closest("[data-goat-detail]");
+  if(!trigger||!goatDialog)return;
+  const row=state.goat?.find(r=>r.playerId===trigger.dataset.goatDetail);
+  if(!row)return;
+  $("#goatDetailTitle").textContent=row.player+" · GOAT 评分明细";
+  $("#goatDetailBody").innerHTML=goatDetailsHtml(row,state.goatMethodology);
+  goatDialogTrigger=trigger;
+  if(!goatDialog.open)goatDialog.showModal();
+  goatDialog.scrollTop=0;
+});
+$("#goatDetailClose")?.addEventListener("click",()=>goatDialog?.close());
+goatDialog?.addEventListener("click",event=>{if(event.target===goatDialog){const rect=goatDialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)goatDialog.close();}});
+goatDialog?.addEventListener("close",()=>{goatDialogTrigger?.focus({preventScroll:true});goatDialogTrigger=null;});
 function renderSystem(){
   const systemLabels={
     PASS:"通过",FAIL:"异常","CHECK WARNINGS":"需要检查",

@@ -1,4 +1,5 @@
 import { eligiblePlayers, OVR_DIMENSIONS, OVR_METHODOLOGY } from "./analytics-engine.js?v=unified-ovr";
+import { ovrEvidenceHtml } from "./scoring-transparency.js";
 import { buildDataLeaderboard, rankDataLeaderboard, scoredSeasonIds, buildRoundHistory } from "./records-engine.js?v=unified-rankings";
 import { CORE_HONOR_IDS, HONOR_CATALOG } from "./honor-details.js";
 import { isPeakMatch } from "./match-format.js";
@@ -150,7 +151,7 @@ function spotlight(state, playerId, seasonId) {
     }).join("")}</dl></div>
     <p class="race-note">MVP 率 ${fmt(perf.mvpRate * 100, 2)}% · 爆发率 ${fmt((perf.bigStageRate??perf.explosionRate) * 100, 2)}% · 爆发 ${fmt(perf.bigStageCount??perf.explosionCount)} 场 · 最高单场 ${point(perf.best)}</p>
     <p>${esc(current?(row.report?.seasonLabel||perf.ratingLabel):perf.ratingLabel)} · ${fmt(perf.sampleGames)} 场${perf.provisional?" · 样本不足10场，评分暂定":""}</p>
-    <details class="race-rules"><summary>赛季 OVR 方法</summary><p>${esc(OVR_METHODOLOGY)}</p></details>
+    <details class="race-rules score-rules race-score-transparency"><summary>赛季 OVR 评分依据与固定锚点</summary>${ovrEvidenceHtml(perf.ovrEvidence?perf:career?.seasonHistory?.find(item=>item.season===seasonId))}</details>
   </section>`;
 }
 
