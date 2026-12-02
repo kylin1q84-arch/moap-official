@@ -9,7 +9,7 @@ import { validateMoapData } from "./data-validation.js";
 import { fetchAllRows } from "./cloud-pagination.js";
 import { normalizeSeasonStatuses } from "./season-status.js";
 import { buildMatchInsights, matchRecordEvents, matchInsightsHtml } from "./match-insights.js";
-import { currentCompetitionSeason, buildSeasonRace, seasonHonorSummaryHtml, buildSeasonTrend, renderChart } from "./season-race.js";
+import { currentCompetitionSeason, buildSeasonRace, seasonHonorSummaryHtml } from "./season-race.js";
 import { createDatasetCache, groupByMatchId, debounceLatest } from "./experience-runtime.js";
 import { renderAbilityProfile, goatDetailsHtml } from "./scoring-transparency.js";
 import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
@@ -118,12 +118,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.4.1",
-  releaseStage:"总览精简与牌局分析归位",
+  version:"v5.4.2",
+  releaseStage:"记录中心精简",
   releaseDate:"2026-12-02",
-  currentStatus:"三维总览 · 单场分析并入牌局详情",
+  currentStatus:"综合数据榜 · 历史纪录",
   certification:"LIVE DATA VERIFIED",
-  note:"移除首页赛后简报，牌局详情集中展示本场数据亮点及历史纪录动态；原始数据、评分、荣誉规则及免登录录入不变。"
+  note:"移除记录中心独立赛季走势图，保留综合数据榜、历史纪录及个人中心生涯轨迹；原始数据、统计、评分和荣誉规则不变。"
 });
 
 
@@ -474,7 +474,7 @@ async function readCloudData(){
   const nextState=buildLiveState({players,seasons,matches,results,awards,versions,matchups});
   const draft=appBooted?captureEntryDraft():null;
   state=nextState;
-  for(const cache of [recordFormatCache,rivalFormatCache,groupedLeaderboardCache,playerSeasonCache,monthlyBriefCache,precisionCache,seasonHonorCache,seasonTrendCache,matchInsightsCache])cache.clear();
+  for(const cache of [recordFormatCache,rivalFormatCache,groupedLeaderboardCache,playerSeasonCache,monthlyBriefCache,precisionCache,seasonHonorCache,matchInsightsCache])cache.clear();
   currentRole="admin"; // UI availability only; actual writes are authorized by the existing RPC.
   if(appBooted){renderedViews.clear();initNav();populateSelects();initEntry();restoreEntryDraft(draft);showView(currentView,{forceRender:true});}
   lastCloudSyncAt=new Date().toISOString();
@@ -809,8 +809,7 @@ function centerActiveMobileNav(id){
   nav.scrollTo({left,behavior:"auto"});
 }
 
-const seasonHonorCache=createDatasetCache(4),seasonTrendCache=createDatasetCache(12);
-let seasonTrendMode="total",renderedTrendState=null,renderedTrendKey="";
+const seasonHonorCache=createDatasetCache(4);
 function renderOverviewSeasonHonors(){
   const holder=$("#overviewSeasonHonors");
   if(!holder)return;
@@ -818,39 +817,6 @@ function renderOverviewSeasonHonors(){
   const model=season?seasonHonorCache.get(state,season.id,()=>buildSeasonRace(state,season.id)):null;
   holder.innerHTML=seasonHonorSummaryHtml(model);
 }
-function renderRecordsSeasonTrend(){
-  const root=$("#recordsSeasonTrend"),chart=$("#recordsSeasonChart");
-  if(!root||!chart)return;
-  const key=JSON.stringify([dataSeason,dataMatchType,dataFormat,seasonTrendMode]);
-  if(renderedTrendState===state&&renderedTrendKey===key)return;
-  renderedTrendState=state;renderedTrendKey=key;
-  const modeButtons=root.querySelectorAll("[data-season-trend-mode]");
-  for(const btn of modeButtons){btn.setAttribute("aria-pressed",String(btn.dataset.seasonTrendMode===seasonTrendMode));btn.disabled=dataSeason==="all";}
-  const current=currentCompetitionSeason(state);
-  const label=$("#recordsSeasonTrendScope"),shortcut=$("#recordsSeasonTrendCurrent");
-  shortcut.hidden=dataSeason!=="all"||!current;
-  shortcut.disabled=!current;
-  if(dataSeason==="all"){
-    label.textContent="请在上方综合数据榜选择单个赛季";
-    chart.innerHTML='<p class="race-empty">不同赛季的轮次独立计算。选择一个赛季后，即可查看累计积分及逐轮排名走势。</p>';
-    return;
-  }
-  const typeLabel={all:"全部牌局",four:"四人局",five:"五人局"}[dataMatchType]||"全部牌局";
-  const formatLabel={all:"全部赛制",regular:"常规局",split_long:"巅峰赛"}[dataFormat]||"全部赛制";
-  label.textContent=dataSeason+" · "+typeLabel+" · "+formatLabel+" · 跟随上方筛选";
-  const history=seasonTrendCache.get(state,JSON.stringify([dataSeason,dataMatchType,dataFormat]),()=>buildSeasonTrend(state,{season:dataSeason,type:dataMatchType,format:dataFormat}));
-  renderChart(chart,history,seasonTrendMode);
-}
-$("#recordsSeasonTrend")?.addEventListener("click",event=>{
-  const button=event.target.closest("[data-season-trend-mode]");
-  if(button&&!button.disabled&&["total","rank"].includes(button.dataset.seasonTrendMode)){
-    seasonTrendMode=button.dataset.seasonTrendMode;renderRecordsSeasonTrend();return;
-  }
-  if(event.target.closest("#recordsSeasonTrendCurrent")){
-    const season=currentCompetitionSeason(state),select=$("#dataSeasonFilter");
-    if(season&&select){select.value=season.id;refreshDataLeaderboard(()=>{dataSeason=season.id;});}
-  }
-});
 $("#overviewSeasonHonors")?.addEventListener("click",event=>{
   const button=event.target.closest("[data-season-honor-player]");
   if(button&&state.players.some(p=>p.playerId===button.dataset.seasonHonorPlayer)){
@@ -1108,7 +1074,6 @@ function renderDataLeaderboard(){
   head.innerHTML='<tr><th>排名</th><th>牌手</th>'+fields.map(([label],i)=>`<th class="${i===0?"unified-rank-primary":""}">${label}${i===0?" ↓":""}</th>`).join("")+'</tr>';
   body.innerHTML=rows.map(r=>`<tr><td><span class="rank ${r.rank===1?"top":""}">${r.rank==null?"—":String(r.rank).padStart(2,"0")}</span></td><td><strong>${escapeHtml(r.player)}</strong></td>${groupedRankingFields(r,dataMetric,dataSort,dataSeason).map(([label,value,cls=""],i)=>`<td class="${cls} ${i===0?"unified-rank-primary":""}">${escapeHtml(value)}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${fields.length+2}" class="empty">当前筛选范围暂无数据。</td></tr>`;
   const mobile=$("#dataLeaderboardMobile");if(mobile)mobile.innerHTML=dataLeaderboardMobileHtml(rows,dataMetric,dataSort,dataSeason);
-  renderRecordsSeasonTrend();
   syncPremiumDropdowns();
 }
 function recordLedgerMobileHtml(records){
