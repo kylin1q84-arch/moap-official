@@ -1,14 +1,8 @@
-import { eligiblePlayers, OVR_DIMENSIONS, OVR_METHODOLOGY } from "./analytics-engine.js?v=unified-ovr";
-import { ovrEvidenceHtml } from "./scoring-transparency.js";
-import { createDatasetCache } from "./experience-runtime.js";
+import { eligiblePlayers } from "./analytics-engine.js?v=unified-ovr";
 import { buildDataLeaderboard, rankDataLeaderboard, scoredSeasonIds, buildRoundHistory } from "./records-engine.js?v=unified-rankings";
 import { CORE_HONOR_IDS, HONOR_CATALOG } from "./honor-details.js";
-import { isPeakMatch } from "./match-format.js";
+import { isPeakMatch, filterMatchesByFormat } from "./match-format.js";
 
-const tabs = [
-  ["overview", "赛季总览"],
-  ["honors", "官方荣誉争夺"], ["trend", "赛季排名走势"],
-];
 const honorCatalog = HONOR_CATALOG.filter(honor => CORE_HONOR_IDS.has(honor.honorId));
 const numericOrder = new Intl.Collator("zh-CN", { numeric: true });
 const colors = ["#f2d990", "#73cfad", "#e4a88a", "#b5c9ee", "#c6b4e4"];
@@ -95,86 +89,38 @@ export function buildSeasonRace(data, seasonId) {
 function empty(text) {
   return `<p class="race-empty">${esc(text)}</p>`;
 }
-function playerButton(row) {
-  return `<button type="button" class="race-player-link" data-race-player="${esc(row.playerId)}" aria-label="查看${esc(row.player)}的牌手档案">${esc(row.player)}</button>`;
+// Compact, current-season view for the dashboard. The award calculation and
+// tie-breaking semantics remain those of buildSeasonRace / the honor board.
+export function currentCompetitionSeason(data) {
+  const seasons=startedRaceSeasons(data);
+  return seasons.filter(s=>s.status==="active").at(-1)??seasons.at(-1)??null;
 }
-function table(headers, body, label) {
-  return `<div class="race-table-wrap" role="region" aria-label="${esc(label)}" tabindex="0">
-    <table class="race-table"><thead><tr>${headers.map(header => `<th scope="col">${esc(header)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>
-  </div>`;
-}
-
-function leaders(rows, metric, formatter) {
-  if (!rows.length) return ["暂无数据", "—"];
-  const top = rows.filter(row => row.rank === 1);
-  return [top.map(row => row.player).join("、"), formatter(top[0][metric])];
-}
-
-function overview(model, currentSeason, state, spotlightId) {
-  const { season, history } = model;
-  if (!season) return empty("暂无赛季数据。");
-  const last = history.at(-1);
-  const status = ({ active: "进行中", closed: "已结束", draft: "未开始" })[season.status] || "赛季状态未确认";
-  const metrics = [
-    ["已完成牌局", `${model.completed} 场`, last?.round != null ? `最近完成第 ${last.round} 轮` : "尚无轮次"],
-    ["有效参赛牌手", `${model.participants} 位`, "以有效成绩为准"],
-    ["累计积分领先", ...leaders(model.boards.seasonTotal, "total", value => unitValue(value, "分"))],
-    ["MVP 星数领先", ...leaders(model.boards.mvpStars, "totalStars", value => unitValue(value, "星"))],
-    ["场均积分领先", ...leaders(model.boards.average, "average", value => `${fmt(value, 2)} 分/场`)],
-  ];
-  return `<div class="race-panel-head"><div><h3>${esc(season.name || season.id)}概览</h3>
-    <p class="race-note">${season.id === currentSeason ? "当前赛季 · " : ""}${esc(status)}</p>${season.statusNote?`<p class="race-note">${esc(season.statusNote)}</p>`:""}</div></div>
-    <dl class="race-kpis">${metrics.map(([label, value, detail]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd><small>${esc(detail)}</small></div>`).join("")}</dl>
-    <button type="button" class="race-data-link" data-race-open-records>查看本赛季完整数据榜 →</button>
-    ${spotlight(state, spotlightId, season.id)}`;
+export function seasonHonorSummaryHtml(model) {
+  if(!model?.season)return empty("暂无已开始的赛季。");
+  return `<div class="season-honor-meta"><span>${esc(model.season.name||model.season.id)} · ${model.completed} 场</span><span>${model.season.status==="active"?"进行中 · 实时评选":model.season.status==="closed"?"已结束 · 历史结果":"赛季状态未确认"}</span></div>
+    <div class="season-honor-grid">${model.honors.map(honor=>{
+      const ranking=honor.ranking||[];
+      const nextRank=ranking.filter(r=>r.rank>1).reduce((rank,row)=>Math.min(rank,row.rank),Infinity);
+      const rivals=ranking.filter(r=>r.rank===nextRank);
+      return `<article class="season-honor-card"><header><h4>${esc(honor.name)}</h4><span class="race-badge" data-tone="${esc(honor.tone)}">${esc(honor.status)}</span></header>
+        <div class="season-honor-leader"><span>${honor.tone==="official"?"获奖牌手":"当前领先者"}</span><strong>${esc(honor.leaders.join("、")||"—")}</strong><b>${esc(unitValue(honor.value,honor.unit))}</b></div>
+        ${rivals.length?`<p class="season-honor-rival"><span>下一名</span><b>${rivals.map(r=>esc(r.player)).join("、")}</b><span>${esc(unitValue(rivals[0].value,rivals[0].unit||honor.unit))}</span></p>`:""}
+        ${ranking.length>1?`<p class="season-honor-gap">${esc(honor.gapText==="主指标并列"?"主指标并列": "领先差距 · "+honor.gapText)}</p>`:""}
+        ${honor.note?`<p class="race-note">${esc(honor.note)}</p>`:""}
+        <details class="race-rules"><summary>评选规则与前三名</summary>${ranking.length?`<div class="race-table-wrap" role="region" aria-label="${esc(honor.name)}前三名" tabindex="0"><table class="race-table"><thead><tr><th scope="col">排名</th><th scope="col">牌手</th><th scope="col">主指标</th></tr></thead><tbody>${ranking.filter(row=>row.rank<=3).map(row=>`<tr><td>${row.rank}</td><th scope="row"><button class="race-player-link" type="button" data-season-honor-player="${esc(row.playerId)}">${esc(row.player)}</button></th><td>${esc(unitValue(row.value,row.unit||honor.unit))}</td></tr>`).join("")}</tbody></table></div>`:""}<p>${esc(honor.rule)}</p></details>
+      </article>`;
+    }).join("")}</div>`;
 }
 
-function spotlight(state, playerId, seasonId) {
-  const ratings = state.statusCenter, player = state.players.find(item => item.playerId === playerId);
-  const row = ratings?.rankings?.find(item => item.playerId === playerId);
-  const career = row?.career, current=ratings?.currentSeasonRating?.season===seasonId;
-  const perf=current?row?.seasonPerformance:career?.seasonHistory?.find(item=>item.season===seasonId);
-  const selector = `<label class="race-field">牌手<select data-race-spotlight>${state.players.map(p => `<option value="${esc(p.playerId)}"${p.playerId === playerId ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>`;
-  const head = `<header class="race-panel-head"><div><h3>赛季 OVR 观察</h3><p class="race-note">${esc(seasonId)} · 统一五维能力评分</p></div>${selector}</header>`;
-  if (!perf) return `<section class="race-spotlight">${head}${empty(`${player?.name || "该牌手"}暂无该赛季 OVR 数据。`)}</section>`;
-  const dimensions=OVR_DIMENSIONS;
-  const grade = perf.rating >= 92 ? "S" : perf.rating >= 86 ? "A+" : perf.rating >= 80 ? "A"
-    : perf.rating >= 74 ? "B+" : perf.rating >= 68 ? "B" : perf.rating >= 62 ? "C+" : "C";
-  const diff = career?.overallRating == null ? null : perf.rating - career.overallRating;
-  return `<section class="race-spotlight">${head}
-    <div class="race-ovr-grid"><div class="race-ovr-score">
-      <strong>${fmt(perf.rating)}</strong><span>${grade} · 赛季 OVR 第 ${fmt(perf.rank)} 名${perf.provisional?" · 暂定":""}</span>
-      <small>生涯 OVR ${fmt(career?.overallRating)} · 相差 ${point(diff)}${career?.provisional?" · 暂定":""}</small>
-    </div>
-    <dl class="race-ovr-dimensions">${dimensions.map(([label, key, weight]) => {
-      const value = perf.dimensionScores?.[key] ?? 0;
-      return `<div><dt>${label}</dt><dd>${fmt(value, 1)}</dd><meter min="0" max="100" value="${Math.min(100, Math.max(0, value))}" aria-label="${label}"></meter><small>权重 ${weight}%</small></div>`;
-    }).join("")}</dl></div>
-    <p class="race-note">MVP 率 ${fmt(perf.mvpRate * 100, 2)}% · 爆发率 ${fmt((perf.bigStageRate??perf.explosionRate) * 100, 2)}% · 爆发 ${fmt(perf.bigStageCount??perf.explosionCount)} 场 · 最高单场 ${point(perf.best)}</p>
-    <p>${esc(current?(row.report?.seasonLabel||perf.ratingLabel):perf.ratingLabel)} · ${fmt(perf.sampleGames)} 场${perf.provisional?" · 样本不足10场，评分暂定":""}</p>
-    <details class="race-rules score-rules race-score-transparency"><summary>赛季 OVR 评分依据与固定锚点</summary>${ovrEvidenceHtml(perf.ovrEvidence?perf:career?.seasonHistory?.find(item=>item.season===seasonId))}</details>
-  </section>`;
+// Follow exactly the records leaderboard's season/type/format selection.
+// Cross-season round numbers cannot be meaningfully combined.
+export function buildSeasonTrend(data,{season="all",type="all",format="all"}={}) {
+  if(season==="all")return [];
+  const scoped=filterMatchesByFormat(data.matches||[],format).filter(m=>m.season===season&&(type==="all"||m.matchType===(type==="four"?"四人局":"五人局")));
+  const rows=buildDataLeaderboard(eligiblePlayers(data.players||[],season),scoped,{season,metric:"seasonTotal"});
+  return buildRoundHistory(scoped,rows);
 }
-
-function honorPanel(model) {
-  return `<div class="race-honors">${model.honors.map(honor => `<article class="race-honor">
-    <header><h3>${esc(honor.name)}</h3><span class="race-badge" data-tone="${honor.tone}">${honor.status}</span></header>
-    <dl class="race-honor-lead"><div><dt>${honor.tone === "official" ? "获奖牌手" : "当前领先者"}</dt><dd>${esc(honor.leaders.join("、") || "—")}</dd></div>
-      <div><dt>领先数据</dt><dd>${esc(unitValue(honor.value, honor.unit))}</dd></div>
-      <div><dt>与第二名差距</dt><dd>${esc(honor.gapText)}</dd></div></dl>
-    ${honor.note ? `<p class="race-note">${esc(honor.note)}</p>` : ""}
-    ${honor.ranking.length ? table(["排名", "牌手", "评选主指标"], honor.ranking.filter(row => row.rank <= 3).map(row =>
-      `<tr><td>${row.rank}</td><th scope="row">${playerButton(row)}</th><td>${esc(unitValue(row.value, row.unit || honor.unit))}</td></tr>`).join(""), `${honor.name}前三名`) : empty("暂无可比较的排名。")}
-    <details class="race-rules"><summary>官方评选规则</summary><p>${esc(honor.rule)}</p></details>
-  </article>`).join("")}</div>`;
-}
-
-function switchGroup(options, active, dataAttr, label) {
-  return `<div class="race-switch" role="group" aria-label="${label}">${options.map(([key, text]) =>
-    `<button type="button" data-${dataAttr}="${key}" aria-pressed="${key === active}">${text}</button>`).join("")}</div>`;
-}
-
-function renderChart(root, history, type) {
+export function renderChart(root, history, type) {
   if (!history.length) {
     root.innerHTML = empty("该赛季暂无有效成绩，排名走势将在首轮比赛后显示。");
     return;
@@ -237,85 +183,3 @@ function renderChart(root, history, type) {
   show(history.length - 1);
 }
 
-export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlayer, onOpenRecords }) {
-  const workspace = root.querySelector("#seasonRaceWorkspace");
-  const seasonSelect = root.querySelector("#raceSeasonFilter");
-  let tab = "overview", trend = "total", selectedSeason, spotlightId, model, currentSeason;
-  const modelCache=createDatasetCache(8);
-  workspace.innerHTML = `<div class="race-tabs" role="tablist" aria-label="赛季竞争模块">${tabs.map(([key, label]) =>
-    `<button type="button" role="tab" id="race-tab-${key}" aria-controls="race-panel" data-race-tab="${key}">${label}</button>`).join("")}</div>
-    <div id="race-panel" class="race-panel" role="tabpanel" tabindex="0"></div>`;
-  const panel = workspace.querySelector("#race-panel");
-  const tabElements = [...workspace.querySelectorAll("[data-race-tab]")];
-
-  function renderPanel() {
-    tabElements.forEach(button => {
-      const selected = button.dataset.raceTab === tab;
-      button.tabIndex = selected ? 0 : -1;
-      button.setAttribute("aria-selected", String(selected));
-    });
-    panel.setAttribute("aria-labelledby", `race-tab-${tab}`);
-    if (tab === "overview") panel.innerHTML = overview(model, currentSeason, getState(), spotlightId);
-    if (tab === "honors") panel.innerHTML = honorPanel(model);
-    if (tab === "trend") {
-      panel.innerHTML = switchGroup([["total", "累计积分"], ["rank", "排名变化"]], trend, "race-trend", "走势指标")
-        + '<p class="race-note">同轮多场牌局合并后排名，牌手从首场有效成绩起进入走势。</p><div class="race-chart"></div>';
-      renderChart(panel.querySelector(".race-chart"), model.history, trend);
-    }
-  }
-
-  function refresh(selection) {
-    const data = getState();
-    const seasons = startedRaceSeasons(data);
-    const has = id => seasons.some(season => season.id === id);
-    currentSeason = seasons.filter(item => item.status === "active").at(-1)?.id;
-    if (has(selection?.season)) selectedSeason = selection.season;
-    const seasonId = has(selectedSeason) ? selectedSeason : seasons.at(-1)?.id;
-    if (selection?.tab) tab = tabs.some(([id])=>id===selection.tab)?selection.tab:"overview";
-    if (!data.players?.some(player => player.playerId === spotlightId)) spotlightId = getCurrentPlayer();
-    const options = seasons.map(season => `<option value="${esc(season.id)}">${esc(season.name || season.id)}${season.id === currentSeason ? " · 当前" : ""}</option>`).join("");
-    if (seasonSelect.dataset.raceOptions !== options) {
-      seasonSelect.innerHTML = options || '<option value="">暂无赛季</option>';
-      seasonSelect.dataset.raceOptions = options;
-    }
-    seasonSelect.disabled = !seasons.length;
-    seasonSelect.value = seasonId || "";
-    model = modelCache.get(data,seasonId,()=>buildSeasonRace(data, seasonId));
-    workspace.setAttribute("aria-busy", "false");
-    renderPanel();
-  }
-  seasonSelect.addEventListener("change", () => refresh({ season: seasonSelect.value }));
-  workspace.addEventListener("click", event => {
-    const button = event.target.closest("button");
-    if (!button) return;
-    if (button.hasAttribute("data-race-open-records")) {
-      onOpenRecords?.(model.season?.id);
-    } else if (button.dataset.racePlayer) {
-      onOpenPlayer(button.dataset.racePlayer);
-    } else if (button.dataset.raceTab) {
-      tab = button.dataset.raceTab;
-      renderPanel();
-    } else if (button.dataset.raceTrend) {
-      trend = button.dataset.raceTrend;
-      renderPanel();
-      panel.querySelector(`[data-race-trend="${trend}"]`)?.focus({ preventScroll: true });
-    }
-  });
-  workspace.addEventListener("keydown", event => {
-    if (!event.target.matches("[data-race-tab]") || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const index = tabElements.indexOf(event.target);
-    const next = event.key === "Home" ? 0 : event.key === "End" ? tabElements.length - 1
-      : (index + (event.key === "ArrowRight" ? 1 : -1) + tabElements.length) % tabElements.length;
-    tab = tabElements[next].dataset.raceTab;
-    renderPanel();
-    tabElements[next].focus();
-  });
-  workspace.addEventListener("change", event => {
-    if (!event.target.matches("[data-race-spotlight]")) return;
-    spotlightId = event.target.value;
-    renderPanel();
-    panel.querySelector("[data-race-spotlight]")?.focus({ preventScroll: true });
-  });
-  return { refresh };
-}
