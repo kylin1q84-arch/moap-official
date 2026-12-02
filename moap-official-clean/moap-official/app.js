@@ -115,12 +115,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.1.0",
-  releaseStage:"评分透明化与能力分析",
+  version:"v5.2.0",
+  releaseStage:"赛季争冠情景模拟",
   releaseDate:"2026-12-02",
-  currentStatus:"GOAT 评分明细 · OVR 五维能力档案 · 成长轨迹",
+  currentStatus:"H001 争冠预测 · 剩余牌局模拟 · 净胜分条件",
   certification:"LIVE DATA VERIFIED",
-  note:"增加评分原始依据、固定锚点、五维能力档案与赛季成长轨迹；保留免登录直达录入。GOAT、OVR、荣誉评选及云端原始数据不变。"
+  note:"新增赛季争冠预测，按历史完整常规局样本及H001决胜规则进行情景模拟。保留免登录直达录入；核心评分、荣誉及云端原始数据不变。"
 });
 
 
