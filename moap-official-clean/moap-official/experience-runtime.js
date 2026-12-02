@@ -19,6 +19,7 @@ export function groupByMatchId(rows=[]){
 export function debounceLatest(fn,delay=120){
  let timer=null;
  const run=(...args)=>{run.cancel();timer=setTimeout(()=>{timer=null;fn(...args);},delay);};
+ run.pending=()=>timer!==null;
  run.cancel=()=>{if(timer!==null)clearTimeout(timer);timer=null;};
  return run;
 }
