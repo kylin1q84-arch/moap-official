@@ -1,13 +1,13 @@
-import {buildRecordCenter,sortedMatches,classifyMatch} from "./records-engine.js";
+import {buildExtendedRecordView,sortedMatches,classifyMatch} from "./records-engine.js";
 const valid=r=>r&&!r.isAbsent&&r.score!=null&&String(r.score).trim()!==""&&Number.isFinite(Number(r.score));
 const official=m=>m.status==null||m.status==="official";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const score=v=>v>0?"+"+v:String(v);
-export function matchRecordEvents(players,matches,matchId){
+export function matchRecordEvents(players,matches,matchId,matchups=[]){
  const ordered=sortedMatches(matches.filter(official)),i=ordered.findIndex(m=>m.matchId===matchId);
  if(i<0)return null;
- const prev=buildRecordCenter(players,ordered.slice(0,i)).views?.all?.all||{};
- const next=buildRecordCenter(players,ordered.slice(0,i+1)).views?.all?.all||{};
+ const prev=buildExtendedRecordView(players,ordered.slice(0,i),{matchups});
+ const next=buildExtendedRecordView(players,ordered.slice(0,i+1),{matchups});
  const events=[];
  for(const section of ["single","continuous"])for(const record of next[section]||[]){
    if(record.value==null)continue;
