@@ -117,12 +117,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.3.2",
-  releaseStage:"全站指标名称统一",
+  version:"v5.3.3",
+  releaseStage:"赛季竞争中心精简",
   releaseDate:"2026-12-02",
-  currentStatus:"正分指标命名统一 · S3 进行中",
+  currentStatus:"赛季总览 · 官方荣誉争夺 · 排名走势",
   certification:"LIVE DATA VERIFIED",
-  note:"统一全站正分指标名称，0分仍计入正分；评分公式、统计口径、荣誉规则、原始数据及免登录模式不变。"
+  note:"移除赛季竞争中心的争冠预测及模拟，保留三个正式数据分析模块；评分公式、统计口径、荣誉规则、原始数据及免登录模式不变。"
 });
 
 
@@ -855,7 +855,6 @@ function renderViewContent(id, raceSelection){
 function showView(id,{immediate=false,forceRender=false,raceSelection}={}){
   closeAllPremiumDropdowns({immediate:true});
   if(id!=="matches"&&scheduleMatchSearch.pending()){scheduleMatchSearch.cancel();renderedViews.delete("matches");}
-  if(id!=="season-race")seasonRaceController?.suspend?.();
   if(id==="honors"||!NAV.some(([viewId])=>viewId===id))id="overview";
   if(id==="entry"&&currentRole!=="admin"){toast("当前账号为只读成员");id="overview";}
   const outgoing=$(".view.active"),incoming=$(`.view[data-view="${id}"]`);
