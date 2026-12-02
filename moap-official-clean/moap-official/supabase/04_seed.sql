@@ -8,7 +8,7 @@ insert into public.players(id,name,join_season,active) values
 on conflict(id) do update set name=excluded.name,active=true;
 insert into public.seasons(id,name,start_date,end_date,status) values('S1','S1赛季','2024-04-03','2024-12-02','closed') on conflict(id) do nothing;
 insert into public.seasons(id,name,start_date,end_date,status) values('S2','S2赛季','2025-02-12','2025-12-24','closed') on conflict(id) do nothing;
-insert into public.seasons(id,name,start_date,end_date,status) values('S3','S3赛季','2026-01-04','2026-07-16','closed') on conflict(id) do nothing;
+insert into public.seasons(id,name,start_date,end_date,status) values('S3','S3赛季','2026-01-04','2026-12-31','active') on conflict(id) do nothing;
 insert into public.seasons(id,name,status) values('S4','S4赛季','active') on conflict(id) do nothing;
 begin;
 insert into public.matches(id,season_id,round,match_date,match_type,venue,is_home_venue,notes,status) values('MSL0001','S1',1,'2024-04-03','四人局','嗨范棋牌室（万象城店）',false,'','official') on conflict(id) do nothing;

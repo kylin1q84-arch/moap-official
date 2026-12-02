@@ -124,7 +124,7 @@ function overview(model, currentSeason, state, spotlightId) {
     ["场均积分领先", ...leaders(model.boards.average, "average", value => `${fmt(value, 2)} 分/场`)],
   ];
   return `<div class="race-panel-head"><div><h3>${esc(season.name || season.id)}概览</h3>
-    <p class="race-note">${season.id === currentSeason ? "当前赛季 · " : ""}${esc(status)}</p></div></div>
+    <p class="race-note">${season.id === currentSeason ? "当前赛季 · " : ""}${esc(status)}</p>${season.statusNote?`<p class="race-note">${esc(season.statusNote)}</p>`:""}</div></div>
     <dl class="race-kpis">${metrics.map(([label, value, detail]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd><small>${esc(detail)}</small></div>`).join("")}</dl>
     <button type="button" class="race-data-link" data-race-open-records>查看本赛季完整数据榜 →</button>
     ${spotlight(state, spotlightId, season.id)}`;

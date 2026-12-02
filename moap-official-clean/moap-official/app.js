@@ -7,6 +7,7 @@ import { buildRecordCenter, buildDataLeaderboard, buildGroupedDataLeaderboard, R
 import { buildProductionGoat as buildGoatSystem, normalizeGoatSnapshot } from "./goat-production.js?v=calibrated-20261201";
 import { validateMoapData } from "./data-validation.js";
 import { fetchAllRows } from "./cloud-pagination.js";
+import { normalizeSeasonStatuses } from "./season-status.js";
 import { createDatasetCache, groupByMatchId, debounceLatest } from "./experience-runtime.js";
 import { renderAbilityProfile, goatDetailsHtml } from "./scoring-transparency.js";
 import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
@@ -116,12 +117,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.3.0",
-  releaseStage:"性能与交互体验优化",
+  version:"v5.3.1",
+  releaseStage:"S3 赛季状态修正",
   releaseDate:"2026-12-02",
-  currentStatus:"数据缓存 · 异步模拟 · 移动端体验",
+  currentStatus:"S3 进行中 · 争冠预测恢复",
   certification:"LIVE DATA VERIFIED",
-  note:"优化重复计算、争冠模拟主线程负担、牌局搜索、移动端布局及动画降级。保留免登录直达录入；核心评分、荣誉及云端原始数据不变。"
+  note:"修正S3历史基线截止日被误作赛季结束的问题；12月结束前保持进行中，之后需正式结算确认。评分公式、荣誉规则、原始数据及免登录模式不变。"
 });
 
 
@@ -184,6 +185,7 @@ function mergeMonthlyHonorSystem(system, players, matches, sourceOptions = {}){
 }
 function applyAnalyticsToState(target){
   if(!target?.players || !target?.matches)return target;
+  target.seasons=normalizeSeasonStatuses(target.seasons||[],target.matches,{baseline:true});
   target.matches.forEach(match=>{match.venue=normalizedVenue(match.matchId,match.venue);});
   const orderedMatches=[...target.matches].sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.round||0)-Number(b.round||0)||String(a.matchId).localeCompare(String(b.matchId)));
   const seasonSystem=calculateHonorSystem(target.players,orderedMatches);
@@ -349,7 +351,7 @@ function buildLiveState(db){
   });
   const honors=honorSystem.honors;
   const seasonIds=[...new Set([...(db.seasons||[]).map(s=>s.id),...matches.map(m=>m.season)])].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
-  const seasons=seasonIds.map(id=>{const x=(db.seasons||[]).find(s=>s.id===id);return {id,name:x?.name||id,status:x?.status||"closed"};});
+  const seasons=normalizeSeasonStatuses(db.seasons||[],matches);
 
   function metrics(pid,season=null){
     let streak=0,bestStreak=0;const played=[];let absences=0;
