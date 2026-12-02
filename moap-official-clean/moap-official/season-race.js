@@ -1,6 +1,7 @@
 import { eligiblePlayers, OVR_DIMENSIONS, OVR_METHODOLOGY } from "./analytics-engine.js?v=unified-ovr";
 import { ovrEvidenceHtml } from "./scoring-transparency.js";
-import { forecastPanelHtml } from "./championship-forecast-ui.js";
+import { forecastPanelHtml, requestForecast } from "./championship-forecast-ui.js";
+import { createDatasetCache } from "./experience-runtime.js";
 import { buildDataLeaderboard, rankDataLeaderboard, scoredSeasonIds, buildRoundHistory } from "./records-engine.js?v=unified-rankings";
 import { CORE_HONOR_IDS, HONOR_CATALOG } from "./honor-details.js";
 import { isPeakMatch } from "./match-format.js";
@@ -241,7 +242,8 @@ export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlaye
   const workspace = root.querySelector("#seasonRaceWorkspace");
   const seasonSelect = root.querySelector("#raceSeasonFilter");
   let tab = "overview", trend = "total", selectedSeason, spotlightId, model, currentSeason;
-  let forecastRemaining=5,forecastFormat="mixed";
+  let forecastRemaining=5,forecastFormat="mixed",forecastRequest=null;
+  const modelCache=createDatasetCache(8);
   workspace.innerHTML = `<div class="race-tabs" role="tablist" aria-label="赛季竞争模块">${tabs.map(([key, label]) =>
     `<button type="button" role="tab" id="race-tab-${key}" aria-controls="race-panel" data-race-tab="${key}">${label}</button>`).join("")}</div>
     <div id="race-panel" class="race-panel" role="tabpanel" tabindex="0"></div>`;
@@ -249,6 +251,8 @@ export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlaye
   const tabElements = [...workspace.querySelectorAll("[data-race-tab]")];
 
   function renderPanel() {
+    forecastRequest?.abort();forecastRequest=null;
+    panel.setAttribute("aria-busy","false");
     tabElements.forEach(button => {
       const selected = button.dataset.raceTab === tab;
       button.tabIndex = selected ? 0 : -1;
@@ -258,8 +262,19 @@ export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlaye
     if (tab === "overview") panel.innerHTML = overview(model, currentSeason, getState(), spotlightId);
     if (tab === "honors") panel.innerHTML = honorPanel(model);
     if (tab === "forecast") {
-      try { panel.innerHTML = forecastPanelHtml(getState(),model.season?.id,{remaining:forecastRemaining,format:forecastFormat}); }
-      catch(error){console.error("Championship forecast",error);panel.innerHTML=empty("争冠预测暂时无法加载，请重新同步数据后重试。");}
+      const source=getState(),season=model.season?.id,options={remaining:forecastRemaining,format:forecastFormat};
+      const controller=new AbortController();forecastRequest=controller;
+      panel.setAttribute("aria-busy","true");
+      panel.innerHTML=forecastPanelHtml(source,season,{...options,result:{status:"loading"}});
+      requestForecast(source,season,options,{signal:controller.signal}).then(result=>{
+        if(controller.signal.aborted||forecastRequest!==controller||source!==getState())return;
+        const focus=document.activeElement,selector=panel.contains(focus)&&focus.matches("[data-forecast-horizon]")?"[data-forecast-horizon]":panel.contains(focus)&&focus.matches("[data-forecast-format]")?"[data-forecast-format]":null;
+        panel.innerHTML=forecastPanelHtml(source,season,{...options,result});
+        if(selector&&root.classList.contains("active"))panel.querySelector(selector)?.focus({preventScroll:true});
+      }).catch(error=>{
+        if(controller.signal.aborted||forecastRequest!==controller)return;
+        console.error("Championship forecast",error);panel.innerHTML=empty("争冠预测暂时无法加载，请重新同步数据后重试。");
+      }).finally(()=>{if(forecastRequest===controller){forecastRequest=null;panel.setAttribute("aria-busy","false");}});
     }
     if (tab === "trend") {
       panel.innerHTML = switchGroup([["total", "累计积分"], ["rank", "排名变化"]], trend, "race-trend", "走势指标")
@@ -284,7 +299,7 @@ export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlaye
     }
     seasonSelect.disabled = !seasons.length;
     seasonSelect.value = seasonId || "";
-    model = buildSeasonRace(data, seasonId);
+    model = modelCache.get(data,seasonId,()=>buildSeasonRace(data, seasonId));
     workspace.setAttribute("aria-busy", "false");
     renderPanel();
   }
@@ -328,5 +343,5 @@ export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlaye
     renderPanel();
     panel.querySelector("[data-race-spotlight]")?.focus({ preventScroll: true });
   });
-  return { refresh };
+  return { refresh, suspend(){forecastRequest?.abort();forecastRequest=null;panel.setAttribute("aria-busy","false");} };
 }

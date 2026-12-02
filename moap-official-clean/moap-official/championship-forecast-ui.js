@@ -6,18 +6,55 @@ const pct=v=>fmt(v*100,1)+"%";
 const formatNames={mixed:"历史四/五人局混合",four:"仅四人局",five:"仅五人局"};
 const probability=(wins,trials)=>wins===0&&trials>1?"0 次命中":wins===trials&&trials>1?"全部命中":pct(wins/trials);
 let cacheState,cache=new Map();
-function getForecast(state,season,options){
+function cacheKey(state,season,options){
  if(cacheState!==state){cacheState=state;cache=new Map();}
- const key=JSON.stringify([season,options.remaining,options.format]);
- if(!cache.has(key))cache.set(key,forecastSeason(state,season,options));
- return cache.get(key);
+ return JSON.stringify([season,options.remaining,options.format]);
 }
-export function forecastPanelHtml(state,season,{remaining=5,format="mixed"}={}){
- const forecast=getForecast(state,season,{remaining,format});
+function remember(state,key,value){
+ if(cacheState===state){cache.delete(key);cache.set(key,value);if(cache.size>18)cache.delete(cache.keys().next().value);}
+ return value;
+}
+function getForecast(state,season,options){
+ const key=cacheKey(state,season,options);
+ if(cache.has(key))return remember(state,key,cache.get(key));
+ return remember(state,key,forecastSeason(state,season,options));
+}
+export async function requestForecast(state,season,options,{signal}={}){
+ const key=cacheKey(state,season,options);
+ if(signal?.aborted)throw new DOMException("Cancelled","AbortError");
+ if(cache.has(key))return remember(state,key,cache.get(key));
+ if(typeof Worker==="undefined"||options.remaining===0||state.seasons?.find(s=>s.id===season)?.status!=="active")return getForecast(state,season,options);
+ // Only send the inputs used by the engine, not the full UI/record-center state.
+ const source={players:state.players,seasons:state.seasons,goatMatches:state.goatMatches??state.matches};
+ try{
+   const result=await new Promise((resolve,reject)=>{
+     const worker=new Worker(new URL("./championship-forecast-worker.js",import.meta.url),{type:"module"});
+     let timer;
+     const done=(callback,value)=>{clearTimeout(timer);signal?.removeEventListener("abort",abort);worker.terminate();callback(value);};
+     const abort=()=>done(reject,new DOMException("Cancelled","AbortError"));
+     worker.onmessage=({data})=>data?.ok?done(resolve,data.result):done(reject,new Error(data?.error||"Forecast worker error"));
+     worker.onerror=event=>done(reject,new Error(event.message||"Forecast worker unavailable"));
+     worker.onmessageerror=()=>done(reject,new Error("Forecast worker response invalid"));
+     signal?.addEventListener("abort",abort,{once:true});
+     timer=setTimeout(()=>done(reject,new Error("Forecast worker timeout")),12000);
+     if(signal?.aborted){abort();return;}
+     try{worker.postMessage({state:source,season,options});}catch(error){done(reject,error);}
+   });
+   if(signal?.aborted)throw new DOMException("Cancelled","AbortError");
+   return remember(state,key,result);
+ }catch(error){
+   if(signal?.aborted||error.name==="AbortError")throw error;
+   // Older browsers or blocked workers retain exactly the same calculation.
+   return getForecast(state,season,options);
+ }
+}
+export function forecastPanelHtml(state,season,{remaining=5,format="mixed",result}={}){
+ const forecast=result??getForecast(state,season,{remaining,format});
  const head='<header class="forecast-head"><div><span>赛季预测 / H001</span><h3>'+esc(season)+' 总冠军形势</h3><p>历史全场成绩抽样 · 条件情景模拟，不是官方赛程或实际夺冠结果</p></div><b class="forecast-tag">模型估计</b></header>';
  if(forecast.status==="closed")return head+'<p class="race-empty">该赛季已结束，请在官方荣誉争夺查看最终 H001 结果，不再预测。</p>';
  if(forecast.status==="inactive")return head+'<p class="race-empty">该赛季尚未标记为进行中，暂不输出夺冠预测。</p>';
  const controls='<div class="forecast-controls"><label class="race-field">假设剩余常规牌局<select data-forecast-horizon>'+FORECAST_HORIZONS.map(n=>'<option value="'+n+'"'+(remaining===n?' selected':'')+'>'+n+' 场'+(n===0?'（现在结束）':'')+'</option>').join("")+'</select></label><label class="race-field">未来牌局类型<select data-forecast-format>'+FORECAST_FORMATS.map(f=>'<option value="'+f+'"'+(format===f?' selected':'')+'>'+formatNames[f]+'</option>').join("")+'</select></label></div><p class="race-note">默认假设还剩5场；未接入真实剩余赛程。未来场次只模拟常规局，巅峰赛已完成的成绩计入当前积分。</p>';
+ if(forecast.status==="loading")return head+controls+'<p class="race-empty forecast-loading" role="status">正在模拟所选情景…</p>';
  if(forecast.status!=="ok")return head+controls+'<p class="race-empty">'+(forecast.status==="invalid"?"当前正式牌局存在成绩、参赛人数、零和或 MVP 标记异常，请核对数据后再模拟。":"有效样本不足：未来情景至少需要5场符合所选类型的历史正式常规局。"+(forecast.sampleInfo?" 当前 "+forecast.sampleInfo.career+" 场。":""))+'</p>';
  const top=forecast.rows[0],sample=forecast.sampleInfo;
  const description=remaining===0?"按当前正式积分及 H001 决胜规则结算的假设结果":forecast.currentLeaders.join("、")+" 当前领先 · "+forecast.trials.toLocaleString("zh-CN")+" 次模拟";

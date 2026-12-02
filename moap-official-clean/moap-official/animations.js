@@ -40,6 +40,7 @@ export const MOAP_MOTION = Object.freeze({
 
 let initialized = false;
 let viewTimeline = null;
+let viewMotionTargets=[];
 let recordTimeline = null;
 let filterTimeline = null;
 let detailTimeline = null;
@@ -68,6 +69,7 @@ let entryTimeline = null;
 let validationTimeline = null;
 let monthlyTimeline = null;
 let revealObserver = null;
+let pendingReveals=[];
 let rivalMatrixInteractionCleanup = null;
 const revealedSections = new WeakSet();
 const enteredStatusViews = new WeakSet();
@@ -142,7 +144,7 @@ export function prefersReducedMotion(){
 }
 
 function motionDisabled(){
-  return prefersReducedMotion() || !motionEngine();
+  return prefersReducedMotion() || document.documentElement.classList.contains("motion-lite") || !motionEngine();
 }
 
 function toElements(input){
@@ -266,7 +268,10 @@ export function animateNavIndicator(navRoot,activeButton,{immediate=false}={}){
 export function transitionView({outgoing,incoming,swap,immediate=false,onEntered}){
   viewTimeline?.kill();
   viewTimeline=null;
-  clearMotionProps([outgoing,incoming].filter(Boolean));
+  clearMotionProps([...new Set([...viewMotionTargets,outgoing,incoming].filter(Boolean))]);
+  viewMotionTargets=[];
+  revealObserver?.disconnect();revealObserver=null;
+  clearMotionProps(pendingReveals);pendingReveals=[];
   finishNumberTweens(outgoing);
   killEntryMotion();
   if(immediate||motionDisabled()||!outgoing||!incoming||outgoing===incoming){
@@ -275,9 +280,11 @@ export function transitionView({outgoing,incoming,swap,immediate=false,onEntered
     return;
   }
   const gsap=motionEngine();
+  viewMotionTargets=[outgoing,incoming];
   viewTimeline=gsap.timeline({
     onComplete:()=>{
       clearMotionProps([outgoing,incoming]);
+      viewMotionTargets=[];
       viewTimeline=null;
     }
   })
@@ -306,6 +313,7 @@ function addHeaderSequence(timeline,root,position=0){
 function prepareSectionReveals(root,view){
   revealObserver?.disconnect();
   revealObserver=null;
+  clearMotionProps(pendingReveals);pendingReveals=[];
   if(!root?.querySelectorAll)return;
   const selectorByView={
     overview:".overview-editorial-recap,.monthly-report-card",
@@ -314,7 +322,7 @@ function prepareSectionReveals(root,view){
   const selector=selectorByView[view];
   if(!selector)return;
   const candidates=[...root.querySelectorAll(selector)].filter(element=>!revealedSections.has(element));
-  if(motionDisabled()){
+  if(motionDisabled()||typeof IntersectionObserver==="undefined"){
     clearMotionProps(candidates);
     candidates.forEach(element=>revealedSections.add(element));
     return;
@@ -323,16 +331,19 @@ function prepareSectionReveals(root,view){
   if(!belowFold.length)return;
   const gsap=motionEngine();
   gsap.set(belowFold,{autoAlpha:0,y:mobileMotion()?5:9});
-  revealObserver=new IntersectionObserver(entries=>{
+  pendingReveals=belowFold;
+  const observer=new IntersectionObserver(entries=>{
+    if(revealObserver!==observer)return;
     entries.forEach(entry=>{
       if(!entry.isIntersecting)return;
       const element=entry.target;
-      revealObserver?.unobserve(element);
+      observer.unobserve(element);
       revealedSections.add(element);
       gsap.to(element,{autoAlpha:1,y:0,duration:mobileMotion()?.28:.4,ease:MOAP_MOTION.ease.enter,clearProps:"opacity,visibility,transform",overwrite:true});
     });
   },{rootMargin:"0px 0px -8% 0px",threshold:.12});
-  belowFold.forEach(element=>revealObserver.observe(element));
+  revealObserver=observer;
+  belowFold.forEach(element=>observer.observe(element));
 }
 
 function animateOverviewEntry(root){
@@ -796,7 +807,9 @@ function numberKey(element,index,root){
 function animateNumberCandidates(candidates,root,{duration,delayFor}={}){
   const gsap=motionEngine();
   const mobile=window.matchMedia?.("(max-width: 760px)")?.matches;
-  const tweenDuration=duration??(mobile?.65:.78);
+  const tweenDuration=duration??(mobile?.42:.6);
+  // Avoid hundreds of competing number tweens in dense tables; display the final values immediately. 
+  const skipAnimation=motionDisabled()||candidates.length>(mobile?45:100);
 
   candidates.forEach((element,index)=>{
     const original=element.textContent;
@@ -808,7 +821,8 @@ function animateNumberCandidates(candidates,root,{duration,delayFor}={}){
     numberHistory.set(key,format.target);
 
     numberTweens.get(key)?.tween?.kill?.();
-    if(motionDisabled()||previous===format.target){
+    numberTweens.delete(key);
+    if(skipAnimation||previous===format.target){
       element.textContent=original;
       return;
     }
@@ -825,6 +839,7 @@ function animateNumberCandidates(candidates,root,{duration,delayFor}={}){
       onUpdate:()=>{
         if(!element.isConnected){
           tween?.kill();
+          if(numberTweens.get(key)?.tween===tween)numberTweens.delete(key);
           return;
         }
         element.textContent=formatAnimatedNumber(proxy.value,format);

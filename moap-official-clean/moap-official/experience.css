@@ -1,0 +1,28 @@
+/* Cross-page refinements; preserve the existing MOAP visual language. */
+.layout>main,.view,.race-panel,.player-observatory-panel,.ability-main>*{min-width:0}
+.table-scroll,.race-table-wrap,.matrix-wrap{max-width:100%;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
+.goat-detail-dialog,.match-detail-modal,.rival-detail-modal{overscroll-behavior:contain;scrollbar-width:thin}
+.forecast-loading{min-height:150px;display:grid;place-items:center;color:var(--gold2)}
+:where(.nav-btn,.btn,.race-tabs button,.ability-scope button,.goat-detail-trigger,.moap-select-trigger):focus-visible{outline:2px solid var(--gold2,#e2c27b);outline-offset:3px}
+.motion-lite .ambient-background{filter:none}
+.motion-lite .ambient-background .ambient-glow{animation:none!important}
+.motion-lite :is(.moap-dropdown,.nav-btn,.btn,.race-tabs button,.ability-scope button){transition:none!important}
+.motion-lite .goat-detail-dialog::backdrop,.motion-lite #matchModalBackdrop.rival-detail-modal-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}
+@media(max-width:760px){
+  .race-tabs{gap:5px!important}
+  [data-view="season-race"] .race-tabs button{min-height:44px;padding:8px 10px;font-size:13px;flex:1 1 calc(50% - 5px)}
+  .ability-scope button,.forecast-controls select,.goat-detail-dialog .btn,.moap-select-trigger{min-height:44px}
+  .ability-head,.forecast-head{gap:10px}
+  .forecast-hero,.ability-profile{min-width:0}
+  .forecast-stats dd{overflow-wrap:anywhere}
+  .ability-dimensions>div{grid-template-columns:minmax(90px,1fr) minmax(35px,1fr) 42px auto}
+  .goat-detail-dialog{max-height:min(calc(100vh - 24px),calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+  #matchModalBackdrop .match-detail-modal{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .mobile-nav{scrollbar-width:none;overscroll-behavior-inline:contain}
+  .mobile-nav::-webkit-scrollbar{display:none}
+  .race-field select,input[type="search"],#matchQuery,.entry-score,.matchup-input{font-size:16px}
+  .score-inputs dd{max-width:58%;white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){
+  .forecast-loading,.ability-profile,.goat-detail-dialog,.forecast-row,.ability-scope button{animation:none!important;transition:none!important}
+}
