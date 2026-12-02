@@ -40,6 +40,7 @@ const sourceFiles = [
   'championship-forecast-worker.js',
   'experience-runtime.js',
   'experience.css',
+  'season-status.js',
 ]
 
 await rm(outputDir, { recursive: true, force: true })
