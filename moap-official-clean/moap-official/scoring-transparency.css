@@ -69,3 +69,6 @@
 .goat-detail-header h2{font-size:20px}
 .ability-scope button:focus-visible,.goat-detail-trigger:focus-visible,.score-rules summary:focus-visible{outline:2px solid #e2c27b;outline-offset:3px}
 @media(max-width:700px){.ability-main,.ability-trajectories,.score-dimension-grid{grid-template-columns:minmax(0,1fr)}.ability-radar-wrap{max-width:280px}.ability-scope{width:100%}.ability-scope button{flex:1;padding:8px 10px}.ability-trajectories{gap:15px}.score-hero{gap:16px}.ability-dimensions>div{gap:6px}.goat-detail-dialog{max-height:calc(100dvh - 24px);width:calc(100vw - 20px)}}
+
+.race-score-transparency{--score-gold:#e2c27b;--score-ink:#f3ead6;--score-muted:#aab9af;--score-edge:rgba(207,184,122,.14)}
+.race-score-transparency meter{width:100%;height:7px}
