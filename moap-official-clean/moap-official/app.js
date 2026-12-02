@@ -6,6 +6,7 @@ import { calculateHonorSystem, buildMoapStatusCenter, formatMvpStars } from "./a
 import { buildRecordCenter, buildDataLeaderboard, buildGroupedDataLeaderboard, RECORD_RANKING_GROUPS, recordRankingSort, scoredSeasonIds } from "./records-engine.js?v=grouped-rankings";
 import { buildProductionGoat as buildGoatSystem, normalizeGoatSnapshot } from "./goat-production.js?v=calibrated-20261201";
 import { validateMoapData } from "./data-validation.js";
+import { fetchAllRows } from "./cloud-pagination.js";
 import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
 import { MOAP_CONFIG } from "./config.js";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
@@ -112,12 +113,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v3.0.0",
-  releaseStage:"功能完善版本",
-  releaseDate:"2026-12-01",
-  currentStatus:"GOAT 五维固定评分及月度竞争简报",
+  version:"v5.0.9",
+  releaseStage:"稳定性优化",
+  releaseDate:"2026-12-02",
+  currentStatus:"完整云端分页 · 数据校验 · 主动同步",
   certification:"LIVE DATA VERIFIED",
-  note:"GOAT：竞技35、MVP15、荣誉20、纪录10、稳定性20；H001/H003=1.0、H002=0.5、H004=0.1。OVR采用统一五维能力模型；荣誉评选与原始数据不变。"
+  note:"完整分页读取、数据校验、版本及资源缓存统一；保留免登录直达录入。GOAT、OVR、荣誉评选及云端原始数据不变。"
 });
 
 
@@ -232,7 +233,8 @@ const sb = MOAP_CONFIG.supabaseUrl && MOAP_CONFIG.supabaseKey
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
     })
   : null;
-let currentRole="admin",appBooted=false;
+let currentRole="readonly",appBooted=false;
+let cloudSyncPromise=null,lastCloudSyncAt=null,cloudSyncError=null,entrySaving=false;
 
 function setAuthStatus(message,isError=false,isOk=false){
   const el=document.querySelector("#authStatus"); if(!el)return;
@@ -333,7 +335,7 @@ function buildLiveState(db){
   const matches=db.matches.slice().sort((a,b)=>String(a.match_date).localeCompare(String(b.match_date))||a.id.localeCompare(b.id)).map(m=>({
     matchId:m.id,season:m.season_id,round:m.round,date:m.match_date,matchType:m.match_type,status:m.status,venue:normalizedVenue(m.primarySourceMatchId||m.id,m.venue,{isOfficialSplitSession:!!m.isSplitSession}),isHomeVenue:!!m.is_home_venue,notes:m.notes||"",
     sourceMatchIds:m.sourceMatchIds||[m.id],primarySourceMatchId:m.primarySourceMatchId||m.id,sourceOrdinalStart:m.sourceOrdinalStart??null,sourceRounds:m.sourceRounds||[m.round],isSplitSession:!!m.isSplitSession,
-    results:(resultMap[m.id]||[]).map(r=>({playerId:r.player_id,player:nameBy[r.player_id]||r.player_id,score:r.score==null?null:Number(r.score),isMvp:!!r.is_mvp,isAbsent:!!r.is_absent}))
+    results:(resultMap[m.id]||[]).map(r=>({playerId:r.player_id,player:nameBy[r.player_id]||r.player_id,score:r.score==null||String(r.score).trim()===""?null:Number(r.score),isMvp:!!r.is_mvp,isAbsent:!!r.is_absent}))
   }));
   const seasonSystem = calculateHonorSystem(players,matches);
   const sourceIds = new Set(source.matches.map(match => match.id));
@@ -390,9 +392,10 @@ function buildLiveState(db){
   // points 可为正、负或 0；每名牌手一行所有方向格的合计必须等于该场总分。
   const matchupRows=(db.matchups||[]).map(x=>({
     id:x.id,matchId:x.match_id,fromPlayerId:x.from_player_id,toPlayerId:x.to_player_id,
-    points:Number(x.points),createdAt:x.created_at||null
-  })).filter(x=>Number.isFinite(x.points)&&nameBy[x.fromPlayerId]&&nameBy[x.toPlayerId]&&x.fromPlayerId!==x.toPlayerId);
-  const {rivalNet,rivalHistory,rivalSummary,rivalryMeta}=buildRivalData(players,matches,matchupRows);
+    points:x.points==null||String(x.points).trim()===""?null:Number(x.points),createdAt:x.created_at||null
+  }));
+  const validMatchupRows=matchupRows.filter(x=>x.points!==null&&Number.isFinite(x.points)&&nameBy[x.fromPlayerId]&&nameBy[x.toPlayerId]&&x.fromPlayerId!==x.toPlayerId);
+  const {rivalNet,rivalHistory,rivalSummary,rivalryMeta}=buildRivalData(players,matches,validMatchupRows);
 
   const checks=[...normalization.checks];
   const pushCheck=(id,item,found,evidence)=>checks.push({id,item,found,target:"0",result:found===0?"PASS":"FAIL",evidence,details:[]});
@@ -411,38 +414,73 @@ function buildLiveState(db){
   const awardWinners=id=>seasonIds.map(s=>{const row=honorSystem.board.find(a=>a.scope===s&&a.honorId===id);return row?.winners?.length?`${s} ${row.winners.join("/")}`:null}).filter(Boolean).join("；")||"暂无";
   const version={...CERTIFIED_SNAPSHOT.version,...MOAP_RELEASE,formulaIntegrity:healthScore===100?"PASS":"CHECK WARNINGS",currentGoat:topGoat?.player||"—",goatIndex:topGoat?.goatIndex||0,honorKing:topHonor?`${players.find(p=>p.playerId===topHonor.playerId)?.name||topHonor.playerId} · ${topHonor.honorCount}次荣誉`:"—",seasonMvp:awardWinners("H003"),scoringKing:"已由记录中心替代"};
   const statusCenter=buildMoapStatusCenter(players,matches,seasonSystem.honors);
-  return {...JSON.parse(JSON.stringify(CERTIFIED_SNAPSHOT)),meta:{...CERTIFIED_SNAPSHOT.meta,matches:matches.length,results:db.results.length,players:players.length,healthScore},players,seasons,matches,goatMatches,leaderboard,seasonStats,honors,honorBoard:honorSystem.board,honorCatalog:honorSystem.catalog,profiles,goat,goatMethodology:goatSystem.methodology,statusCenter,recordCenter,matchups:matchupRows,matchSegments:normalizeMatchSegments(normalization.segments,players),sourceToOfficialMatchId:normalization.sourceToOfficialMatchId,rawSourceContext:normalization.rawSourceContext,rivalNet,rivalHistory,rivalSummary,rivalryMeta,version,healthChecks:checks};
+  return {...JSON.parse(JSON.stringify(CERTIFIED_SNAPSHOT)),meta:{...CERTIFIED_SNAPSHOT.meta,matches:matches.length,results:db.results.length,players:players.length,healthScore},players,seasons,matches,goatMatches,leaderboard,seasonStats,honors,honorBoard:honorSystem.board,honorCatalog:honorSystem.catalog,profiles,goat,goatMethodology:goatSystem.methodology,statusCenter,recordCenter,matchups:validMatchupRows,matchSegments:normalizeMatchSegments(normalization.segments,players),sourceToOfficialMatchId:normalization.sourceToOfficialMatchId,rawSourceContext:normalization.rawSourceContext,rivalNet,rivalHistory,rivalSummary,rivalryMeta,version,healthChecks:checks};
 }
 
-async function fetchTable(table,columns="*"){
-  const {data,error}=await sb.from(table).select(columns);if(error)throw new Error(`${table}: ${error.message}`);return data||[];
-}
-async function reloadCloudData(){
-  const [players,seasons,matches,results,awards,versions,matchupsResponse]=await Promise.all([
-    fetchTable("players"),fetchTable("seasons"),fetchTable("matches"),fetchTable("match_results"),fetchTable("award_results"),
-    sb.from("system_versions").select("*").order("release_date",{ascending:false}),
-    sb.from("matchup_transfers").select("*")
-  ]);
-  if(versions.error)throw new Error(`system_versions: ${versions.error.message}`);
-  let matchups=[];
-  if(matchupsResponse.error){
-    const message=String(matchupsResponse.error.message||"");
-    const missingTable=matchupsResponse.error.code==="42P01"||matchupsResponse.error.code==="PGRST205"||message.includes("Could not find the table")||message.includes("does not exist");
-    if(!missingTable)throw new Error(`matchup_transfers: ${message}`);
-  }else matchups=matchupsResponse.data||[];
-
-  if(!players.length || !matches.length || !results.length){
-    throw new Error("Supabase 未向公开访客返回数据。请确认 anon 读取策略仍然有效。");
-  }
-
-  await monthlyHonorReady;
-  currentRole="admin";
-  state=buildLiveState({players,seasons,matches,results,awards,versions:versions.data||[],matchups});
-  if(appBooted){renderedViews.clear();initNav();populateSelects();initEntry();showView(currentView,{forceRender:true});}
-  document.querySelector("#healthBadge").textContent=`云端健康 ${state.meta.healthScore}%`;
+const CLOUD_TABLE_KEYS={
+  players:["id"],seasons:["id"],matches:["id"],match_results:["id"],
+  award_results:["id"],system_versions:["version"],
+  matchup_transfers:["match_id","from_player_id","to_player_id"]
+};
+function updateCloudSyncStatus(){
+  const busy=!!cloudSyncPromise;
+  const formatted=lastCloudSyncAt?new Date(lastCloudSyncAt).toLocaleString("zh-CN",{hour12:false}):"尚未成功同步";
+  const label=busy?"正在同步":cloudSyncError?"同步失败":lastCloudSyncAt?"已同步":"等待同步";
+  const badge=$("#accountBadge");
+  if(badge){badge.hidden=false;badge.textContent=busy?"云端同步中":cloudSyncError?"同步失败 · "+(lastCloudSyncAt?"保留上次数据":"认证基线") : lastCloudSyncAt?"免登录 · 云端已同步 · 可录入":"认证基线 · 等待同步";}
+  const time=$("#lastCloudSync");if(time)time.textContent=formatted;
+  const status=$("#cloudSyncStatus");if(status)status.textContent=label;
+  const health=$("#healthBadge");if(health)health.textContent=busy?"云端同步中":cloudSyncError?"云端同步失败":lastCloudSyncAt?`云端健康 ${state.meta.healthScore}%`:`基线健康 ${state.meta.healthScore}%`;
   const entryStatus=$("#entryConnectionStatus"),entryNote=$("#entryConnectionNote");
-  if(entryStatus)entryStatus.textContent="已连接";
-  if(entryNote)entryNote.textContent="Supabase 已连接";
+  if(entryStatus)entryStatus.textContent=label;
+  if(entryNote)entryNote.textContent=cloudSyncError?"请重新同步后再录入":formatted;
+  for(const button of [$("#systemRefreshBtn"),$("#resetDemoBtn")])if(button)button.disabled=busy||entrySaving;
+}
+function captureEntryDraft(){
+  return {season:$("#entrySeason")?.value,date:$("#entryDate")?.value,type:$("#entryType")?.value,venue:$("#entryVenue")?.value,
+    checked:Object.fromEntries($$(".entry-check").map(el=>[el.dataset.pid,el.checked])),
+    scores:Object.fromEntries($$(".entry-score").map(el=>[el.dataset.score,el.value])),
+    cells:Object.fromEntries($$(".matchup-input").map(el=>[el.dataset.matchupFrom+"|"+el.dataset.matchupTo,el.value]))};
+}
+function restoreEntryDraft(draft){
+  if(!draft)return;
+  if([...$("#entrySeason").options].some(o=>o.value===draft.season))$("#entrySeason").value=draft.season;
+  if(draft.date)$("#entryDate").value=draft.date;
+  if(draft.type)$("#entryType").value=draft.type;
+  $("#entryVenue").value=draft.venue||"";
+  for(const el of $$(".entry-check"))if(Object.hasOwn(draft.checked,el.dataset.pid))el.checked=draft.checked[el.dataset.pid];
+  for(const el of $$(".entry-score"))if(Object.hasOwn(draft.scores,el.dataset.score))el.value=draft.scores[el.dataset.score];
+  for(const el of $$(".matchup-input")){el.value=draft.cells[el.dataset.matchupFrom+"|"+el.dataset.matchupTo]||"";updateMatchupCellStyle(el);}
+  updateEntryMatrixAvailability();validateEntry();syncPremiumDropdowns();
+}
+async function readCloudData(){
+  if(!sb)throw new Error("缺少 Supabase 配置");
+  const tables=Object.keys(CLOUD_TABLE_KEYS);
+  const [players,seasons,matches,results,awards,versions,matchups]=await Promise.all(tables.map(table=>
+    fetchAllRows(sb,table,CLOUD_TABLE_KEYS[table]).catch(error=>{
+      // Historical installations may not have this optional table yet.
+      if(table==="matchup_transfers"&&["42P01","PGRST205"].includes(error.code))return [];
+      throw error;
+    })
+  ));
+  if(!players.length||!matches.length||!results.length)throw new Error("云端未返回完整核心数据，请检查公开读取权限");
+  await monthlyHonorReady;
+  const nextState=buildLiveState({players,seasons,matches,results,awards,versions,matchups});
+  const draft=appBooted?captureEntryDraft():null;
+  state=nextState;
+  currentRole="admin"; // UI availability only; actual writes are authorized by the existing RPC.
+  if(appBooted){renderedViews.clear();initNav();populateSelects();initEntry();restoreEntryDraft(draft);showView(currentView,{forceRender:true});}
+  lastCloudSyncAt=new Date().toISOString();
+  cloudSyncError=null;
+}
+function reloadCloudData(){
+  if(cloudSyncPromise)return cloudSyncPromise;
+  cloudSyncError=null;
+  cloudSyncPromise=readCloudData().catch(error=>{cloudSyncError=error;throw error;}).finally(()=>{
+    cloudSyncPromise=null;updateCloudSyncStatus();
+  });
+  updateCloudSyncStatus();
+  return cloudSyncPromise;
 }
 
 const $ = s => document.querySelector(s);
@@ -1687,8 +1725,9 @@ function validateEntry(){
   return ok;
 }
 $("#saveMatchBtn").addEventListener("click",async()=>{
-  if(currentRole!=="admin") return toast("当前账号没有录入权限");
+  if(currentRole!=="admin"||!lastCloudSyncAt||cloudSyncError||cloudSyncPromise||entrySaving) return toast("请先完成云端同步再录入");
   if(!validateEntry())return toast("录入校验未通过");
+  entrySaving=true;updateCloudSyncStatus();
   const button=$("#saveMatchBtn"); animateIconClick(button.querySelector('[data-motion-icon="save"]'),{kind:"save"}); button.disabled=true; button.querySelector("[data-save-label]")?.replaceChildren(document.createTextNode("正在保存…"));
   try{
     const selected=entryData().filter(x=>x.selected),matchup=entryMatchupData(),season=$("#entrySeason").value,date=$("#entryDate").value;
@@ -1708,20 +1747,24 @@ $("#saveMatchBtn").addEventListener("click",async()=>{
     };
     const {error}=await sb.rpc("create_match_with_results",{p_payload:payload});
     if(error) throw error;
-    await reloadCloudData();
-    clearEntry(); showView("overview"); toast(`${state.sourceToOfficialMatchId?.[nextId]||nextId} 已保存，精准对位中心已实时更新`);
+    clearEntry();
+    try{await reloadCloudData();showView("overview");toast(`${state.sourceToOfficialMatchId?.[nextId]||nextId} 已保存，精准对位中心已实时更新`);}
+    catch(syncError){console.error(syncError);toast("牌局已保存，但刷新失败，请重新同步，不要重复提交。");}
   }catch(err){console.error(err);toast("保存失败："+(err.message||String(err)));}
-  finally{button.disabled=false;button.querySelector("[data-save-label]")?.replaceChildren(document.createTextNode("保存牌局与精准对位"));}
+  finally{entrySaving=false;updateCloudSyncStatus();button.disabled=false;button.querySelector("[data-save-label]")?.replaceChildren(document.createTextNode("保存牌局与精准对位"));}
 });
 function clearEntry(){
   $$(".entry-score, .matchup-input").forEach(x=>{x.value="";x.classList.remove("pos","neg");}); $("#entryVenue").value="";
   validateEntry();
 }
 $("#clearEntryBtn").addEventListener("click",clearEntry);
-$("#resetDemoBtn").addEventListener("click",async()=>{
+async function manualCloudSync(){
+  if(entrySaving||cloudSyncPromise)return;
   try{await reloadCloudData();toast("已重新同步 Supabase 云端数据");}
   catch(err){toast("同步失败："+(err.message||String(err)));}
-});
+}
+$("#resetDemoBtn").addEventListener("click",manualCloudSync);
+$("#systemRefreshBtn")?.addEventListener("click",manualCloudSync);
 
 function fmtRivalValue(n){const v=Number(n||0);return rivalMode==="average"?`${v>0?"+":""}${v.toFixed(2)}`:fmtScore(v);}
 function fmtRivalEaten(n){const v=Number(n||0);if(!v)return rivalMode==="average"?"0.00":"0";return rivalMode==="average"?`-${v.toFixed(2)}`:`-${Number.isInteger(v)?v:v.toFixed(2)}`;}
@@ -2210,7 +2253,7 @@ async function start(){
 
   const badge=document.querySelector("#accountBadge");
   if(!MOAP_CONFIG.supabaseUrl || !MOAP_CONFIG.supabaseKey){
-    currentRole="readonly";
+    currentRole="readonly";cloudSyncError=new Error("缺少云端配置");updateCloudSyncStatus();
     if(badge){badge.hidden=false;badge.textContent=`认证基线模式 · 缺少云端配置 · ${CERTIFIED_BASELINE_LABEL}`;}
     const entryStatus=$("#entryConnectionStatus"),entryNote=$("#entryConnectionNote");
     if(entryStatus)entryStatus.textContent="基线数据";
@@ -2222,11 +2265,11 @@ async function start(){
 
   try{
     await reloadCloudData();
-    if(badge){badge.hidden=false;badge.textContent="公开直达模式 · 云端已同步 · 可录入";}
+    updateCloudSyncStatus();
   }catch(err){
     console.error(err);
     currentRole="readonly";
-    if(badge){badge.hidden=false;badge.textContent=`认证基线模式 · 云端未授权 · ${CERTIFIED_BASELINE_LABEL}`;}
+    if(badge){badge.hidden=false;badge.textContent=`认证基线模式 · 同步失败 · ${CERTIFIED_BASELINE_LABEL}`;}
     document.querySelector("#healthBadge").textContent=`云端同步失败 · ${CERTIFIED_BASELINE_LABEL}`;
     const entryStatus=$("#entryConnectionStatus"),entryNote=$("#entryConnectionNote");
     if(entryStatus)entryStatus.textContent="未连接";
