@@ -4,7 +4,7 @@ import { calculateOvr, OVR_DIMENSIONS, OVR_MIN_GAMES, aggregateMvpStars } from "
 import { classifyMatch, completeDirectionRows } from "./records-engine.js";
 
 const collator = new Intl.Collator("zh-CN", { numeric: true });
-const officialHonors = HONOR_CATALOG.filter(({ honorId }) => CORE_HONOR_IDS.has(honorId));
+const officialHonors = HONOR_CATALOG.filter(({ honorId,scope }) => CORE_HONOR_IDS.has(honorId)&&!(activeSeasons.has(scope)&&["H001","H003"].includes(honorId)));
 const monthlyHonor = HONOR_CATALOG.find(({ honorId }) => honorId === "H004");
 const sharedFilters = [
   ["all", "全部"],
@@ -43,13 +43,14 @@ export function preparePlayerComparison({ players, matches, goat = [], seasons =
       if (!player || isAbsent || !Number.isFinite(score) || beforeJoin(season, player) || scores.has(playerId)) continue;
       scores.set(playerId, { score, isMvp: isMvp === true });
     }
-    const validRows=(results||[]).filter(r=>scores.has(r.playerId)&&!r.isAbsent&&Number.isFinite(r.score));
+    const validRows=[...scores].map(([playerId,result])=>({playerId,...result}));
     const flags=classifyMatch({...match,results:validRows}).metrics;
     const precise=completeDirectionRows(match,matchupIndex.get(matchId)||[]);
     const direction=precise?new Map(precise.map(row=>[JSON.stringify([row.fromPlayerId,row.toPlayerId]),row.points])):null;
     return { matchId, date, round, season, matchType, venue, format: matchFormatLabel(match), formatKey:matchFormatKey(match), scores,flags,direction };
   });
   const goatByPlayer = new Map(goat.map(({ playerId, goatIndex, rank }) => [playerId, { goatIndex, rank }]));
+  const activeSeasons=new Set(seasons.filter(s=>s.status==="active").map(s=>s.id));
   const honorsByPlayer = new Map(players.map(({ playerId }) => [
     playerId, (honors[playerId] ?? []).filter(({ honorId }) => CORE_HONOR_IDS.has(honorId))
       .map(({ honorId, scope }) => ({ honorId, scope })),
@@ -170,13 +171,13 @@ function advancedMetrics(entries){
  const n=entries.length;if(!n)return {starEfficiency:null,soloWinRate:null,soloLossRate:null,explosionRate:null,dominanceAverage:null};
  return {starEfficiency:aggregateMvpStars(entries,n).totalStars/n,soloWinRate:entries.filter(e=>e.isSoloWin).length/n,soloLossRate:entries.filter(e=>e.isSoloLoss).length/n,explosionRate:entries.filter(e=>e.isExplosion).length/n,dominanceAverage:entries.reduce((a,e)=>a+(e.dominanceMargin||0),0)/n};
 }
-export function comparePlayers(index, aId, bId, season = "all", {type="all",format="all"}={}) {
+export function comparePlayers(index, aId, bId, season = "all", {type="all",format="all",includeTrajectory=true}={}) {
   const a = index.roster.get(aId);
   const b = index.roster.get(bId);
   if (!a || !b || aId === bId) return null;
 
   const players = [a, b];
-  const scopedMatches = index.matches.filter(match=>(season==="all"||match.season===season)&&(type==="all"||match.matchType===(type==="four"?"四人局":"五人局"))&&(format==="all"||match.formatKey===format));
+  const scopedMatches = index.matches.filter(match=>(season==="all"||match.season===season)&&(type==="all"||(type==="four"&&match.matchType==="四人局")||(type==="five"&&match.matchType==="五人局"))&&(format==="all"||match.formatKey===format));
   const details = sharedMatches(scopedMatches, aId, bId);
   const selectedSeasons = season === "all" ? index.seasonIds : index.seasonIds.filter(id => id === season);
   const bySeason = selectedSeasons.map(id => {
@@ -204,9 +205,10 @@ export function comparePlayers(index, aId, bId, season = "all", {type="all",form
   return {
     season,type,format,players,performance,honors,details,shared:summarizeShared(details),bySeason,
     ability,advanced:entries.map(advancedMetrics),precise:summarizePrecise(details),
+    honorGames:players.map(p=>index.matches.filter(m=>(season==="all"||m.season===season)&&m.scores.has(p.playerId)).length),
     monthlyHonors: season === "all" && monthlyHonor ? players.map(({ playerId }) => index.monthsByPlayer.get(playerId)) : null,
     goat: players.map(({ playerId }) => index.goatByPlayer.get(playerId)),
-    trajectory: careerTrajectory(scopedMatches, [aId, bId]),
+    trajectory: includeTrajectory?careerTrajectory(scopedMatches,[aId,bId]):[],
   };
 }
 
@@ -262,7 +264,7 @@ function renderStrength(rows) {
       const bar=gap!==null&&preference!=="none"?`<span class="pc-meter ${signedMetric?"pc-signed-meter":""}" aria-hidden="true"><i style="--pc-meter:${(signedMetric?width/2:width).toFixed(2)}%;--pc-start:${signedMetric?(value<0?50-width/2:50):0}%"></i></span>`:"";
       return `<dd class="pc-${key} pc-metric-${key}${leading?" pc-lead":""}">${value===null&&notes[side]?'<small>'+escape(notes[side])+'</small>':format(value)}${value!==null&&notes[side]?'<small>'+escape(notes[side])+'</small>':""}${bar}${leading?'<span class="pc-sr-only">该项更优</span>':""}</dd>`;
     });
-    const difference=delta==null?"—":format===pct?`${signed(delta*100)} 个百分点`:signed(delta);
+    const difference=delta==null?"—":format===pct?`${signed(Number((delta*100).toFixed(2)))} 个百分点`:signed(Number(delta.toFixed(2)));
     return `<div class="pc-metric"><dt>${escape(label)}${preference==="lower"?'<small>越低越好</small>':""}<small class="pc-delta">A−B ${escape(difference)}</small></dt>${cells.join("")}</div>`;
   }).join("");
 }
@@ -380,7 +382,7 @@ export async function openPlayerCompare(data, { playerId, sourceLabel, canOpen, 
       <p class="pc-muted" data-pc="shared-status" hidden></p><dl class="pc-shared"></dl>
       <h4 class="pc-precise-title">精准对位</h4><div data-pc="precise"></div>
     </section>
-    <section class="pc-section"><h3>荣誉与历史档案</h3><h4>官方荣誉对比</h4><p class="pc-muted">荣誉按赛季全量统计，不随四/五人局及赛制筛选；H004仅列已确认自然月。</p>
+    <section class="pc-section"><h3>荣誉与历史档案</h3><h4>官方荣誉对比</h4><p class="pc-muted">荣誉按赛季全量统计，不随人数及赛制筛选；进行中赛季的H001、H003暂列结果不计入已获荣誉，H004仅列已确认自然月。</p>
       <div class="pc-compare-head"><strong class="pc-a">A 方</strong><strong class="pc-b">B 方</strong></div><dl data-pc="honors"></dl>
       <details class="pc-archive"><summary>赛季表现对比</summary><p class="pc-muted">按筛选范围统计，四人局及五人局分别显示累计／场均积分。</p><div class="pc-table-wrap" tabindex="0" role="region" aria-label="赛季表现对比表格"><table data-pc="season-table"><thead><tr>${["赛季","牌手","累计积分","场均积分","MVP","正分率","四人局","五人局"].map(label=>`<th scope="col">${label}</th>`).join("")}</tr></thead></table></div></details>
       <details class="pc-archive"><summary>逐场交锋明细</summary><div class="pc-section-head pc-detail-head"><h4>共同参赛牌局</h4><div class="pc-filters"><label>明细筛选<select data-pc="outcome">${sharedFilters.map(([key,label])=>`<option value="${key}">${label}</option>`).join("")}</select></label></div></div>
@@ -402,7 +404,7 @@ export async function openPlayerCompare(data, { playerId, sourceLabel, canOpen, 
   if (ids.length >= 2) {
     const get = name => dialog.querySelector(`[data-pc="${name}"]`);
     const a=get("a"),b=get("b"),season=get("season"),type=get("type"),format=get("format");
-    const scope=()=>({type:type.value,format:format.value});
+    const scope=()=>({type:type.value,format:format.value,includeTrajectory:false});
     const table = get("season-table"), outcome = get("outcome");
     const options = ids.map(id => `<option value="${escape(id)}">${escape(index.roster.get(id).name)}</option>`).join("");
     a.innerHTML = b.innerHTML = options;
@@ -430,8 +432,8 @@ export async function openPlayerCompare(data, { playerId, sourceLabel, canOpen, 
         get(`goat-${key}`).innerHTML = `<div><dt>生涯 GOAT 指数</dt><dd>${number(goat?.goatIndex)}</dd></div><div><dt>历史排名</dt><dd>${rank}</dd></div><div><dt>当前范围 OVR</dt><dd>${number(rating.rating)}${rating.provisional?"*":""}</dd></div><div><dt>有效参赛样本</dt><dd>${model.performance[side].games} 场</dd></div>`;
       }
       const honors = model.honors.map(({ name, seasons }) => comparisonRow(name, seasons.map((awards, side) =>
-        awards.length || model.performance[side].games ? awards.length : null), number, seasons.map((awards, side) =>
-        awards.length ? awards.join("、") : model.performance[side].games ? "无获奖赛季" : emptyPerformance(model.performance[side]))));
+        awards.length || model.honorGames[side] ? awards.length : null), number, seasons.map((awards, side) =>
+        awards.length ? awards.join("、") : model.honorGames[side] ? "暂无已获荣誉" : emptyPerformance(model.performance[side]))));
       const cumulative = metricComparison(cumulativeMetrics, model.performance);
       const efficiency=metricComparison(efficiencyMetrics,model.performance.map((row,i)=>({...row,...model.advanced[i]})));
       get("cumulative-title").textContent = model.season === "all" ? "生涯累计" : `${model.season} 累计`;
