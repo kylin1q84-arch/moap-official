@@ -1,9 +1,10 @@
 const EPS = 1e-9;
 const num = value => Number.isFinite(Number(value)) ? Number(value) : 0;
+const validScore = value => (typeof value === "number" || (typeof value === "string" && value.trim() !== "")) && Number.isFinite(Number(value));
 const seasonNumber = value => Number(String(value || "").replace(/\D/g, "")) || 0;
 
 function played(match) {
-  return (match.results || []).filter(result => !result.isAbsent && result.score != null);
+  return (match.results || []).filter(result => !result.isAbsent && validScore(result.score));
 }
 
 function makeCheck(id, item, issues, evidence) {
@@ -75,7 +76,7 @@ export function validateMoapData(players = [], matches = [], matchups = []) {
       if (!playerIds.has(result.playerId)) resultPlayerErrors.push(`${match.matchId}：${result.playerId || "缺失PlayerID"}`);
       if (seenPlayers.has(result.playerId)) duplicateResultPlayers.push(`${match.matchId}：${result.playerId}`);
       seenPlayers.add(result.playerId);
-      if (!result.isAbsent && !Number.isFinite(Number(result.score))) invalidScores.push(`${match.matchId}：${result.playerId}`);
+      if (!result.isAbsent && !validScore(result.score)) invalidScores.push(`${match.matchId}：${result.playerId}`);
     }
   }
 
@@ -99,11 +100,18 @@ export function validateMoapData(players = [], matches = [], matchups = []) {
   const matchById = Object.fromEntries(matches.map(match => [match.matchId, match]));
   const seenMatchupCells = new Set();
   for (const row of matchups || []) {
-    if (!row.matchId || !playerIds.has(row.fromPlayerId) || !playerIds.has(row.toPlayerId) || row.fromPlayerId === row.toPlayerId || !Number.isInteger(Number(row.points))) {
+    if (!row.matchId || !playerIds.has(row.fromPlayerId) || !playerIds.has(row.toPlayerId) || row.fromPlayerId === row.toPlayerId || (!validScore(row.points) || !Number.isInteger(Number(row.points)))) {
       matchupFormatErrors.push(row.id || `${row.matchId || "无场次"}:${row.fromPlayerId || "?"}->${row.toPlayerId || "?"}`);
       continue;
     }
-    if (!matchById[row.matchId]) matchupUnknownMatch.push(row.matchId);
+    const match = matchById[row.matchId];
+    if (!match) matchupUnknownMatch.push(row.matchId);
+    else {
+      const active = new Set(played(match).map(result => result.playerId));
+      if (!active.has(row.fromPlayerId) || !active.has(row.toPlayerId)) {
+        matchupFormatErrors.push(`${row.matchId}：缺席或无有效成绩牌手的方向格 ${row.fromPlayerId}->${row.toPlayerId}`);
+      }
+    }
     const cellKey = `${row.matchId}|${row.fromPlayerId}|${row.toPlayerId}`;
     if (seenMatchupCells.has(cellKey)) matchupDuplicateCells.push(cellKey);
     seenMatchupCells.add(cellKey);
@@ -118,7 +126,7 @@ export function validateMoapData(players = [], matches = [], matchups = []) {
     const activeIds = new Set(active.map(result => result.playerId));
     const expectedCells = active.length * Math.max(0, active.length - 1);
     const actualCells = rows.filter(row => activeIds.has(row.fromPlayerId) && activeIds.has(row.toPlayerId)).length;
-    if (actualCells !== expectedCells) matchupCompletenessErrors.push(`${matchId}：方向格${actualCells}/${expectedCells}`);
+    if (actualCells !== expectedCells || rows.length !== expectedCells) matchupCompletenessErrors.push(`${matchId}：有效方向格${actualCells}/${expectedCells}，实际${rows.length}格`);
 
     const nets = Object.fromEntries(players.map(player => [player.playerId, 0]));
     for (const row of rows) nets[row.fromPlayerId] += num(row.points);

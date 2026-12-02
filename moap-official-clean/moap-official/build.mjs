@@ -31,6 +31,7 @@ const sourceFiles = [
   'goat-production.js',
   'monthly-brief.js',
   'data-validation.js',
+  'cloud-pagination.js',
 ]
 
 await rm(outputDir, { recursive: true, force: true })
@@ -56,16 +57,20 @@ try {
   // 头像资源尚未提供时允许正常构建；后续只需添加 assets/players/*.png。
 }
 
-// Keep the corrected venue in the main application.
-// The Achievement Center is temporarily disabled in production; source is retained.
-const appPath = join(outputDir, 'app.js')
-let appSource = await readFile(appPath, 'utf8')
-const oldCorrectionImport = '"./source-data-corrections.js"'
-if (!appSource.includes(oldCorrectionImport)) {
-  throw new Error('MOAP build failed: source correction import missing in app.js')
+// Use the package release for every local resource, including transitive modules
+// and lazy CSS. Keep third-party pinned URLs and original source files intact.
+const release = JSON.parse(await readFile(join(projectRoot, 'package.json'), 'utf8')).version
+const localFiles = new Set([...sourceFiles, 'config.js'])
+const localReference = /(["'])(\.\/|\/)([\w.-]+\.(?:js|css))(?:\?v=[^"']*)?\1/g
+for (const filename of sourceFiles.filter(name => /\.(?:js|html)$/.test(name))) {
+  const path = join(outputDir, filename)
+  let source = await readFile(path, 'utf8')
+  if (filename === 'app.js' && !source.includes('version:"v'+release+'"')) throw new Error('Release mismatch in app.js')
+  if (filename === 'index.html' && !source.includes('MOAP v'+release)) throw new Error('Release mismatch in index.html')
+  source = source.replace(localReference, (whole, quote, prefix, name) =>
+    localFiles.has(name) ? quote+prefix+name+'?v='+release+quote : whole)
+  await writeFile(path, source, 'utf8')
 }
-appSource = appSource.replace(oldCorrectionImport, '"./source-data-corrections.js?v=2026-10-26-moap0077-venue"')
-await writeFile(appPath, appSource, 'utf8')
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.VITE_SUPABASE_URL || ''
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || ''
@@ -81,7 +86,7 @@ await writeFile(
 
 const indexPath = join(outputDir, 'index.html')
 let indexHtml = await readFile(indexPath, 'utf8')
-indexHtml = indexHtml.replace('/app.js?v=4.9.5-status-svg-fix', '/app.js?v=4.9.7-venue-source-fix')
+// Asset references were normalized above.
 // The retired runtime formerly injected the sidebar, mobile navigation,
 // standalone page, and Personal Center link. They must not be bootstrapped.
 if (indexHtml.includes('/achievements-runtime.js') || indexHtml.includes('/achievements.css')) {
@@ -89,7 +94,7 @@ if (indexHtml.includes('/achievements-runtime.js') || indexHtml.includes('/achie
 }
 await writeFile(indexPath, indexHtml, 'utf8')
 
-console.log('MOAP v3.0.0 build completed successfully.')
+console.log('MOAP v'+release+' build completed successfully.')
 console.log('Supabase URL: configured')
 console.log('Supabase key: configured')
 console.log('Honor details: included')

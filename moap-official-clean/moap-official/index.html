@@ -7,8 +7,8 @@
   <title>MOAP｜五人麻将数据系统</title>
   <meta name="description" content="MOAP 五人麻将数据系统 · 实时分析，记录牌局、牌手表现、历史纪录与对位数据。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061411'/%3E%3Cpath d='M16 46V18h7l9 13 9-13h7v28h-7V29l-9 13-9-13v17z' fill='%23f2d990'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/style.css?v=5.0.8-match-detail-rival-style">
-  <link rel="stylesheet" href="/season-race.css?v=2-unified">
+  <link rel="stylesheet" href="/style.css?v=5.0.9">
+  <link rel="stylesheet" href="/season-race.css?v=5.0.9">
 </head>
 <body>
 
@@ -27,8 +27,8 @@
       </div>
     </div>
     <div class="top-actions">
-      <span class="badge"><span class="dot"></span><span id="healthBadge">系统健康 100%</span></span>
-      <span class="badge" id="accountBadge">公开直达模式 · 可录入</span>
+      <span class="badge"><span class="dot"></span><span id="healthBadge">等待云端同步</span></span>
+      <span class="badge" id="accountBadge">认证基线 · 等待同步</span>
       <button class="btn" id="exportBtn" type="button"><svg class="semantic-icon export-icon" data-motion-icon="download" viewBox="0 0 24 24" aria-hidden="true" focusable="false" pointer-events="none"><path data-icon-part="arrow" d="M12 3v11"></path><path data-icon-part="arrow" d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg><span>导出当前数据</span></button>
     </div>
   </header>
@@ -38,7 +38,7 @@
   <div class="layout">
     <aside class="sidebar">
       <nav id="sidebarNav"></nav>
-      <div class="side-footer"><span><i aria-hidden="true"></i>SUPABASE · 云端数据</span><small>MOAP v2.3.1</small></div>
+      <div class="side-footer"><span><i aria-hidden="true"></i>SUPABASE · 云端数据</span><small>MOAP v5.0.9</small></div>
     </aside>
 
     <main>
@@ -367,6 +367,8 @@
             <div><span>版本</span><h3 id="systemReleaseTitle">版本与发布清单</h3></div>
           </header>
           <dl class="system-manifest" id="versionInfo"></dl>
+          <dl class="system-manifest"><div class="system-manifest-row"><dt>云端同步状态</dt><dd id="cloudSyncStatus" role="status">等待同步</dd></div><div class="system-manifest-row"><dt>最近成功同步（本地时间）</dt><dd id="lastCloudSync">尚未成功同步</dd></div></dl>
+          <button class="btn utility" id="systemRefreshBtn" type="button">重新同步云端</button>
         </section>
       </section>
     </main>
@@ -375,6 +377,6 @@
 <div class="toast" id="toast"></div>
 
 
-  <script type="module" src="/app.js?v=5.0.7-unified-ovr"></script>
+  <script type="module" src="/app.js?v=5.0.9"></script>
 </body>
 </html>
