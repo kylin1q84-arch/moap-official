@@ -32,6 +32,8 @@ const sourceFiles = [
   'monthly-brief.js',
   'data-validation.js',
   'cloud-pagination.js',
+  'scoring-transparency.js',
+  'scoring-transparency.css',
 ]
 
 await rm(outputDir, { recursive: true, force: true })
