@@ -34,6 +34,9 @@ const sourceFiles = [
   'cloud-pagination.js',
   'scoring-transparency.js',
   'scoring-transparency.css',
+  'championship-forecast.js',
+  'championship-forecast-ui.js',
+  'championship-forecast.css',
 ]
 
 await rm(outputDir, { recursive: true, force: true })
