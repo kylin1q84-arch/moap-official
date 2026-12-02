@@ -6914,3 +6914,69 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
 [data-view="records"] .grouped-ranking-breakdown{margin-top:10px}
 @media(max-width:1200px){[data-view="records"] .records-data-filters{grid-template-columns:repeat(2,minmax(0,1fr))}[data-view="records"] .records-data-filters label:nth-child(3){grid-column:1/-1}}
 @media(max-width:340px){[data-view="records"] .records-data-filters{grid-template-columns:1fr}[data-view="records"] .records-data-filters label:nth-child(3){grid-column:auto}}
+
+/* Match detail adopts the same editorial dossier language as Rival detail. */
+#matchModalBackdrop.rival-detail-modal-backdrop{padding:20px;background:rgba(2,9,7,.82);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+#matchModalBackdrop .match-detail-modal{
+  width:min(1360px,100%);max-width:1360px;max-height:90vh;overflow:auto;
+  padding:28px;border:1px solid rgba(215,178,91,.24);border-radius:22px;
+  background:linear-gradient(180deg,rgba(10,35,29,.985),rgba(5,22,18,.99));
+  color:var(--text);box-shadow:0 30px 90px rgba(0,0,0,.52)
+}
+#matchModalBackdrop .match-detail-modal.match-detail-four{width:min(1220px,100%)}
+#matchModalBackdrop .match-detail-modal.match-detail-five{width:min(1360px,100%)}
+#matchModalBackdrop .rival-detail-modal-close{top:13px;right:16px;color:var(--muted);z-index:2}
+#matchModalBackdrop .rival-detail-modal-close:hover{color:var(--gold2)}
+#matchModalBackdrop .match-detail-modal-header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:0 42px 19px 0;border-bottom:1px solid rgba(215,178,91,.2)}
+#matchModalBackdrop .match-detail-modal-header p{margin:0 0 5px;color:rgba(215,178,91,.66);font-size:11px;font-weight:760;letter-spacing:.14em}
+#matchModalBackdrop .match-detail-modal-header h2{margin:8px 0;color:var(--text);font-size:27px}
+#matchModalBackdrop .match-detail-modal-header strong{display:block;color:var(--gold2);font-size:14px}
+#matchModalBackdrop .match-detail-header-badge{flex:0 0 auto;margin:3px 0 0;padding:7px 11px;border:1px solid rgba(215,178,91,.22);border-radius:999px;background:rgba(215,178,91,.07);color:var(--gold2);font-size:11px;font-weight:740;white-space:nowrap}
+#matchModalBackdrop .match-detail-overview{margin-top:21px}
+#matchModalBackdrop .match-detail-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:11px}
+#matchModalBackdrop .match-detail-section-heading>div>span{display:block;margin-bottom:5px;color:rgba(215,178,91,.62);font-size:10px;font-weight:760;letter-spacing:.14em}
+#matchModalBackdrop .match-detail-section-heading h3{margin:0;color:var(--text);font-size:16px;font-weight:700}
+#matchModalBackdrop .match-detail-section-heading>small{color:var(--muted);font-size:11px;text-align:right}
+#matchModalBackdrop .match-detail-result-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:0;border:0;opacity:1}
+#matchModalBackdrop .match-detail-result-strip .match-result-item{
+  min-width:0;display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:8px;align-items:center;
+  padding:13px 12px;border:1px solid rgba(168,183,177,.09);border-radius:12px;
+  background:rgba(255,255,255,.025)
+}
+#matchModalBackdrop .match-detail-result-strip .match-result-item:first-child{padding-left:12px}
+#matchModalBackdrop .match-detail-result-strip .match-result-rank{color:var(--muted);font-size:11px}
+#matchModalBackdrop .match-detail-result-strip .match-result-player{color:var(--text);font-size:12px;font-weight:650}
+#matchModalBackdrop .match-detail-result-strip .match-result-item>b{font-size:17px;text-align:right;font-variant-numeric:tabular-nums}
+#matchModalBackdrop .match-detail-result-strip .match-result-mvp{min-width:25px;color:var(--gold2);font-size:10px;font-weight:760;text-align:right}
+#matchModalBackdrop .match-detail-focus,#matchModalBackdrop .match-detail-empty{margin-top:24px;padding-top:20px;border-top:1px solid rgba(168,183,177,.1)}
+#matchModalBackdrop .match-detail-focus h3,#matchModalBackdrop .match-detail-empty h3{margin:0}
+#matchModalBackdrop .match-detail-empty p{color:var(--muted);font-size:12px;line-height:1.6}
+#matchModalBackdrop .match-detail-matrix-section .matrix-wrap{border-color:rgba(168,183,177,.1);border-radius:13px;background:rgba(4,16,13,.38)}
+#matchModalBackdrop .match-detail-matrix th,#matchModalBackdrop .match-detail-matrix td{border-left-color:transparent;border-right-color:transparent;border-top-color:transparent;border-bottom-color:rgba(168,183,177,.065)}
+#matchModalBackdrop .match-detail-matrix th{background:rgba(4,16,13,.5)}
+#matchModalBackdrop .match-detail-segment-tabs{display:flex;gap:4px;width:max-content;max-width:100%;margin-top:19px;padding:4px;border:0;border-radius:12px;background:rgba(255,255,255,.035)}
+#matchModalBackdrop .match-detail-segment-tabs button{min-width:92px;min-height:36px;padding:8px 15px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:12px}
+#matchModalBackdrop .match-detail-segment-tabs button[aria-selected="true"]{background:rgba(215,178,91,.12);color:var(--gold2)}
+#matchModalBackdrop .match-detail-segment-panel{min-width:0}
+#matchModalBackdrop .match-detail-split-matrix{margin-top:22px;padding-top:20px;border-top:1px solid rgba(168,183,177,.1)}
+#matchModalBackdrop .match-detail-split-matrix>small{display:none}
+@media(max-width:760px){
+  #matchModalBackdrop.rival-detail-modal-backdrop{padding:8px}
+  #matchModalBackdrop .match-detail-modal,#matchModalBackdrop .match-detail-modal.match-detail-four,#matchModalBackdrop .match-detail-modal.match-detail-five{width:100%;max-width:none;padding:19px;border-radius:17px}
+  #matchModalBackdrop .match-detail-modal-header{flex-direction:column;gap:10px;padding-right:35px;padding-bottom:16px}
+  #matchModalBackdrop .match-detail-modal-header h2{font-size:22px}
+  #matchModalBackdrop .match-detail-header-badge{margin:0}
+  #matchModalBackdrop .match-detail-section-heading{align-items:flex-start;flex-direction:column;gap:4px}
+  #matchModalBackdrop .match-detail-section-heading>small{text-align:left}
+  #matchModalBackdrop .match-detail-result-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #matchModalBackdrop .match-detail-result-strip .match-result-item{grid-template-columns:16px minmax(0,1fr) auto;gap:5px;padding:10px 8px}
+  #matchModalBackdrop .match-detail-result-strip .match-result-item:first-child{padding-left:8px}
+  #matchModalBackdrop .match-detail-result-strip .match-result-mvp{grid-column:2/-1;text-align:left;min-height:0}
+  #matchModalBackdrop .match-detail-result-strip .match-result-item>b{font-size:15px}
+  #matchModalBackdrop .match-detail-segment-tabs{display:flex;width:100%;margin-top:16px}
+  #matchModalBackdrop .match-detail-segment-tabs button{flex:1 1 0;min-width:0;padding:8px 5px}
+  #matchModalBackdrop .match-detail-focus,#matchModalBackdrop .match-detail-empty{margin-top:19px;padding-top:17px}
+}
+@media(max-width:360px){
+  #matchModalBackdrop .match-detail-result-strip{grid-template-columns:1fr}
+}

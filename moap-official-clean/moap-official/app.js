@@ -1377,7 +1377,7 @@ let matchDetailSegmentView="full";
 const MATCH_DETAIL_SEGMENT_TABS=[["full","全场"],["first_half","上半场"],["second_half","下半场"]];
 function ensureMatchModal(){
   if($("#matchModalBackdrop"))return;
-  document.body.insertAdjacentHTML("beforeend",`<div class="honor-modal-backdrop" id="matchModalBackdrop" hidden><section class="honor-modal match-detail-modal" role="dialog" aria-modal="true" aria-labelledby="matchModalTitle"><button type="button" class="honor-modal-close" id="matchModalClose" aria-label="关闭">×</button><div id="matchModalBody"></div></section></div>`);
+  document.body.insertAdjacentHTML("beforeend",`<div class="honor-modal-backdrop rival-detail-modal-backdrop" id="matchModalBackdrop" hidden><section class="honor-modal rival-detail-modal match-detail-modal" role="dialog" aria-modal="true" aria-labelledby="matchModalTitle"><button type="button" class="honor-modal-close rival-detail-modal-close" id="matchModalClose" aria-label="关闭">×</button><div id="matchModalBody"></div></section></div>`);
   $("#matchModalBackdrop").addEventListener("mousedown",e=>{if(e.target.id==="matchModalBackdrop")closeMatchModal();});$("#matchModalClose").addEventListener("click",closeMatchModal);
   $("#matchModalBody").addEventListener("click",e=>{
     const tab=e.target.closest("[data-match-detail-view]");
@@ -1437,10 +1437,11 @@ function matchSegmentMatrixHtml(segment){
   });
   return html+'</tbody></table></div><small class="match-detail-note">半场方向格独立保留；每名牌手的方向行合计与该半场得分逐行核对。</small>';
 }
-function splitSessionResultsHtml(rows,{showMvp=true}={}){
+function splitSessionResultsHtml(rows,{showMvp=true,label="分段成绩"}={}){
   const played=(rows||[]).filter(row=>!row.isAbsent&&row.score!=null);
   if(!played.length)return '<p class="match-detail-segment-empty">本段暂无有效成绩。</p>';
-  return `<div class="match-detail-split-results">${played.map(row=>`<div class="match-detail-score-unit"><span class="match-detail-score-player">${escapeHtml(row.player)}</span><span class="match-detail-score-value"><b class="${scoreClass(row.score)}">${fmtScore(row.score)}</b>${showMvp&&row.isMvp?'<small>MVP</small>':""}</span></div>`).join("")}</div>`;
+  const visible=played.map(row=>({...row,isMvp:showMvp&&row.isMvp}));
+  return `<section class="match-detail-overview"><div class="match-detail-section-heading"><div><span>OFFICIAL RESULT</span><h3>${label}</h3></div><small>${played.length} 位牌手 · 按积分排序</small></div>${matchResultStripHtml(visible,{detail:true})}</section>`;
 }
 function splitSessionPanelHtml(match,view,{hasSegments=true}={}){
   const segment=view==="full"?null:(state.matchSegments?.[match.matchId]||[]).find(item=>item.key===view);
@@ -1450,7 +1451,8 @@ function splitSessionPanelHtml(match,view,{hasSegments=true}={}){
   const matrix=view==="full"
     ?(hasPreciseMatchup(match)?singleMatchMatrixHtml(match):`<div class="match-detail-segment-empty">${hasSegments?"本段":"本场"}未记录精准对位数据</div>`)
     :(segment?matchSegmentMatrixHtml(segment):'<div class="match-detail-segment-empty">本段未记录精准对位数据</div>');
-  return `${splitSessionResultsHtml(rows,{showMvp:view==="full"})}<div class="match-detail-split-matrix"><small>精准对位</small>${matrix}</div>`;
+  const label=view==="full"?"全场成绩":view==="first_half"?"上半场成绩":"下半场成绩";
+  return `${splitSessionResultsHtml(rows,{showMvp:view==="full",label})}<section class="record-modal-section match-detail-focus match-detail-matrix-section"><div class="match-detail-section-heading"><div><span>HEAD-TO-HEAD</span><h3>精准对位</h3></div></div>${matrix}</section>`;
 }
 function setMatchDetailSegmentView(view){
   if(!MATCH_DETAIL_SEGMENT_TABS.some(([key])=>key===view)||!matchDetailSegmentMatchId)return;
@@ -1470,13 +1472,16 @@ function setMatchDetailSegmentView(view){
 function openMatchModal(matchId){
   const match=(state.matches||[]).find(m=>m.matchId===matchId);if(!match)return;
   ensureMatchModal();
-  const participants=match.results.filter(r=>!r.isAbsent&&r.score!=null).length;
+  const played=match.results.filter(r=>!r.isAbsent&&r.score!=null).sort((a,b)=>b.score-a.score);
+  const participants=played.length;
   const modal=$("#matchModalBackdrop .match-detail-modal");
   modal?.classList.toggle("match-detail-four",participants===4);
   modal?.classList.toggle("match-detail-five",participants===5);
   const format=matchFormatKey(match)==="split_long"?`<span class="match-format-label"> · ${matchFormatLabel(match)}</span>`:"";
-  const header=`<header class="honor-modal-header"><div><p>${escapeHtml(match.season)} 第${match.round}局 · ${escapeHtml(match.matchType)}${format}</p><h2 id="matchModalTitle">${escapeHtml(match.matchId)} 牌局详情</h2><strong>${escapeHtml(match.date)} · ${escapeHtml(match.venue||"未填写场地")}</strong></div></header>`;
   const hasSegments=hasMatchSegmentEvidence(match.matchId);
+  const preciseAvailable=hasPreciseMatchup(match);
+  const badge=hasSegments?"分段牌局":preciseAvailable?"精准对位已记录":"成绩档案";
+  const header=`<header class="rival-detail-modal-header match-detail-modal-header"><div><p>牌局档案 / ${escapeHtml(match.season)} · 第${match.round}局 · ${escapeHtml(match.matchType)}${format}</p><h2 id="matchModalTitle">${escapeHtml(match.matchId)} 牌局详情</h2><strong>${escapeHtml(match.date)} · ${escapeHtml(match.venue||"未填写场地")}</strong></div><span class="match-detail-header-badge">${badge}</span></header>`;
   matchDetailSegmentMatchId=hasSegments?match.matchId:null;
   matchDetailSegmentView="full";
   if(hasSegments){
@@ -1486,10 +1491,11 @@ function openMatchModal(matchId){
   }else if(matchFormatKey(match)==="split_long"){
     $("#matchModalBody").innerHTML=`${header}<div class="match-detail-segment-panel">${splitSessionPanelHtml(match,"full",{hasSegments:false})}</div>`;
   }else{
-    const precise=hasPreciseMatchup(match)
-      ?`<div class="honor-modal-section match-detail-focus"><h3><span>方向数据</span>本场精准对位数据</h3>${singleMatchMatrixHtml(match)}</div>`
-      :`<div class="honor-modal-section match-detail-empty"><h3><span>可用性</span>本场未启用精准对位记录</h3><p>${firstPreciseMatchId()?`精准对位数据自 ${escapeHtml(firstPreciseMatchId())} 起开始记录。`:"暂无精准对位记录。"}</p></div>`;
-    $("#matchModalBody").innerHTML=`${header}${precise}`;
+    const overview=`<section class="match-detail-overview"><div class="match-detail-section-heading"><div><span>OFFICIAL RESULT</span><h3>全场成绩</h3></div><small>${participants} 位牌手 · 按最终积分排序</small></div>${matchResultStripHtml(played,{detail:true})}</section>`;
+    const precise=preciseAvailable
+      ?`<section class="record-modal-section match-detail-focus match-detail-matrix-section"><div class="match-detail-section-heading"><div><span>HEAD-TO-HEAD</span><h3>本场精准对位</h3></div></div>${singleMatchMatrixHtml(match)}</section>`
+      :`<section class="record-modal-section match-detail-empty"><div class="match-detail-section-heading"><div><span>DATA AVAILABILITY</span><h3>精准对位记录</h3></div></div><p>${firstPreciseMatchId()?`精准对位数据自 ${escapeHtml(firstPreciseMatchId())} 起开始记录。`:"暂无精准对位记录。"}</p></section>`;
+    $("#matchModalBody").innerHTML=`${header}${overview}${precise}`;
   }
   $("#matchModalBackdrop").hidden=false;document.body.classList.add("modal-open");animateMatchDetails($("#matchModalBackdrop"),{open:true});
 }
