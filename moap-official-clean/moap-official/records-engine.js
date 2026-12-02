@@ -102,7 +102,7 @@ function matchEvidence(match, result, extra = {}) {
   };
 }
 
-function classifyMatch(match) {
+export function classifyMatch(match) {
   const rows = played(match);
   const nonNegative = rows.filter(result => num(result.score) >= 0);
   const negative = rows.filter(result => num(result.score) < 0);

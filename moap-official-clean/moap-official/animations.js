@@ -316,7 +316,7 @@ function prepareSectionReveals(root,view){
   clearMotionProps(pendingReveals);pendingReveals=[];
   if(!root?.querySelectorAll)return;
   const selectorByView={
-    overview:".overview-editorial-recap,.monthly-report-card",
+    overview:".season-honor-module,.monthly-report-card",
     status:".status-intelligence-stage"
   };
   const selector=selectorByView[view];
