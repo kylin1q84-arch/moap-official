@@ -6980,3 +6980,15 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
 @media(max-width:360px){
   #matchModalBackdrop .match-detail-result-strip{grid-template-columns:1fr}
 }
+
+/* Full-match analysis, no duplicate result strip. */
+#matchModalBackdrop .match-insight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 16px}
+#matchModalBackdrop .match-insight-grid>div{min-width:0;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.025);border:1px solid rgba(168,183,177,.12)}
+#matchModalBackdrop .match-insight-grid dt{font-size:11px;color:var(--muted)}
+#matchModalBackdrop .match-insight-grid dd{margin:6px 0 0;font-size:14px;font-weight:650;line-height:1.5;overflow-wrap:anywhere}
+#matchModalBackdrop .match-record-events h4{font-size:13px;color:var(--gold2);margin:10px 0}
+#matchModalBackdrop .match-record-events ul{margin:0;padding:0;list-style:none}
+#matchModalBackdrop .match-record-events li{display:grid;grid-template-columns:4em minmax(0,1fr) minmax(0,1fr);gap:8px;padding:9px 0;border-bottom:1px solid rgba(168,183,177,.12);font-size:12px}
+#matchModalBackdrop .match-record-events li span{color:var(--gold2)}
+#matchModalBackdrop .match-record-events li small,#matchModalBackdrop .match-record-events p{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+@media(max-width:680px){#matchModalBackdrop .match-insight-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#matchModalBackdrop .match-insight-grid>div{padding:9px}#matchModalBackdrop .match-record-events li{grid-template-columns:4em minmax(0,1fr)}#matchModalBackdrop .match-record-events li small{grid-column:2}}
