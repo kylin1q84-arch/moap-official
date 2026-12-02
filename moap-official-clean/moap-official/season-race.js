@@ -1,6 +1,5 @@
 import { eligiblePlayers, OVR_DIMENSIONS, OVR_METHODOLOGY } from "./analytics-engine.js?v=unified-ovr";
 import { ovrEvidenceHtml } from "./scoring-transparency.js";
-import { forecastPanelHtml, requestForecast } from "./championship-forecast-ui.js";
 import { createDatasetCache } from "./experience-runtime.js";
 import { buildDataLeaderboard, rankDataLeaderboard, scoredSeasonIds, buildRoundHistory } from "./records-engine.js?v=unified-rankings";
 import { CORE_HONOR_IDS, HONOR_CATALOG } from "./honor-details.js";
@@ -8,7 +7,7 @@ import { isPeakMatch } from "./match-format.js";
 
 const tabs = [
   ["overview", "赛季总览"],
-  ["honors", "官方荣誉争夺"], ["trend", "赛季排名走势"], ["forecast", "争冠预测"],
+  ["honors", "官方荣誉争夺"], ["trend", "赛季排名走势"],
 ];
 const honorCatalog = HONOR_CATALOG.filter(honor => CORE_HONOR_IDS.has(honor.honorId));
 const numericOrder = new Intl.Collator("zh-CN", { numeric: true });
@@ -242,7 +241,6 @@ export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlaye
   const workspace = root.querySelector("#seasonRaceWorkspace");
   const seasonSelect = root.querySelector("#raceSeasonFilter");
   let tab = "overview", trend = "total", selectedSeason, spotlightId, model, currentSeason;
-  let forecastRemaining=5,forecastFormat="mixed",forecastRequest=null;
   const modelCache=createDatasetCache(8);
   workspace.innerHTML = `<div class="race-tabs" role="tablist" aria-label="赛季竞争模块">${tabs.map(([key, label]) =>
     `<button type="button" role="tab" id="race-tab-${key}" aria-controls="race-panel" data-race-tab="${key}">${label}</button>`).join("")}</div>
@@ -251,8 +249,6 @@ export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlaye
   const tabElements = [...workspace.querySelectorAll("[data-race-tab]")];
 
   function renderPanel() {
-    forecastRequest?.abort();forecastRequest=null;
-    panel.setAttribute("aria-busy","false");
     tabElements.forEach(button => {
       const selected = button.dataset.raceTab === tab;
       button.tabIndex = selected ? 0 : -1;
@@ -261,21 +257,6 @@ export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlaye
     panel.setAttribute("aria-labelledby", `race-tab-${tab}`);
     if (tab === "overview") panel.innerHTML = overview(model, currentSeason, getState(), spotlightId);
     if (tab === "honors") panel.innerHTML = honorPanel(model);
-    if (tab === "forecast") {
-      const source=getState(),season=model.season?.id,options={remaining:forecastRemaining,format:forecastFormat};
-      const controller=new AbortController();forecastRequest=controller;
-      panel.setAttribute("aria-busy","true");
-      panel.innerHTML=forecastPanelHtml(source,season,{...options,result:{status:"loading"}});
-      requestForecast(source,season,options,{signal:controller.signal}).then(result=>{
-        if(controller.signal.aborted||forecastRequest!==controller||source!==getState())return;
-        const focus=document.activeElement,selector=panel.contains(focus)&&focus.matches("[data-forecast-horizon]")?"[data-forecast-horizon]":panel.contains(focus)&&focus.matches("[data-forecast-format]")?"[data-forecast-format]":null;
-        panel.innerHTML=forecastPanelHtml(source,season,{...options,result});
-        if(selector&&root.classList.contains("active"))panel.querySelector(selector)?.focus({preventScroll:true});
-      }).catch(error=>{
-        if(controller.signal.aborted||forecastRequest!==controller)return;
-        console.error("Championship forecast",error);panel.innerHTML=empty("争冠预测暂时无法加载，请重新同步数据后重试。");
-      }).finally(()=>{if(forecastRequest===controller){forecastRequest=null;panel.setAttribute("aria-busy","false");}});
-    }
     if (tab === "trend") {
       panel.innerHTML = switchGroup([["total", "累计积分"], ["rank", "排名变化"]], trend, "race-trend", "走势指标")
         + '<p class="race-note">同轮多场牌局合并后排名，牌手从首场有效成绩起进入走势。</p><div class="race-chart"></div>';
@@ -331,17 +312,10 @@ export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlaye
     tabElements[next].focus();
   });
   workspace.addEventListener("change", event => {
-    if(event.target.matches("[data-forecast-horizon], [data-forecast-format]")) {
-      const horizon=event.target.matches("[data-forecast-horizon]");
-      if(horizon)forecastRemaining=Number(event.target.value);else forecastFormat=event.target.value;
-      renderPanel();
-      panel.querySelector(horizon?"[data-forecast-horizon]":"[data-forecast-format]")?.focus({preventScroll:true});
-      return;
-    }
     if (!event.target.matches("[data-race-spotlight]")) return;
     spotlightId = event.target.value;
     renderPanel();
     panel.querySelector("[data-race-spotlight]")?.focus({ preventScroll: true });
   });
-  return { refresh, suspend(){forecastRequest?.abort();forecastRequest=null;panel.setAttribute("aria-busy","false");} };
+  return { refresh };
 }
