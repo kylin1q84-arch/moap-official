@@ -41,9 +41,9 @@ export const ACHIEVEMENT_CATALOG = Object.freeze([
   {id:"ACH020",title:"破百时刻",category:"explosion",rarity:"legendary",description:"单场最终积分达到 +100。",icon:"burst",mark:"100",metric:"score",target:100},
   {id:"ACH021",title:"极境爆发",category:"explosion",rarity:"legendary",description:"单场最终积分达到 +120。",icon:"supernova",mark:"120",metric:"score",target:120},
 
-  {id:"ACH022",title:"稳定序章",category:"streak",rarity:"standard",description:"连续 3 场实际参赛保持非负分。",icon:"chain",mark:"3",metric:"positiveStreak",target:3},
-  {id:"ACH023",title:"五场不败",category:"streak",rarity:"rare",description:"连续 5 场实际参赛保持非负分。",icon:"chain-shield",mark:"5",metric:"positiveStreak",target:5},
-  {id:"ACH024",title:"黄金七连",category:"streak",rarity:"epic",description:"连续 7 场实际参赛保持非负分。",icon:"gold-chain",mark:"7",metric:"positiveStreak",target:7},
+  {id:"ACH022",title:"稳定序章",category:"streak",rarity:"standard",description:"连续 3 场实际参赛保持正分（含0分）。",icon:"chain",mark:"3",metric:"positiveStreak",target:3},
+  {id:"ACH023",title:"五场不败",category:"streak",rarity:"rare",description:"连续 5 场实际参赛保持正分（含0分）。",icon:"chain-shield",mark:"5",metric:"positiveStreak",target:5},
+  {id:"ACH024",title:"黄金七连",category:"streak",rarity:"epic",description:"连续 7 场实际参赛保持正分（含0分）。",icon:"gold-chain",mark:"7",metric:"positiveStreak",target:7},
   {id:"ACH025",title:"双星连耀",category:"streak",rarity:"rare",description:"连续 2 场实际参赛获得 MVP。",icon:"double-star",mark:"2",metric:"mvpStreak",target:2},
   {id:"ACH026",title:"三冠连城",category:"streak",rarity:"legendary",description:"连续 3 场实际参赛获得 MVP。",icon:"triple-crown",mark:"3",metric:"mvpStreak",target:3},
 
