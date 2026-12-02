@@ -4,7 +4,7 @@ import { calculateOvr, OVR_DIMENSIONS, OVR_MIN_GAMES, aggregateMvpStars } from "
 import { classifyMatch, completeDirectionRows } from "./records-engine.js";
 
 const collator = new Intl.Collator("zh-CN", { numeric: true });
-const officialHonors = HONOR_CATALOG.filter(({ honorId,scope }) => CORE_HONOR_IDS.has(honorId)&&(!activeSeasons.has(scope)||(honorId==="H002"&&settledActivePeakSeasons.has(scope))));
+const officialHonors = HONOR_CATALOG.filter(({ honorId }) => CORE_HONOR_IDS.has(honorId));
 const monthlyHonor = HONOR_CATALOG.find(({ honorId }) => honorId === "H004");
 const sharedFilters = [
   ["all", "全部"],
@@ -59,7 +59,7 @@ export function preparePlayerComparison({ players, matches, goat = [], seasons =
       peak[0].results.some(r=>!r.isAbsent&&Number.isFinite(r.score));
   }));
   const honorsByPlayer = new Map(players.map(({ playerId }) => [
-    playerId, (honors[playerId] ?? []).filter(({ honorId }) => CORE_HONOR_IDS.has(honorId))
+    playerId, (honors[playerId] ?? []).filter(({ honorId, scope }) => CORE_HONOR_IDS.has(honorId)&&(!activeSeasons.has(scope)||(honorId==="H002"&&settledActivePeakSeasons.has(scope))))
       .map(({ honorId, scope }) => ({ honorId, scope })),
   ]));
   const monthsByPlayer = new Map(players.map(({ playerId }) => [
