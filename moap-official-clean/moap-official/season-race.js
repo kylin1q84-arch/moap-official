@@ -1,12 +1,13 @@
 import { eligiblePlayers, OVR_DIMENSIONS, OVR_METHODOLOGY } from "./analytics-engine.js?v=unified-ovr";
 import { ovrEvidenceHtml } from "./scoring-transparency.js";
+import { forecastPanelHtml } from "./championship-forecast-ui.js";
 import { buildDataLeaderboard, rankDataLeaderboard, scoredSeasonIds, buildRoundHistory } from "./records-engine.js?v=unified-rankings";
 import { CORE_HONOR_IDS, HONOR_CATALOG } from "./honor-details.js";
 import { isPeakMatch } from "./match-format.js";
 
 const tabs = [
   ["overview", "赛季总览"],
-  ["honors", "官方荣誉争夺"], ["trend", "赛季排名走势"],
+  ["honors", "官方荣誉争夺"], ["trend", "赛季排名走势"], ["forecast", "争冠预测"],
 ];
 const honorCatalog = HONOR_CATALOG.filter(honor => CORE_HONOR_IDS.has(honor.honorId));
 const numericOrder = new Intl.Collator("zh-CN", { numeric: true });
@@ -240,6 +241,7 @@ export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlaye
   const workspace = root.querySelector("#seasonRaceWorkspace");
   const seasonSelect = root.querySelector("#raceSeasonFilter");
   let tab = "overview", trend = "total", selectedSeason, spotlightId, model, currentSeason;
+  let forecastRemaining=5,forecastFormat="mixed";
   workspace.innerHTML = `<div class="race-tabs" role="tablist" aria-label="赛季竞争模块">${tabs.map(([key, label]) =>
     `<button type="button" role="tab" id="race-tab-${key}" aria-controls="race-panel" data-race-tab="${key}">${label}</button>`).join("")}</div>
     <div id="race-panel" class="race-panel" role="tabpanel" tabindex="0"></div>`;
@@ -255,6 +257,10 @@ export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlaye
     panel.setAttribute("aria-labelledby", `race-tab-${tab}`);
     if (tab === "overview") panel.innerHTML = overview(model, currentSeason, getState(), spotlightId);
     if (tab === "honors") panel.innerHTML = honorPanel(model);
+    if (tab === "forecast") {
+      try { panel.innerHTML = forecastPanelHtml(getState(),model.season?.id,{remaining:forecastRemaining,format:forecastFormat}); }
+      catch(error){console.error("Championship forecast",error);panel.innerHTML=empty("争冠预测暂时无法加载，请重新同步数据后重试。");}
+    }
     if (tab === "trend") {
       panel.innerHTML = switchGroup([["total", "累计积分"], ["rank", "排名变化"]], trend, "race-trend", "走势指标")
         + '<p class="race-note">同轮多场牌局合并后排名，牌手从首场有效成绩起进入走势。</p><div class="race-chart"></div>';
@@ -310,6 +316,13 @@ export function createSeasonRace(root, { getState, getCurrentPlayer, onOpenPlaye
     tabElements[next].focus();
   });
   workspace.addEventListener("change", event => {
+    if(event.target.matches("[data-forecast-horizon], [data-forecast-format]")) {
+      const horizon=event.target.matches("[data-forecast-horizon]");
+      if(horizon)forecastRemaining=Number(event.target.value);else forecastFormat=event.target.value;
+      renderPanel();
+      panel.querySelector(horizon?"[data-forecast-horizon]":"[data-forecast-format]")?.focus({preventScroll:true});
+      return;
+    }
     if (!event.target.matches("[data-race-spotlight]")) return;
     spotlightId = event.target.value;
     renderPanel();
