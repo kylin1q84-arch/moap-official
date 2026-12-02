@@ -1,9 +1,10 @@
 {
   "name": "moap-cloud-v2",
-  "version": "2.0.0",
+  "version": "5.0.9",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "test": "npm --prefix moap-official-clean/moap-official test"
   }
 }
