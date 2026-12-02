@@ -7,8 +7,8 @@
   <title>MOAP｜五人麻将数据系统</title>
   <meta name="description" content="MOAP 五人麻将数据系统 · 实时分析，记录牌局、牌手表现、历史纪录与对位数据。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061411'/%3E%3Cpath d='M16 46V18h7l9 13 9-13h7v28h-7V29l-9 13-9-13v17z' fill='%23f2d990'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/style.css?v=5.0.8-match-detail-rival-style">
-  <link rel="stylesheet" href="/season-race.css?v=2-unified">
+  <link rel="stylesheet" href="/style.css?v=5.0.9">
+  <link rel="stylesheet" href="/season-race.css?v=5.0.9">
 </head>
 <body>
 
@@ -27,18 +27,24 @@
       </div>
     </div>
     <div class="top-actions">
-      <span class="badge"><span class="dot"></span><span id="healthBadge">系统健康 100%</span></span>
-      <span class="badge" id="accountBadge">公开直达模式 · 可录入</span>
+      <span class="badge"><span class="dot"></span><span id="healthBadge">等待同步</span></span>
+      <span class="badge" id="accountBadge">公开浏览 · 只读</span>
+      <button class="btn" id="syncBtn" type="button">同步数据</button>
+      <button class="btn" id="adminLoginBtn" type="button">管理员登录</button>
       <button class="btn" id="exportBtn" type="button"><svg class="semantic-icon export-icon" data-motion-icon="download" viewBox="0 0 24 24" aria-hidden="true" focusable="false" pointer-events="none"><path data-icon-part="arrow" d="M12 3v11"></path><path data-icon-part="arrow" d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg><span>导出当前数据</span></button>
     </div>
   </header>
 
+  <div class="sync-status-line" id="syncStatus" role="status" aria-live="polite">等待同步</div>
+  <section class="admin-login-panel" id="adminLoginPanel" hidden aria-label="管理员登录">
+    <form id="adminLoginForm"><h2>管理员登录</h2><p id="authStatus" role="status" aria-live="polite">公开浏览无需登录</p><label>邮箱<input name="email" type="email" autocomplete="username" required></label><label>密码<input name="password" type="password" autocomplete="current-password" required></label><div><button class="btn primary" id="adminLoginSubmit" type="submit">验证并登录</button><button class="btn" id="adminLoginCancel" type="button">取消</button></div></form>
+  </section>
   <div class="mobile-nav" id="mobileNav"></div>
 
   <div class="layout">
     <aside class="sidebar">
       <nav id="sidebarNav"></nav>
-      <div class="side-footer"><span><i aria-hidden="true"></i>SUPABASE · 云端数据</span><small>MOAP v2.3.1</small></div>
+      <div class="side-footer"><span><i aria-hidden="true"></i>SUPABASE · 云端数据</span><small>MOAP v5.0.9</small></div>
     </aside>
 
     <main>
@@ -262,7 +268,7 @@
                 <div class="entry-rule"><b>02</b><div><strong>自动MVP</strong><small>最高分牌手自动标记MVP；若并列最高，则共同MVP。</small></div></div>
                 <div class="entry-rule"><b>03</b><div><strong>精准对位</strong><small>每个方向格独立填写：A→B 与 B→A 不互相反推。正数代表吃分，负数代表被吃分，0也必须明确填写；每名牌手的整行合计必须等于本场得分。</small></div></div>
                 <div class="entry-rule"><b>04</b><div><strong>即时更新</strong><small>保存成功后，总积分、场均、正分率、MVP和新制对位中心立即重算。</small></div></div>
-                <div class="entry-rule"><b>05</b><div><strong>公开模式</strong><small>无需邮箱密码。任何拿到网址的人都可以查看和录入，请避免误操作。</small></div></div>
+                <div class="entry-rule"><b>05</b><div><strong>录入权限</strong><small>公开浏览无需登录；录入须经服务器验证管理员权限。保存前再次校验。</small></div></div>
               </div>
             </details>
           </aside>
@@ -375,6 +381,6 @@
 <div class="toast" id="toast"></div>
 
 
-  <script type="module" src="/app.js?v=5.0.7-unified-ovr"></script>
+  <script type="module" src="/app.js?v=5.0.9"></script>
 </body>
 </html>

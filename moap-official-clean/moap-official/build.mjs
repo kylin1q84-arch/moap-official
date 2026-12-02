@@ -1,6 +1,7 @@
 import { copyFile, cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { RELEASE_VERSION } from './release.js'
 
 const projectRoot = dirname(fileURLToPath(import.meta.url))
 const outputDir = join(projectRoot, 'dist')
@@ -31,6 +32,8 @@ const sourceFiles = [
   'goat-production.js',
   'monthly-brief.js',
   'data-validation.js',
+  'cloud-read.js',
+  'release.js',
 ]
 
 await rm(outputDir, { recursive: true, force: true })
@@ -81,7 +84,8 @@ await writeFile(
 
 const indexPath = join(outputDir, 'index.html')
 let indexHtml = await readFile(indexPath, 'utf8')
-indexHtml = indexHtml.replace('/app.js?v=4.9.5-status-svg-fix', '/app.js?v=4.9.7-venue-source-fix')
+const pkg=JSON.parse(await readFile(join(projectRoot,'package.json'),'utf8'))
+if(pkg.version!==RELEASE_VERSION||!indexHtml.includes('/app.js?v='+RELEASE_VERSION)||!indexHtml.includes('/style.css?v='+RELEASE_VERSION)||!indexHtml.includes('MOAP v'+RELEASE_VERSION))throw new Error('MOAP build failed: inconsistent release versions')
 // The retired runtime formerly injected the sidebar, mobile navigation,
 // standalone page, and Personal Center link. They must not be bootstrapped.
 if (indexHtml.includes('/achievements-runtime.js') || indexHtml.includes('/achievements.css')) {
@@ -89,7 +93,7 @@ if (indexHtml.includes('/achievements-runtime.js') || indexHtml.includes('/achie
 }
 await writeFile(indexPath, indexHtml, 'utf8')
 
-console.log('MOAP v3.0.0 build completed successfully.')
+console.log('MOAP v'+RELEASE_VERSION+' build completed successfully.')
 console.log('Supabase URL: configured')
 console.log('Supabase key: configured')
 console.log('Honor details: included')

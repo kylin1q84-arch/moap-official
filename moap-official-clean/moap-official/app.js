@@ -5,7 +5,9 @@ import { HONOR_CATALOG, OFFICIAL_HONOR_IDS } from "./honor-details.js?v=h004-v2-
 import { calculateHonorSystem, buildMoapStatusCenter, formatMvpStars } from "./analytics-engine.js?v=unified-ovr";
 import { buildRecordCenter, buildDataLeaderboard, buildGroupedDataLeaderboard, RECORD_RANKING_GROUPS, recordRankingSort, scoredSeasonIds } from "./records-engine.js?v=grouped-rankings";
 import { buildProductionGoat as buildGoatSystem, normalizeGoatSnapshot } from "./goat-production.js?v=calibrated-20261201";
-import { validateMoapData } from "./data-validation.js";
+import { validateMoapData } from "./data-validation.js?v=5.0.9";
+import { fetchAllRows, resolveEntryRole } from "./cloud-read.js?v=5.0.9";
+import { MOAP_RELEASE } from "./release.js?v=5.0.9";
 import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
 import { MOAP_CONFIG } from "./config.js";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
@@ -111,14 +113,7 @@ const NAV_GROUPS = [
   {label:"系统",ids:["system","entry"]}
 ];
 
-const MOAP_RELEASE = Object.freeze({
-  version:"v3.0.0",
-  releaseStage:"功能完善版本",
-  releaseDate:"2026-12-01",
-  currentStatus:"GOAT 五维固定评分及月度竞争简报",
-  certification:"LIVE DATA VERIFIED",
-  note:"GOAT：竞技35、MVP15、荣誉20、纪录10、稳定性20；H001/H003=1.0、H002=0.5、H004=0.1。OVR采用统一五维能力模型；荣誉评选与原始数据不变。"
-});
+
 
 
 const VENUE_OVERRIDES = {
@@ -229,16 +224,19 @@ applyAnalyticsToState(state);
 
 const sb = MOAP_CONFIG.supabaseUrl && MOAP_CONFIG.supabaseKey
   ? createClient(MOAP_CONFIG.supabaseUrl, MOAP_CONFIG.supabaseKey, {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+      auth: { persistSession: false, autoRefreshToken: true, detectSessionInUrl: false }
     })
   : null;
-let currentRole="admin",appBooted=false;
+let currentRole="readonly",appBooted=false, cloudSync=null, entrySaving=false, authBusy=false;
+let syncStatus="baseline";
+state.meta={...state.meta,dataSource:"baseline",lastSyncedAt:null};
+state.version.certification="认证基线 · 未实时核验";
 
 function setAuthStatus(message,isError=false,isOk=false){
   const el=document.querySelector("#authStatus"); if(!el)return;
   el.textContent=message; el.className="auth-status"+(isError?" error":isOk?" ok":"");
 }
-function showLogin(){document.querySelector("#authGate").hidden=false;document.querySelector("#appShell").hidden=true;setAuthStatus("等待登录");}
+function showLogin(){const panel=document.querySelector("#adminLoginPanel");if(panel){panel.hidden=false;panel.querySelector("input")?.focus();}setAuthStatus("登录仅用于录入，浏览不需要登录");}
 function clearLegacyRivalState(target){
   const names=(target.players||[]).map(p=>p.name||p.player);
   const net={},history={};
@@ -351,6 +349,7 @@ function buildLiveState(db){
     matches.filter(m=>!season||m.season===season).forEach(m=>{
       const r=m.results.find(x=>x.playerId===pid);if(!r)return;
       if(r.isAbsent){absences++;return;}
+      if(r.score==null||!Number.isFinite(r.score))return;
       played.push({...r,matchType:m.matchType});
       if(Number(r.score)>=0){streak++;bestStreak=Math.max(bestStreak,streak)}else streak=0;
     });
@@ -388,10 +387,11 @@ function buildLiveState(db){
   // 精准对位采用“方向格独立记录”：
   // A→B 与 B→A 是两条独立数据，不要求互为相反数，也绝不通过一侧反推另一侧。
   // points 可为正、负或 0；每名牌手一行所有方向格的合计必须等于该场总分。
-  const matchupRows=(db.matchups||[]).map(x=>({
+  const rawMatchupRows=(db.matchups||[]).map(x=>({
     id:x.id,matchId:x.match_id,fromPlayerId:x.from_player_id,toPlayerId:x.to_player_id,
-    points:Number(x.points),createdAt:x.created_at||null
-  })).filter(x=>Number.isFinite(x.points)&&nameBy[x.fromPlayerId]&&nameBy[x.toPlayerId]&&x.fromPlayerId!==x.toPlayerId);
+    points:x.points,createdAt:x.created_at||null
+  }));
+  const matchupRows=rawMatchupRows.filter(x=>x.points!=null&&String(x.points).trim()!==""&&Number.isFinite(Number(x.points))&&nameBy[x.fromPlayerId]&&nameBy[x.toPlayerId]&&x.fromPlayerId!==x.toPlayerId).map(x=>({...x,points:Number(x.points)}));
   const {rivalNet,rivalHistory,rivalSummary,rivalryMeta}=buildRivalData(players,matches,matchupRows);
 
   const checks=[...normalization.checks];
@@ -404,7 +404,7 @@ function buildLiveState(db){
   pushCheck("DB006","非缺席但缺失 Score",db.results.filter(r=>!r.is_absent&&r.score==null).length,"match_results.score/is_absent");
   checks.push({id:"HONOR_PEAK",item:"每赛季巅峰赛唯一性",found:honorSystem.issues.length,target:"0",result:honorSystem.issues.length?"FAIL":"PASS",evidence:"MOAP巅峰赛冠军",details:honorSystem.issues});
   const matchIds=new Set(db.matches.map(m=>m.id));pushCheck("DB007","Result MatchID 未登记",db.results.filter(r=>!matchIds.has(r.match_id)).length,"match_results→matches");
-  const validation=validateMoapData(players,matches,matchupRows);
+  const validation=validateMoapData(players,matches,rawMatchupRows);
   checks.push(...validation.checks);
   const passCount=checks.filter(x=>x.result==="PASS").length,healthScore=Math.round(passCount/checks.length*100);
   const topGoat=goat.find(row=>row.rank===1),topHonor=officialHonorRanking(players,honorStats)[0];
@@ -414,37 +414,51 @@ function buildLiveState(db){
   return {...JSON.parse(JSON.stringify(CERTIFIED_SNAPSHOT)),meta:{...CERTIFIED_SNAPSHOT.meta,matches:matches.length,results:db.results.length,players:players.length,healthScore},players,seasons,matches,goatMatches,leaderboard,seasonStats,honors,honorBoard:honorSystem.board,honorCatalog:honorSystem.catalog,profiles,goat,goatMethodology:goatSystem.methodology,statusCenter,recordCenter,matchups:matchupRows,matchSegments:normalizeMatchSegments(normalization.segments,players),sourceToOfficialMatchId:normalization.sourceToOfficialMatchId,rawSourceContext:normalization.rawSourceContext,rivalNet,rivalHistory,rivalSummary,rivalryMeta,version,healthChecks:checks};
 }
 
-async function fetchTable(table,columns="*"){
-  const {data,error}=await sb.from(table).select(columns);if(error)throw new Error(`${table}: ${error.message}`);return data||[];
+function syncDataStatus(){
+  const source=state.meta?.dataSource||"baseline",last=state.meta?.lastSyncedAt;
+  const status=syncStatus==="loading"?"正在同步":syncStatus==="error"?"同步失败 · 保留上次数据":source==="cloud"?"云端已同步":"认证基线";
+  const lastLabel=last?new Date(last).toLocaleString("zh-CN",{hour12:false}):CERTIFIED_BASELINE_LABEL;
+  $("#healthBadge").textContent=status+" · "+(state.meta?.healthScore??"—")+"%";
+  $("#accountBadge").textContent=currentRole==="admin"?"管理员 · 已验证":"公开浏览 · 只读";
+  $("#syncStatus").textContent=last?"最后成功同步："+lastLabel:lastLabel;
+  $("#syncBtn").disabled=!!cloudSync||entrySaving||authBusy;
+  $("#adminLoginBtn").textContent=currentRole==="admin"?"退出管理员":"管理员登录";
+  $("#adminLoginBtn").disabled=!sb||authBusy||entrySaving||!!cloudSync;
+  $("#entryConnectionStatus").textContent=source==="cloud"&&syncStatus==="ready"?"已连接":"未就绪";
+  $("#entryConnectionNote").textContent=status;
+  const save=$("#saveMatchBtn");if(save)save.disabled=currentRole!=="admin"||syncStatus!=="ready"||entrySaving||!!cloudSync;
 }
-async function reloadCloudData(){
-  const [players,seasons,matches,results,awards,versions,matchupsResponse]=await Promise.all([
-    fetchTable("players"),fetchTable("seasons"),fetchTable("matches"),fetchTable("match_results"),fetchTable("award_results"),
-    sb.from("system_versions").select("*").order("release_date",{ascending:false}),
-    sb.from("matchup_transfers").select("*")
-  ]);
-  if(versions.error)throw new Error(`system_versions: ${versions.error.message}`);
-  let matchups=[];
-  if(matchupsResponse.error){
-    const message=String(matchupsResponse.error.message||"");
-    const missingTable=matchupsResponse.error.code==="42P01"||matchupsResponse.error.code==="PGRST205"||message.includes("Could not find the table")||message.includes("does not exist");
-    if(!missingTable)throw new Error(`matchup_transfers: ${message}`);
-  }else matchups=matchupsResponse.data||[];
-
-  if(!players.length || !matches.length || !results.length){
-    throw new Error("Supabase 未向公开访客返回数据。请确认 anon 读取策略仍然有效。");
-  }
-
-  await monthlyHonorReady;
-  currentRole="admin";
-  state=buildLiveState({players,seasons,matches,results,awards,versions:versions.data||[],matchups});
-  if(appBooted){renderedViews.clear();initNav();populateSelects();initEntry();showView(currentView,{forceRender:true});}
-  document.querySelector("#healthBadge").textContent=`云端健康 ${state.meta.healthScore}%`;
-  const entryStatus=$("#entryConnectionStatus"),entryNote=$("#entryConnectionNote");
-  if(entryStatus)entryStatus.textContent="已连接";
-  if(entryNote)entryNote.textContent="Supabase 已连接";
+async function reloadCloudData({resetEntry=true}={}){
+  if(cloudSync)return cloudSync;
+  if(!sb)throw new Error("缺少云端配置");
+  syncStatus="loading";
+  cloudSync=(async()=>{
+    const [players,seasons,matches,results,awards,versions,matchups]=await Promise.all([
+      fetchAllRows(sb,"players"),fetchAllRows(sb,"seasons"),fetchAllRows(sb,"matches"),
+      fetchAllRows(sb,"match_results"),fetchAllRows(sb,"award_results"),fetchAllRows(sb,"system_versions",{key:"version"}),
+      fetchAllRows(sb,"matchup_transfers").catch(error=>{
+        if(["42P01","PGRST205"].includes(error.code))return null;
+        throw error;
+      })
+    ]);
+    if(!players.length||!matches.length||!results.length)throw new Error("云端数据为空，未替换当前快照");
+    await monthlyHonorReady;
+    const next=buildLiveState({players,seasons,matches,results,awards,versions,matchups:matchups||[]});
+    if(matchups===null){
+      next.healthChecks.push({id:"SYNC_MATCHUPS",item:"精准对位数据源可用性",found:1,result:"FAIL",evidence:"matchup_transfers 未返回可用表",details:[]});
+      next.meta.healthScore=Math.round(next.healthChecks.filter(c=>c.result==="PASS").length/next.healthChecks.length*100);
+      next.version.formulaIntegrity="CHECK WARNINGS";
+    }
+    next.meta={...next.meta,dataSource:"cloud",lastSyncedAt:new Date().toISOString(),sourceRowCounts:{players:players.length,seasons:seasons.length,matches:matches.length,results:results.length,awards:awards.length,versions:versions.length,matchups:matchups?.length??null}};
+    next.version.certification=next.meta.healthScore===100?"云端数据 · 当前检查通过":"云端数据 · 存在校验异常";
+    currentRole=await resolveEntryRole(sb);
+    state=next;syncStatus="ready";
+    if(appBooted){renderedViews.clear();initNav();populateSelects();if(resetEntry)initEntry();showView(currentView,{forceRender:true,immediate:true});}
+  })();
+  syncDataStatus();
+  try{await cloudSync;}catch(error){syncStatus="error";currentRole="readonly";state.version.certification=state.meta.dataSource==="cloud"?"上次同步数据 · 当前同步失败":"认证基线 · 云端未核验";initNav();if(currentView!=="entry"&&renderedViews.has("system"))renderSystem();throw error;}
+  finally{cloudSync=null;syncDataStatus();}
 }
-
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const fmtScore = n => (n > 0 ? "+" : "") + Number(n).toFixed(Number.isInteger(Number(n)) ? 0 : 2);
@@ -1317,7 +1331,7 @@ $("#openPlayerCompare")?.addEventListener("click", async event => {
     const { players, matches, goat, seasons, honors } = state;
     await openPlayerCompare(structuredClone({ players, matches, goat, seasons, honors }), {
       playerId: currentPlayer,
-      sourceLabel: state.version.version === MOAP_RELEASE.version ? "当前已同步数据" : CERTIFIED_BASELINE_LABEL,
+      sourceLabel: state.meta?.dataSource==="cloud"?(syncStatus==="error"?"上次同步数据":"当前已同步数据"):CERTIFIED_BASELINE_LABEL,
       canOpen: () => currentView === "player",
       returnFocus: trigger,
     });
@@ -1687,10 +1701,12 @@ function validateEntry(){
   return ok;
 }
 $("#saveMatchBtn").addEventListener("click",async()=>{
-  if(currentRole!=="admin") return toast("当前账号没有录入权限");
+  if(entrySaving||cloudSync||syncStatus!=="ready"||currentRole!=="admin")return toast("请先完成同步并验证管理员权限");
   if(!validateEntry())return toast("录入校验未通过");
+  entrySaving=true;let committed=false;
   const button=$("#saveMatchBtn"); animateIconClick(button.querySelector('[data-motion-icon="save"]'),{kind:"save"}); button.disabled=true; button.querySelector("[data-save-label]")?.replaceChildren(document.createTextNode("正在保存…"));
   try{
+    if(await resolveEntryRole(sb)!=="admin"){currentRole="readonly";initNav();throw new Error("管理员权限已失效，请重新登录");}
     const selected=entryData().filter(x=>x.selected),matchup=entryMatchupData(),season=$("#entrySeason").value,date=$("#entryDate").value;
     if(!date) throw new Error("请选择牌局日期");
     const sourceContext=state.rawSourceContext;
@@ -1708,10 +1724,11 @@ $("#saveMatchBtn").addEventListener("click",async()=>{
     };
     const {error}=await sb.rpc("create_match_with_results",{p_payload:payload});
     if(error) throw error;
+    committed=true;
     await reloadCloudData();
     clearEntry(); showView("overview"); toast(`${state.sourceToOfficialMatchId?.[nextId]||nextId} 已保存，精准对位中心已实时更新`);
-  }catch(err){console.error(err);toast("保存失败："+(err.message||String(err)));}
-  finally{button.disabled=false;button.querySelector("[data-save-label]")?.replaceChildren(document.createTextNode("保存牌局与精准对位"));}
+  }catch(err){console.error(err);if(committed){clearEntry();toast("牌局已保存，但同步失败，请重新同步，不要重复录入。");}else toast("保存未确认："+(err.message||String(err))+"；如网络中断，请先同步核对牌局编号。");}
+  finally{entrySaving=false;button.querySelector("[data-save-label]")?.replaceChildren(document.createTextNode("保存牌局与精准对位"));syncDataStatus();}
 });
 function clearEntry(){
   $$(".entry-score, .matchup-input").forEach(x=>{x.value="";x.classList.remove("pos","neg");}); $("#entryVenue").value="";
@@ -1719,8 +1736,9 @@ function clearEntry(){
 }
 $("#clearEntryBtn").addEventListener("click",clearEntry);
 $("#resetDemoBtn").addEventListener("click",async()=>{
+  if(entrySaving||cloudSync||!confirm("重新同步会清空当前未保存录入，是否继续？"))return;
   try{await reloadCloudData();toast("已重新同步 Supabase 云端数据");}
-  catch(err){toast("同步失败："+(err.message||String(err)));}
+  catch(err){toast("同步失败，保留当前数据："+(err.message||String(err)));}
 });
 
 function fmtRivalValue(n){const v=Number(n||0);return rivalMode==="average"?`${v>0?"+":""}${v.toFixed(2)}`:fmtScore(v);}
@@ -2134,7 +2152,7 @@ function renderSystem(){
   const healthScore=meta.healthScore;
   const healthScoreNumber=Number(healthScore);
   const healthValue=healthScore===undefined||healthScore===null||healthScore===""?"—":`${present(healthScore)}%`;
-  const healthVerified=healthScoreNumber===100;
+  const healthVerified=healthScoreNumber===100&&meta.dataSource==="cloud"&&syncStatus==="ready";
   const matchesCount=Array.isArray(state.matches)?state.matches.length:0;
   const resultCount=meta.results===undefined||meta.results===null||meta.results===""?"—":`${present(meta.results)} 条牌局成绩`;
   $("#systemHealthValue").textContent=healthValue;
@@ -2159,7 +2177,7 @@ function renderSystem(){
   }).join(""):"<div class=\"system-audit-empty\"><strong>暂无可用审计检查</strong><span>暂无可用数据检查</span></div>";
   $("#systemAuditPassCount").textContent=`${passCount} / ${totalChecks} 通过`;
   $("#versionInfo").innerHTML=[
-    ["发布日期",version.releaseDate],["发布阶段",version.releaseStage],["当前状态",version.currentStatus],
+    ["数据来源",meta.dataSource==="cloud"?"云端同步快照":"认证基线快照"],["最后成功同步",meta.lastSyncedAt?new Date(meta.lastSyncedAt).toLocaleString("zh-CN",{hour12:false}):"尚未同步"],["同步状态",syncStatus==="error"?"失败 · 保留快照":syncStatus==="ready"?"成功":"未完成"],["发布日期",version.releaseDate],["发布阶段",version.releaseStage],["当前状态",version.currentStatus],
     ["GOAT 模型",state.goatMethodology||"GOAT 五维固定评分模型"],["版本说明",version.note]
   ].map(([label,value])=>`<div class="system-manifest-row"><dt>${label}</dt><dd>${present(value)}</dd></div>`).join("");
 }
@@ -2167,8 +2185,8 @@ function renderSystem(){
 $("#exportBtn").addEventListener("click",()=>{
   animateIconClick($("#exportBtn [data-motion-icon='download']"),{kind:"download"});
   const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json;charset=utf-8"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="MOAP_cloud_data.json";a.click();URL.revokeObjectURL(a.href);
-  toast("当前云端数据快照已导出");
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=state.meta?.dataSource==="cloud"?"MOAP_cloud_data.json":"MOAP_baseline_data.json";a.click();URL.revokeObjectURL(a.href);
+  toast("当前显示的数据快照已导出");
 });
 
 
@@ -2192,49 +2210,44 @@ function boot(){
   showView("overview",{immediate:true});appBooted=true;
 }
 
-async function start(){
-  const gate=document.querySelector("#authGate");
-  if(gate) gate.hidden=true;
-  document.querySelector("#appShell").hidden=false;
-
-  // 先显示认证基线快照，再同步 Supabase 实时数据。
-  // 即使网络、API Key 或 RLS 出错，页面也不会再变成空白数据。
-  if(!appBooted)boot();
-  const snapshot = state;
-  void monthlyHonorReady.then(() => {
-    if (!monthlyHonorSupport || state !== snapshot) return;
-    const system = mergeMonthlyHonorSystem({ honors: snapshot.honors, board: snapshot.honorBoard }, snapshot.players, snapshot.matches);
-    snapshot.honorBoard = system.board;
-    if (renderedViews.has("overview")) renderMonthlyReport();
-  });
-
-  const badge=document.querySelector("#accountBadge");
-  if(!MOAP_CONFIG.supabaseUrl || !MOAP_CONFIG.supabaseKey){
-    currentRole="readonly";
-    if(badge){badge.hidden=false;badge.textContent=`认证基线模式 · 缺少云端配置 · ${CERTIFIED_BASELINE_LABEL}`;}
-    const entryStatus=$("#entryConnectionStatus"),entryNote=$("#entryConnectionNote");
-    if(entryStatus)entryStatus.textContent="基线数据";
-    if(entryNote)entryNote.textContent=`当前使用${CERTIFIED_BASELINE_LABEL}`;
-    initNav();
-    toast(`缺少 Supabase 配置，当前显示${CERTIFIED_BASELINE_LABEL}。`);
-    return;
-  }
-
+$("#syncBtn").addEventListener("click",async()=>{
+  if(entrySaving||cloudSync||authBusy)return;
+  if(currentView==="entry"){toast("请先完成或清空当前录入，再使用录入页的同步按钮");return;}
+  try{await reloadCloudData();toast("云端数据同步完成");}catch(error){toast("同步失败，保留当前快照");}
+});
+$("#adminLoginBtn").addEventListener("click",async()=>{
+  if(!sb||entrySaving||cloudSync||authBusy)return;
+  if(currentRole!=="admin"){showLogin();return;}
+  if(currentView==="entry"&&!confirm("退出管理员将离开录入页面，是否继续？"))return;
+  authBusy=true;syncDataStatus();
+  try{const {error}=await sb.auth.signOut({scope:"local"});if(error)throw error;currentRole="readonly";initNav();showView("overview",{immediate:true});toast("已退出管理员");}
+  catch(error){toast("退出失败，请重试");}
+  finally{authBusy=false;syncDataStatus();}
+});
+$("#adminLoginCancel").addEventListener("click",()=>{$("#adminLoginPanel").hidden=true;$("#adminLoginForm").reset();});
+$("#adminLoginForm").addEventListener("submit",async event=>{
+  event.preventDefault();if(!sb||cloudSync||authBusy||entrySaving)return;
+  authBusy=true;const form=event.currentTarget,submit=$("#adminLoginSubmit");submit.disabled=true;syncDataStatus();
   try{
+    const {error}=await sb.auth.signInWithPassword({email:form.elements.email.value.trim(),password:form.elements.password.value});if(error)throw error;
+    if(await resolveEntryRole(sb)!=="admin"){await sb.auth.signOut({scope:"local"});throw new Error("账号没有经服务器确认的管理员权限");}
     await reloadCloudData();
-    if(badge){badge.hidden=false;badge.textContent="公开直达模式 · 云端已同步 · 可录入";}
-  }catch(err){
-    console.error(err);
-    currentRole="readonly";
-    if(badge){badge.hidden=false;badge.textContent=`认证基线模式 · 云端未授权 · ${CERTIFIED_BASELINE_LABEL}`;}
-    document.querySelector("#healthBadge").textContent=`云端同步失败 · ${CERTIFIED_BASELINE_LABEL}`;
-    const entryStatus=$("#entryConnectionStatus"),entryNote=$("#entryConnectionNote");
-    if(entryStatus)entryStatus.textContent="未连接";
-    if(entryNote)entryNote.textContent=`当前使用${CERTIFIED_BASELINE_LABEL}`;
-    initNav();
-    if(currentView==="entry") currentView="overview";
-    showView(currentView);
-    toast(`云端同步失败，当前显示${CERTIFIED_BASELINE_LABEL}：${err.message||String(err)}`);
-  }
+    if(currentRole!=="admin")throw new Error("权限验证未通过");
+    $("#adminLoginPanel").hidden=true;form.reset();toast("管理员权限已验证");showView("entry",{immediate:true});
+  }catch(error){currentRole="readonly";await sb.auth.signOut({scope:"local"}).catch(()=>{});initNav();setAuthStatus("登录或权限核验失败："+(error.message||String(error)),true);}
+  finally{form.elements.password.value="";submit.disabled=false;authBusy=false;syncDataStatus();}
+});
+async function start(){
+  if(!appBooted)boot();
+  syncDataStatus();
+  const snapshot=state;
+  void monthlyHonorReady.then(()=>{
+    if(!monthlyHonorSupport||state!==snapshot)return;
+    const system=mergeMonthlyHonorSystem({honors:snapshot.honors,board:snapshot.honorBoard},snapshot.players,snapshot.matches);
+    snapshot.honorBoard=system.board;
+    if(renderedViews.has("overview"))renderMonthlyReport();
+  });
+  if(!sb){syncStatus="error";syncDataStatus();return;}
+  try{await reloadCloudData();}catch(error){console.error(error);toast("云端同步失败，当前保留认证基线");}
 }
 start();

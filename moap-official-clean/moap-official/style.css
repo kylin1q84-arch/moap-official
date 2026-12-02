@@ -6980,3 +6980,8 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
 @media(max-width:360px){
   #matchModalBackdrop .match-detail-result-strip{grid-template-columns:1fr}
 }
+
+/* Release 5.0.9: sync status and scoped admin form. */
+.sync-status-line{color:var(--muted);font-size:12px;padding:0 4px 10px;overflow-wrap:anywhere}
+.admin-login-panel{max-width:440px;margin:12px auto 24px;padding:22px;border:1px solid var(--line);border-radius:17px;background:var(--panel)}
+.admin-login-panel[hidden]{display:none}.admin-login-panel form{display:grid;gap:12px}.admin-login-panel h2{font-size:21px;margin:0}.admin-login-panel p{color:var(--muted);font-size:12px;margin:0}.admin-login-panel label{display:grid;gap:6px}.admin-login-panel input{width:100%;min-width:0}.admin-login-panel form>div{display:flex;gap:8px;flex-wrap:wrap}.admin-login-panel .error{color:var(--red,#fca5a5)}
