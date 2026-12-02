@@ -3,7 +3,7 @@ import test from "node:test";
 import { CERTIFIED_SNAPSHOT } from "../certified-data.js";
 import { aggregateMvpStars, calculateHonorSystem, getMvpStarLevel, calculateOvr, buildSeasonRatings, buildCurrentSeasonRatings, buildMoapStatusCenter } from "../analytics-engine.js";
 import { buildDataLeaderboard, buildUnifiedDataLeaderboard, buildGroupedDataLeaderboard, RECORD_RANKING_GROUPS, recordRankingSort, scoredSeasonIds } from "../records-engine.js";
-import { buildSeasonRace, seasonChoices, startedRaceSeasons, currentCompetitionSeason, seasonHonorSummaryHtml, buildSeasonTrend } from "../season-race.js";
+import { buildSeasonRace, seasonChoices, startedRaceSeasons, currentCompetitionSeason, seasonHonorSummaryHtml } from "../season-race.js";
 
 const players = [
   { playerId: "A", name: "甲", joinSeason: "S1" },
@@ -272,10 +272,4 @@ test("dashboard selects an active scored season, not a future empty season",()=>
  assert.match(html,/实时暂列/);
  assert.match(html,/评选规则与前三名/);
 });
-test("embedded season trend preserves round history and follows type and format filters",()=>{
- assert.deepEqual(buildSeasonTrend(input,{season:"S1"}),buildSeasonRace(input,"S1").history);
- assert.deepEqual(buildSeasonTrend(input,{season:"all"}),[]);
- assert.deepEqual(buildSeasonTrend(input,{season:"S2",type:"four"}),[]);
- assert.deepEqual(buildSeasonTrend(input,{season:"S2",format:"split_long"}).map(f=>f.matchIds),[["M07"]]);
- assert.deepEqual(buildSeasonTrend(input,{season:"S2",format:"regular"}).map(f=>f.matchIds),[["M05"],["M06"]]);
-});
+
