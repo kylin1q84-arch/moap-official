@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {execFileSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import {createDatasetCache,groupByMatchId,debounceLatest} from "../experience-runtime.js";
+import {requestForecast,forecastPanelHtml} from "../championship-forecast-ui.js";
+import {forecastSeason} from "../championship-forecast.js";
+
+test("bounded dataset cache memoizes null, evicts oldest, resets across sync and never stores errors",()=>{
+ const cache=createDatasetCache(2),a={},b={};let calls=0;
+ const compute=()=>{calls++;return null;};
+ assert.equal(cache.get(a,"x",compute),null);
+ assert.equal(cache.get(a,"x",compute),null);assert.equal(calls,1);
+ cache.get(a,"y",()=>1);cache.get(a,"z",()=>2);
+ cache.get(a,"x",compute);assert.equal(calls,2);
+ cache.get(b,"x",compute);assert.equal(calls,3);
+ assert.throws(()=>cache.get(b,"fail",()=>{throw Error("x");}));
+ assert.equal(cache.get(b,"fail",()=>42),42);
+ cache.clear();cache.get(b,"x",compute);assert.equal(calls,4);
+});
+test("match index preserves original rows and order",()=>{
+ const rows=[{matchId:"a",points:1},{matchId:"b",points:2},{matchId:"a",points:3}];
+ const index=groupByMatchId(rows);
+ assert.deepEqual(index.get("a"),[rows[0],rows[2]]);
+ assert.equal(index.get("b")[0],rows[1]);assert.equal(index.get("c"),undefined);
+});
+test("debounced typing only triggers latest input, and navigation can cancel",async()=>{
+ const seen=[],run=debounceLatest(x=>seen.push(x),10);
+ run("a");run("ab");run("abc");assert.equal(run.pending(),true);
+ await new Promise(r=>setTimeout(r,50));assert.deepEqual(seen,["abc"]);
+ assert.equal(run.pending(),false);run("cancel");run.cancel();
+ await new Promise(r=>setTimeout(r,30));assert.deepEqual(seen,["abc"]);
+});
+const players=["A","B","C","D","E"].map(playerId=>({playerId,name:playerId,joinSeason:"S1"}));
+function source(){
+ return {players,seasons:[{id:"S3",status:"active"}],matches:Array.from({length:6},(_,i)=>({matchId:"M"+i,season:"S3",round:i+1,date:"2026-11-01",matchType:"五人局",status:"official",results:players.map((p,j)=>({playerId:p.playerId,score:j===i%5?40:-10,isMvp:j===i%5,isAbsent:false}))}))};
+}
+const opts={remaining:5,format:"mixed"};
+test("worker result agrees with original simulation; switching source cannot reuse stale cache",async()=>{
+ const previous=globalThis.Worker;let starts=0,stops=0;
+ globalThis.Worker=class {
+  constructor(){starts++;}
+  postMessage({state,season,options}){queueMicrotask(()=>this.onmessage({data:{ok:true,result:forecastSeason(state,season,options)}}));}
+  terminate(){stops++;}
+ };
+ try{
+  const s=source(),expected=forecastSeason(s,"S3",opts);
+  assert.deepEqual(await requestForecast(s,"S3",opts),expected);
+  assert.deepEqual(await requestForecast(s,"S3",opts),expected);
+  assert.equal(starts,1);assert.equal(stops,1);
+  await requestForecast(source(),"S3",opts);assert.equal(starts,2);
+ }finally{if(previous===undefined)delete globalThis.Worker;else globalThis.Worker=previous;}
+});
+test("abort terminates worker without calculating stale results, blocked worker falls back",async()=>{
+ const previous=globalThis.Worker;let stopped=0;
+ globalThis.Worker=class {postMessage(){} terminate(){stopped++;}};
+ try{
+  const controller=new AbortController(),s=source(),task=requestForecast(s,"S3",opts,{signal:controller.signal});
+  controller.abort();await assert.rejects(task,{name:"AbortError"});assert.equal(stopped,1);
+  globalThis.Worker=class {constructor(){throw Error("blocked");}};
+  assert.deepEqual(await requestForecast(s,"S3",opts),forecastSeason(s,"S3",opts));
+  assert.match(forecastPanelHtml(s,"S3",{...opts,result:{status:"loading"}}),/正在模拟/);
+ }finally{if(previous===undefined)delete globalThis.Worker;else globalThis.Worker=previous;}
+});
+test("updated browser modules parse",()=>{
+ for(const file of ["../app.js","../animations.js","../season-race.js","../championship-forecast-ui.js","../championship-forecast-worker.js"]){
+  execFileSync(process.execPath,["--check",fileURLToPath(new URL(file,import.meta.url))]);
+ }
+});
