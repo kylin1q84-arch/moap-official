@@ -1,12 +1,12 @@
 import { buildProductionGoat } from "./goat-production.js?v=calibrated-20261201";
-import { buildRecordCenter, buildDataLeaderboard } from "./records-engine.js?v=season-race-2";
+import { buildExtendedRecordView, buildDataLeaderboard } from "./records-engine.js?v=season-race-2";
 
 const monthOf = match => String(match.date||"").slice(0,7);
 const compareMatch = (a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.round||0)-Number(b.round||0)||String(a.matchId).localeCompare(String(b.matchId));
 const played = r => r && !r.isAbsent && r.score!=null && Number.isFinite(Number(r.score));
 const eq=(a,b)=>Math.abs(a-b)<1e-9;
 
-export function buildMonthlyBrief(players,matches,honors,month){
+export function buildMonthlyBrief(players,matches,honors,month,matchups=[]){
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return null;
   const ordered=[...matches].filter(m=>(m.status==null||m.status==="official")&&/^\d{4}-\d{2}-\d{2}$/.test(String(m.date))).sort(compareMatch);
   const before=ordered.filter(m=>monthOf(m)<month);
@@ -33,9 +33,9 @@ export function buildMonthlyBrief(players,matches,honors,month){
   let last=null,rank=0;
   standings.forEach((r,i)=>{if(!r.games){r.rank=null;return;}if(!last||!eq(r.total,last.total)||!eq(r.average,last.average))rank=i+1;r.rank=rank;last=r;});
   const events=[];
-  let prev=buildRecordCenter(players,before).views?.all?.all||{};
+  let prev=buildExtendedRecordView(players,before,{matchups});
   for(let i=0;i<during.length;i++){
-    const match=during[i],next=buildRecordCenter(players,[...before,...during.slice(0,i+1)]).views?.all?.all||{};
+    const match=during[i],next=buildExtendedRecordView(players,[...before,...during.slice(0,i+1)],{matchups});
     for(const section of ["single","continuous"]){
       for(const record of next[section]||[]){
         if(record.value==null)continue;

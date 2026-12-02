@@ -3,7 +3,7 @@ import { CERTIFIED_SNAPSHOT } from "./certified-data.js";
 const CERTIFIED_BASELINE_LABEL = `认证基线快照 · 截至 ${CERTIFIED_SNAPSHOT.meta.releaseDate} · ${CERTIFIED_SNAPSHOT.meta.matches} 场`;
 import { HONOR_CATALOG, OFFICIAL_HONOR_IDS } from "./honor-details.js?v=h004-v2-five-criteria";
 import { calculateHonorSystem, buildMoapStatusCenter, formatMvpStars } from "./analytics-engine.js?v=unified-ovr";
-import { buildRecordCenter, buildDataLeaderboard, buildGroupedDataLeaderboard, RECORD_RANKING_GROUPS, recordRankingSort, scoredSeasonIds } from "./records-engine.js?v=grouped-rankings";
+import { buildRecordCenter, buildExtendedRecordCenter, buildDataLeaderboard, buildGroupedDataLeaderboard, RECORD_RANKING_GROUPS, recordRankingSort, scoredSeasonIds } from "./records-engine.js?v=grouped-rankings";
 import { buildProductionGoat as buildGoatSystem, normalizeGoatSnapshot } from "./goat-production.js?v=calibrated-20261201";
 import { validateMoapData } from "./data-validation.js";
 import { fetchAllRows } from "./cloud-pagination.js";
@@ -118,12 +118,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.4.2",
-  releaseStage:"记录中心精简",
+  version:"v5.5.0",
+  releaseStage:"历史纪录体系扩展",
   releaseDate:"2026-12-02",
-  currentStatus:"综合数据榜 · 历史纪录",
+  currentStatus:"11项单场纪录 · 15项连续纪录",
   certification:"LIVE DATA VERIFIED",
-  note:"移除记录中心独立赛季走势图，保留综合数据榜、历史纪录及个人中心生涯轨迹；原始数据、统计、评分和荣誉规则不变。"
+  note:"扩展单场及连续纪录至26项，完整精准对位核验后纳入四项方向纪录。新增纪录不纳入GOAT，隐藏重复MVP最高积分展示但原评分资格保持不变。"
 });
 
 
@@ -195,7 +195,7 @@ function applyAnalyticsToState(target){
   target.honors=honors;
   target.honorBoard=honorSystem.board;
   target.honorCatalog=honorSystem.catalog;
-  target.recordCenter=buildRecordCenter(target.players,orderedMatches);
+  target.recordCenter=buildExtendedRecordCenter(target.players,orderedMatches,target.recordMatchups??target.matchups??[]);
   const goatMatches=normalizeGoatSnapshot(orderedMatches);
   target.goatMatches=goatMatches;
   const previousMatches=goatMatches.slice(0,-1);
@@ -420,7 +420,7 @@ function buildLiveState(db){
   const awardWinners=id=>seasonIds.map(s=>{const row=honorSystem.board.find(a=>a.scope===s&&a.honorId===id);return row?.winners?.length?`${s} ${row.winners.join("/")}`:null}).filter(Boolean).join("；")||"暂无";
   const version={...CERTIFIED_SNAPSHOT.version,...MOAP_RELEASE,formulaIntegrity:healthScore===100?"PASS":"CHECK WARNINGS",currentGoat:topGoat?.player||"—",goatIndex:topGoat?.goatIndex||0,honorKing:topHonor?`${players.find(p=>p.playerId===topHonor.playerId)?.name||topHonor.playerId} · ${topHonor.honorCount}次荣誉`:"—",seasonMvp:awardWinners("H003"),scoringKing:"已由记录中心替代"};
   const statusCenter=buildMoapStatusCenter(players,matches,seasonSystem.honors);
-  return {...JSON.parse(JSON.stringify(CERTIFIED_SNAPSHOT)),meta:{...CERTIFIED_SNAPSHOT.meta,matches:matches.length,results:db.results.length,players:players.length,healthScore},players,seasons,matches,goatMatches,leaderboard,seasonStats,honors,honorBoard:honorSystem.board,honorCatalog:honorSystem.catalog,profiles,goat,goatMethodology:goatSystem.methodology,statusCenter,recordCenter,matchups:validMatchupRows,matchSegments:normalizeMatchSegments(normalization.segments,players),sourceToOfficialMatchId:normalization.sourceToOfficialMatchId,rawSourceContext:normalization.rawSourceContext,rivalNet,rivalHistory,rivalSummary,rivalryMeta,version,healthChecks:checks};
+  return {...JSON.parse(JSON.stringify(CERTIFIED_SNAPSHOT)),meta:{...CERTIFIED_SNAPSHOT.meta,matches:matches.length,results:db.results.length,players:players.length,healthScore},players,seasons,matches,goatMatches,leaderboard,seasonStats,honors,honorBoard:honorSystem.board,honorCatalog:honorSystem.catalog,profiles,goat,goatMethodology:goatSystem.methodology,statusCenter,recordCenter:buildExtendedRecordCenter(players,matches,matchupRows),recordMatchups:matchupRows,matchups:validMatchupRows,matchSegments:normalizeMatchSegments(normalization.segments,players),sourceToOfficialMatchId:normalization.sourceToOfficialMatchId,rawSourceContext:normalization.rawSourceContext,rivalNet,rivalHistory,rivalSummary,rivalryMeta,version,healthChecks:checks};
 }
 
 const CLOUD_TABLE_KEYS={
@@ -915,7 +915,7 @@ function renderMonthlyReport(){
   if(!monthlyReportMonth||!months.includes(monthlyReportMonth)||(!monthlyReportMonthTouched&&monthlyReportMonth!==months[0]))monthlyReportMonth=months[0]||"";
   select.innerHTML=months.map(m=>`<option value="${m}">${monthLabel(m)}</option>`).join("")||'<option value="">暂无月份</option>';select.value=monthlyReportMonth;
   const holder=$("#monthlyReport"),month=monthlyReportMonth;
-  const brief=monthlyBriefCache.get(state,month,()=>buildMonthlyBrief(state.players||[],state.goatMatches||[],state.honors||{},month));
+  const brief=monthlyBriefCache.get(state,month,()=>buildMonthlyBrief(state.players||[],state.goatMatches||[],state.honors||{},month,state.recordMatchups??state.matchups??[]));
   if(!brief){holder.innerHTML='<div class="empty">该月份暂无正式牌局。</div>';return;}
   const award=(state.honorBoard||[]).find(item=>item.honorId==="H004"&&item.scope===month);
   const standingRows=brief.standings.map(r=>`<tr><td><span class="rank ${r.rank===1?"top":""}">${r.rank??"—"}</span></td><td>${escapeHtml(r.player)}</td><td>${r.games}</td><td class="${r.games?scoreClass(r.total):""}">${r.games?fmtScore(r.total):"—"}</td><td>${fmtAvg(r.average)}</td><td>${r.seasonChanges.map(s=>`<span class="monthly-season-change">${escapeHtml(s.season)} · ${escapeHtml(monthlyRankChange(s.before,s.after))}</span>`).join("")||"—"}</td></tr>`).join("");
@@ -1081,8 +1081,8 @@ function recordLedgerMobileHtml(records){
   return records.map(record=>`<button type="button" class="records-mobile-record" data-record-id="${escapeHtml(record.id)}" aria-label="查看${escapeHtml(record.name)}纪录"><span class="records-mobile-record-title"><strong>${escapeHtml(record.name)}</strong><small>${escapeHtml(recordHolderText(record))}</small></span><b class="records-mobile-record-value ${record.value!=null&&Number(record.value)<0?"score-neg":"score-pos"}">${escapeHtml(record.displayValue||formatRecordValue(record))}</b><time>${escapeHtml(record.createdAt||"—")}</time><span class="records-mobile-record-action">查看纪录 →</span><small class="records-mobile-record-rule">${escapeHtml(record.rule)}</small></button>`).join("");
 }
 function activeRecordCenter(){
-  if(recordFormat==="all")return state.recordCenter||buildRecordCenter(state.players||[],state.matches||[]);
-  return recordFormatCache.get(state,recordFormat,()=>buildRecordCenter(state.players||[],filterMatchesByFormat(state.matches||[],recordFormat)));
+  if(recordFormat==="all")return state.recordCenter||buildExtendedRecordCenter(state.players||[],state.matches||[],state.recordMatchups??state.matchups??[]);
+  return recordFormatCache.get(state,recordFormat,()=>buildExtendedRecordCenter(state.players||[],filterMatchesByFormat(state.matches||[],recordFormat),state.recordMatchups??state.matchups??[]));
 }
 function renderRecords({includeLeaderboard=true}={}){
   const sectionSel=$("#recordSectionFilter"),seasonSel=$("#recordSeasonFilter"),typeSel=$("#recordTypeFilter"),formatSel=$("#recordFormatFilter");
@@ -1107,8 +1107,8 @@ function closeRecordModal(){
   const modal=$("#recordModalBackdrop");if(!modal||modal.hidden)return;
   animateRecordDetails(modal,{open:false,onComplete:()=>{modal.hidden=true;document.body.classList.remove("modal-open");}});
 }
-function recordRankingNote(row){const parts=[];if(row.season)parts.push(row.season);if(row.length)parts.push(`连续${row.length}场`);if(row.startDate&&row.endDate)parts.push(`${row.startDate} 至 ${row.endDate}`);if(row.matchId)parts.push(row.matchId);return parts.join(" · ");}
-function renderRecordEvidence(evidence){if(!evidence?.length)return '<div class="empty">暂无可展示的牌局明细。</div>';let cumulative=0,currentPlayer="";return evidence.map(item=>{if(item.player!==currentPlayer){currentPlayer=item.player||"";cumulative=0;}cumulative+=Number(item.score||0);const margin=item.dominanceMargin!=null?` · 领先均分 ${Number(item.dominanceMargin)>=0?"+":""}${Number(item.dominanceMargin).toFixed(2)}`:"";const player=item.player?`${escapeHtml(item.player)} · `:"";return `<article><div><strong>${player}${escapeHtml(item.season||"")} 第${escapeHtml(item.round??"—")}局 · ${escapeHtml(item.date||"—")}</strong><span>${escapeHtml(item.matchType||"—")} · ${escapeHtml(item.venue||"未填写场地")}${escapeHtml(margin)}</span></div><div><b class="${scoreClass(item.score)}">${fmtScore(item.score)}</b><small>阶段累计 ${fmtScore(cumulative)}</small></div></article>`;}).join("");}
+function recordRankingNote(row){const parts=[];if(row.season)parts.push(row.season);if(row.length)parts.push(`连续${row.length}场`);if(row.startDate&&row.endDate)parts.push(`${row.startDate} 至 ${row.endDate}`);if(row.matchId)parts.push(row.matchId);if(row.opponent)parts.push("对位 "+row.opponent);return parts.join(" · ");}
+function renderRecordEvidence(evidence){if(!evidence?.length)return '<div class="empty">暂无可展示的牌局明细。</div>';let cumulative=0,currentPlayer="";return evidence.map(item=>{if(item.player!==currentPlayer){currentPlayer=item.player||"";cumulative=0;}cumulative+=Number(item.score||0);if(item.recordDirection){const cells=(item.directionCells||[]).map(cell=>`${escapeHtml(cell.opponent)} ${fmtScore(cell.points)}`).join(" / ");return `<article><div><strong>${escapeHtml(item.player||"")} · ${escapeHtml(item.matchId||"")} · ${escapeHtml(item.date||"")}</strong><span>${escapeHtml(item.matchType||"")} · ${escapeHtml(item.venue||"未填写场地")}${item.recordOpponent?` · 对位 ${escapeHtml(item.recordOpponent)}`:""}</span><span>${cells}</span></div><div><b>${escapeHtml(String(item.recordValue))} 分</b><small>本场净积分 ${fmtScore(item.score)}</small></div></article>`;}const margin=item.dominanceMargin!=null?` · 领先均分 ${Number(item.dominanceMargin)>=0?"+":""}${Number(item.dominanceMargin).toFixed(2)}`:"";const player=item.player?`${escapeHtml(item.player)} · `:"";return `<article><div><strong>${player}${escapeHtml(item.season||"")} 第${escapeHtml(item.round??"—")}局 · ${escapeHtml(item.date||"—")}</strong><span>${escapeHtml(item.matchType||"—")} · ${escapeHtml(item.venue||"未填写场地")}${escapeHtml(margin)}</span></div><div><b class="${scoreClass(item.score)}">${fmtScore(item.score)}</b><small>阶段累计 ${fmtScore(cumulative)}</small></div></article>`;}).join("");}
 function openRecordModal(recordId){
   const record=currentRecordById(recordId);if(!record)return;ensureRecordModal();const topFive=(record.ranking||[]).filter(row=>Number(row.rank)<=5);const ranking=topFive.map(row=>`<div class="record-ranking-row ${row.rank===1?"is-holder":""}"><span>#${row.rank}</span><div><strong>${escapeHtml(row.player)}</strong><small>${escapeHtml(recordRankingNote(row))}</small></div><b>${escapeHtml(formatRecordValue(record,row.value))}</b><time>${escapeHtml(row.createdAt||"—")}</time></div>`).join("")||'<div class="empty">暂无历史排名。</div>';
   const holders=recordCurrentHolders(record),first=recordFirstHolder(record),latest=recordLatestCoHolder(record,first);const typeName=recordType==="all"?"全部牌局":recordType==="four"?"四人局":"五人局",seasonName=recordSeason==="all"?"全部赛季":recordSeason,recentTie=latest?`${latest.player} · ${latest.createdAt}`:"暂无后来追平";
@@ -1421,7 +1421,7 @@ const matchInsightsCache=createDatasetCache(18);
 function fullMatchInsightsHtml(match){
   return matchInsightsCache.get(state,match.matchId,()=>{
     const insights=buildMatchInsights(match,state.matchups||[],hasPreciseMatchup(match));
-    const events=insights?matchRecordEvents(state.players||[],state.goatMatches??state.matches??[],match.matchId):null;
+    const events=insights?matchRecordEvents(state.players||[],state.goatMatches??state.matches??[],match.matchId,state.recordMatchups??state.matchups??[]):null;
     return matchInsightsHtml(insights,events);
   });
 }

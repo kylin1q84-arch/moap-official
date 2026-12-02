@@ -190,7 +190,7 @@ function buildStages(schedule, predicate, { ignoreAbsent = true } = {}) {
   return stages;
 }
 
-function singleRecords(players, matches) {
+function singleRecords(players, matches, extended=false) {
   const schedules = playerSchedule(players, matches);
   const events = Object.values(schedules).flat().filter(item => !item.absent);
   const candidates = predicate => events.filter(predicate).map(item => ({
@@ -213,7 +213,7 @@ function singleRecords(players, matches) {
     matchType: item.match.matchType,
     evidence: [matchEvidence(item.match, item.result, { dominanceMargin: item.dominanceMargin, opponentAverage: item.opponentAverage })]
   }));
-  return [
+  const records = [
     makeRecord({ id:"HIST_SINGLE_HIGH", section:"single", name:"单场最高积分", rule:"所选范围内实际参赛牌手的最高单场积分。", unit:"分", candidates:candidates(() => true) }),
     makeRecord({ id:"HIST_SINGLE_LOW", section:"single", name:"单场最低积分", rule:"所选范围内实际参赛牌手的最低单场积分。", unit:"分", direction:"asc", candidates:candidates(() => true) }),
     makeRecord({ id:"HIST_MVP_HIGH", section:"single", name:"单场MVP最高积分", rule:"获得MVP的牌局中，MVP牌手的最高单场积分。", unit:"分", candidates:candidates(item => item.isMvp) }),
@@ -222,9 +222,13 @@ function singleRecords(players, matches) {
     makeRecord({ id:"HIST_SOLO_LOW", section:"single", name:"单场独赢最低积分", rule:"独赢场次中的最低积分。", unit:"分", direction:"asc", candidates:candidates(item => item.isSoloWin) }),
     makeRecord({ id:"HIST_MAX_LEAD", section:"single", name:"单场最大领先分差", rule:"单场本人积分－同场其他实际参赛牌手平均积分，取最高值。", unit:"分", forcePlus:true, candidates:dominance })
   ];
+  if(!extended)return records;
+  const visible=records.filter(r=>r.id!=="HIST_MVP_HIGH").map(r=>r.id==="HIST_MAX_LEAD"?{...r,name:"单场最大统治分差"}:r);
+  visible.push(extensionRecord({id:"EXT_SOLO_LOSS_LOW",section:"single",name:"单场独输最低积分",rule:"本人积分＜0、其余实际参赛牌手均≥0的场次中最低的个人积分。",unit:"分",direction:"asc",candidates:candidates(item=>item.isSoloLoss)}));
+  return visible;
 }
 
-function continuousRecords(players, matches) {
+function continuousRecords(players, matches, extended=false) {
   const schedules = playerSchedule(players, matches);
   const stageDefinitions = {
     positive: item => item.score >= 0,
@@ -233,6 +237,7 @@ function continuousRecords(players, matches) {
     solo: item => item.isSoloWin,
     explosion: item => item.isExplosion
   };
+  if(extended)Object.assign(stageDefinitions,{soloLoss:item=>item.isSoloLoss,bigWin:item=>item.isBigWin,noMvp:item=>!item.isMvp});
   const stages = {};
   for (const [key, predicate] of Object.entries(stageDefinitions)) {
     stages[key] = Object.values(schedules).flatMap(schedule => buildStages(schedule, predicate, { ignoreAbsent: true }));
@@ -240,7 +245,7 @@ function continuousRecords(players, matches) {
   stages.participation = Object.values(schedules).flatMap(schedule => buildStages(schedule, () => true, { ignoreAbsent: false }));
   const lengthCandidates = key => stages[key].map(stage => ({ ...stage, value: stage.length }));
   const pointCandidates = key => stages[key].map(stage => ({ ...stage, value: stage.points }));
-  return [
+  const records = [
     makeRecord({ id:"HIST_POS_STREAK", section:"continuous", name:"最长连续正分场次", rule:"按个人实际参赛序列统计得分≥0的最长连续场次；缺席不增加也不中断。", unit:"场", candidates:lengthCandidates("positive") }),
     makeRecord({ id:"HIST_NEG_STREAK", section:"continuous", name:"最长连续负分场次", rule:"按个人实际参赛序列统计得分＜0的最长连续场次；缺席不增加也不中断。", unit:"场", candidates:lengthCandidates("negative") }),
     makeRecord({ id:"HIST_POS_STAGE_POINTS", section:"continuous", name:"最长连续正分阶段积分", rule:"所有连续正分阶段中累计积分最高的一段；详情同时展示阶段长度和逐场过程。", unit:"分", candidates:pointCandidates("positive") }),
@@ -253,6 +258,93 @@ function continuousRecords(players, matches) {
     makeRecord({ id:"HIST_BIG_STAGE_POINTS", section:"continuous", name:"最长连续爆发阶段积分", rule:"所有连续爆发阶段中累计积分最高的一段；爆发定义为单场积分≥50。", unit:"分", candidates:pointCandidates("explosion") }),
     makeRecord({ id:"HIST_PARTICIPATION_STREAK", section:"continuous", name:"最长连续参赛场次", rule:"连续出席牌局的最长场次；缺席会中断。", unit:"场", candidates:lengthCandidates("participation") })
   ];
+  if(!extended)return records;
+  const names={HIST_POS_STAGE_POINTS:"连续正分阶段最高积分",HIST_NEG_STAGE_POINTS:"连续负分阶段最低积分",HIST_MVP_STAGE_POINTS:"连续MVP阶段最高积分",HIST_SOLO_STAGE_POINTS:"连续独赢阶段最高积分",HIST_BIG_STAGE_POINTS:"连续爆发阶段最高积分"};
+  const renamed=records.map(r=>names[r.id]?{...r,name:names[r.id]}:r);
+  const byId=new Map(renamed.map(r=>[r.id,r]));
+  const extra=[
+    extensionRecord({id:"EXT_SOLO_LOSS_STREAK",section:"continuous",name:"最长连续独输场次",rule:"按个人实际参赛序列统计连续独输的最长场次；缺席不增加也不中断。",unit:"场",candidates:lengthCandidates("soloLoss")}),
+    extensionRecord({id:"EXT_SOLO_LOSS_POINTS",section:"continuous",name:"连续独输阶段最低积分",rule:"连续独输阶段中累计积分最低的一段；缺席不增加也不中断。",unit:"分",direction:"asc",candidates:pointCandidates("soloLoss")}),
+    extensionRecord({id:"EXT_BIG_WIN_STREAK",section:"continuous",name:"最长连续大胜场次",rule:"连续参赛且本人积分减去其他实际参赛牌手平均积分≥100分；缺席不增加也不中断。",unit:"场",candidates:lengthCandidates("bigWin")}),
+    extensionRecord({id:"EXT_NO_MVP_STREAK",section:"continuous",name:"最长连续未获MVP场次",rule:"按个人实际参赛序列统计连续未获MVP的最长场次；缺席不增加也不中断。",unit:"场",candidates:lengthCandidates("noMvp")})
+  ];
+  for(const r of extra)byId.set(r.id,r);
+  return ["HIST_POS_STREAK","HIST_POS_STAGE_POINTS","HIST_NEG_STREAK","HIST_NEG_STAGE_POINTS","HIST_MVP_STREAK","HIST_MVP_STAGE_POINTS","HIST_SOLO_STREAK","HIST_SOLO_STAGE_POINTS","EXT_SOLO_LOSS_STREAK","EXT_SOLO_LOSS_POINTS","HIST_BIG_STAGE_STREAK","HIST_BIG_STAGE_POINTS","EXT_BIG_WIN_STREAK","EXT_NO_MVP_STREAK","HIST_PARTICIPATION_STREAK"].map(id=>byId.get(id));
+}
+
+// Expanded display records are deliberately isolated from the original GOAT catalog.
+function extensionRecord(options){return {...makeRecord(options),goatEligible:false};}
+
+// Every direction is independent. Require all n*(n-1) cells, valid integer
+// values, no duplicates/absentees, and each direction row equal to final score.
+export function completeDirectionRows(match,rows=[]){
+  const participants=(match?.results||[]).filter(r=>!r.isAbsent&&r.score!=null&&String(r.score).trim()!==""&&Number.isFinite(Number(r.score)));
+  const ids=participants.map(r=>r.playerId),active=new Set(ids);
+  if(![4,5].includes(ids.length)||active.size!==ids.length||rows.length!==ids.length*(ids.length-1))return null;
+  if((match.results||[]).some(r=>!r.isAbsent&&!active.has(r.playerId)))return null;
+  const cells=new Map();
+  for(const row of rows){
+    const key=JSON.stringify([row.fromPlayerId,row.toPlayerId]);
+    if(row.matchId!==match.matchId||!active.has(row.fromPlayerId)||!active.has(row.toPlayerId)||row.fromPlayerId===row.toPlayerId||row.points==null||String(row.points).trim()===""||typeof row.points==="boolean"||!Number.isInteger(Number(row.points))||cells.has(key))return null;
+    cells.set(key,Number(row.points));
+  }
+  for(const r of participants){
+    const total=ids.filter(to=>to!==r.playerId).reduce((n,to)=>n+cells.get(JSON.stringify([r.playerId,to])),0);
+    if(total!==Number(r.score))return null;
+  }
+  return rows.map(r=>({...r,points:Number(r.points)}));
+}
+function directionRecordIndex(matchups){
+  const index=new Map();
+  for(const row of matchups||[]){const group=index.get(row.matchId)||[];group.push(row);index.set(row.matchId,group);}
+  return index;
+}
+function directionRecords(players,matches,index){
+  const names=new Map(players.map(p=>[p.playerId,p.name]));
+  const candidates={eat:[],eaten:[],singleEat:[],singleEaten:[]};
+  const validMatches=[];
+  for(const match of matches){
+    const rows=completeDirectionRows(match,index.get(match.matchId)||[]);
+    if(!rows)continue;
+    validMatches.push(match);
+    for(const r of played(match)){
+      const row=rows.filter(x=>x.fromPlayerId===r.playerId);
+      const name=names.get(r.playerId)||r.player||r.playerId;
+      const base={playerId:r.playerId,player:name,season:match.season,createdAt:match.date,matchId:match.matchId,matchType:match.matchType};
+      const evidence=(value,opponent=null)=>[matchEvidence(match,{...r,player:name},{recordValue:value,recordOpponent:opponent,recordDirection:true,directionCells:row.map(x=>({opponent:names.get(x.toPlayerId)||x.toPlayerId,points:x.points}))})];
+      const eat=row.filter(x=>x.points>0).reduce((n,x)=>n+x.points,0);
+      const eaten=row.filter(x=>x.points<0).reduce((n,x)=>n-x.points,0);
+      if(eat>0)candidates.eat.push({...base,value:eat,evidence:evidence(eat)});
+      if(eaten>0)candidates.eaten.push({...base,value:eaten,evidence:evidence(eaten)});
+      for(const cell of row){
+        if(!cell.points)continue;
+        const opponent=names.get(cell.toPlayerId)||cell.toPlayerId;
+        const key=cell.points>0?"singleEat":"singleEaten",value=Math.abs(cell.points);
+        candidates[key].push({...base,value,opponent,evidence:evidence(value,opponent)});
+      }
+    }
+  }
+  const first=validMatches[0];
+  const coverage=first?`当前筛选范围：完整核验 ${validMatches.length} 场，始于 ${first.date}（${first.matchId}）。`:"当前筛选范围暂无完整核验的精准对位牌局。";
+  return [
+    ["EXT_MAX_EAT","单场最大吃分","本人所有正向方向格的合计最高值。","eat"],
+    ["EXT_MAX_EATEN","单场最大被吃分","本人所有负向方向格绝对值的合计最高值。","eaten"],
+    ["EXT_MAX_SINGLE_EAT","单场最大单向吃分","本人对单一对手的最大正向方向格。","singleEat"],
+    ["EXT_MAX_SINGLE_EATEN","单场最大单向被吃分","本人对单一对手的最大负向方向格绝对值。","singleEaten"]
+  ].map(([id,name,rule,key])=>extensionRecord({id,section:"single",name,rule:rule+"仅统计完整精准对位且逐行核验一致的牌局；"+coverage,unit:"分",candidates:candidates[key]}));
+}
+export function buildExtendedRecordView(players,matches,{season="all",type="all",matchups=[],index}={}){
+  const selected=selectMatches(matches,{season,type});
+  return {single:[...singleRecords(players,selected,true),...directionRecords(players,selected,index||directionRecordIndex(matchups))],continuous:continuousRecords(players,selected,true)};
+}
+export function buildExtendedRecordCenter(players,matches,matchups=[]){
+  const seasons=[...new Set((matches||[]).map(m=>m.season).filter(Boolean))].sort((a,b)=>seasonNumber(a)-seasonNumber(b));
+  const views={},index=directionRecordIndex(matchups);
+  for(const season of ["all",...seasons]){
+    views[season]={};
+    for(const type of ["all","four","five"])views[season][type]=buildExtendedRecordView(players,matches,{season,type,index});
+  }
+  return {generatedAt:new Date().toISOString(),seasons,views,methodology:"单场纪录11项、连续纪录15项；0分计入正分。表现类连续纪录按个人实际参赛序列计算，缺席不增加也不中断；连续参赛缺席即中断。精准对位仅统计完整且行合计核验一致的牌局，被吃分按绝对值展示。新增纪录不计入GOAT。纪录允许并列保持。"};
 }
 
 function buildRecordView(players, matches, season, type) {
