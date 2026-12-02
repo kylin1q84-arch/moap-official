@@ -20,8 +20,10 @@ export async function fetchAllRows(client,table,{key="id",pageSize=500,columns="
 }
 export async function resolveEntryRole(client){
   if(!client)return "readonly";
-  const {data,error}=await client.auth.getUser();
-  if(error||!data?.user||data.user.is_anonymous)return "readonly";
-  const role=await client.rpc("is_admin");
-  return !role.error&&role.data===true?"admin":"readonly";
+  try{
+    const {data,error}=await client.auth.getUser();
+    if(error||!data?.user||data.user.is_anonymous)return "readonly";
+    const role=await client.rpc("is_admin");
+    return !role.error&&role.data===true?"admin":"readonly";
+  }catch{return "readonly";}
 }

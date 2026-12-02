@@ -75,10 +75,17 @@ const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.
 
 if (!supabaseUrl) throw new Error('MOAP build failed: NEXT_PUBLIC_SUPABASE_URL is missing in Vercel Environment Variables.')
 if (!supabaseKey) throw new Error('MOAP build failed: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is missing in Vercel Environment Variables.')
+// Refuse privileged keys in a public browser bundle.
+let publicKeyValid=supabaseKey.startsWith('sb_publishable_')
+if(!publicKeyValid){
+  try {const claims=JSON.parse(Buffer.from(supabaseKey.split('.')[1],'base64url').toString('utf8'));publicKeyValid=claims.role==='anon'} catch {}
+}
+if(!publicKeyValid)throw new Error('MOAP build failed: browser key must be publishable or legacy anon, never service_role or secret')
+const entryWriteVerified=process.env.VERCEL_ENV==='production'&&process.env.MOAP_ENTRY_WRITE_VERIFIED==='true'
 
 await writeFile(
   join(outputDir, 'config.js'),
-  `export const MOAP_CONFIG = ${JSON.stringify({ supabaseUrl, supabaseKey })};\n`,
+  `export const MOAP_CONFIG = ${JSON.stringify({ supabaseUrl, supabaseKey, entryWriteVerified })};\n`,
   'utf8'
 )
 

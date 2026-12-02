@@ -10,7 +10,7 @@ import { fetchAllRows, resolveEntryRole } from "./cloud-read.js?v=5.0.9";
 import { MOAP_RELEASE } from "./release.js?v=5.0.9";
 import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
 import { MOAP_CONFIG } from "./config.js";
-import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
+import { normalizeOfficialMatchArchive } from "./official-match-normalization.js?v=5.0.9";
 import { correctSourceData } from "./source-data-corrections.js";
 import { canonicalizeMatchIds } from "./match-id.js";
 import { matchFormatKey, matchFormatLabel, filterMatchesByFormat } from "./match-format.js?v=4.8.1-format-filters";
@@ -228,7 +228,8 @@ const sb = MOAP_CONFIG.supabaseUrl && MOAP_CONFIG.supabaseKey
     })
   : null;
 let currentRole="readonly",appBooted=false, cloudSync=null, entrySaving=false, authBusy=false;
-let syncStatus="baseline";
+let syncStatus="baseline", writeUncertain=false;
+const entryWriteEnabled=MOAP_CONFIG.entryWriteVerified===true;
 state.meta={...state.meta,dataSource:"baseline",lastSyncedAt:null};
 state.version.certification="认证基线 · 未实时核验";
 
@@ -331,7 +332,7 @@ function buildLiveState(db){
   const matches=db.matches.slice().sort((a,b)=>String(a.match_date).localeCompare(String(b.match_date))||a.id.localeCompare(b.id)).map(m=>({
     matchId:m.id,season:m.season_id,round:m.round,date:m.match_date,matchType:m.match_type,status:m.status,venue:normalizedVenue(m.primarySourceMatchId||m.id,m.venue,{isOfficialSplitSession:!!m.isSplitSession}),isHomeVenue:!!m.is_home_venue,notes:m.notes||"",
     sourceMatchIds:m.sourceMatchIds||[m.id],primarySourceMatchId:m.primarySourceMatchId||m.id,sourceOrdinalStart:m.sourceOrdinalStart??null,sourceRounds:m.sourceRounds||[m.round],isSplitSession:!!m.isSplitSession,
-    results:(resultMap[m.id]||[]).map(r=>({playerId:r.player_id,player:nameBy[r.player_id]||r.player_id,score:r.score==null?null:Number(r.score),isMvp:!!r.is_mvp,isAbsent:!!r.is_absent}))
+    results:(resultMap[m.id]||[]).map(r=>({playerId:r.player_id,player:nameBy[r.player_id]||r.player_id,score:(typeof r.score==="number"||(typeof r.score==="string"&&r.score.trim()!==""))?Number(r.score):null,isMvp:!!r.is_mvp,isAbsent:!!r.is_absent}))
   }));
   const seasonSystem = calculateHonorSystem(players,matches);
   const sourceIds = new Set(source.matches.map(match => match.id));
@@ -425,8 +426,8 @@ function syncDataStatus(){
   $("#adminLoginBtn").textContent=currentRole==="admin"?"退出管理员":"管理员登录";
   $("#adminLoginBtn").disabled=!sb||authBusy||entrySaving||!!cloudSync;
   $("#entryConnectionStatus").textContent=source==="cloud"&&syncStatus==="ready"?"已连接":"未就绪";
-  $("#entryConnectionNote").textContent=status;
-  const save=$("#saveMatchBtn");if(save)save.disabled=currentRole!=="admin"||syncStatus!=="ready"||entrySaving||!!cloudSync;
+  $("#entryConnectionNote").textContent=!entryWriteEnabled?"预览模式 · 数据库写入尚未验收":writeUncertain?"保存结果未确认，请先同步核对":status;
+  const save=$("#saveMatchBtn");if(save)save.disabled=!entryWriteEnabled||writeUncertain||currentRole!=="admin"||syncStatus!=="ready"||entrySaving||!!cloudSync||authBusy;
 }
 async function reloadCloudData({resetEntry=true}={}){
   if(cloudSync)return cloudSync;
@@ -452,7 +453,7 @@ async function reloadCloudData({resetEntry=true}={}){
     next.meta={...next.meta,dataSource:"cloud",lastSyncedAt:new Date().toISOString(),sourceRowCounts:{players:players.length,seasons:seasons.length,matches:matches.length,results:results.length,awards:awards.length,versions:versions.length,matchups:matchups?.length??null}};
     next.version.certification=next.meta.healthScore===100?"云端数据 · 当前检查通过":"云端数据 · 存在校验异常";
     currentRole=await resolveEntryRole(sb);
-    state=next;syncStatus="ready";
+    state=next;syncStatus="ready";writeUncertain=false;
     if(appBooted){renderedViews.clear();initNav();populateSelects();if(resetEntry)initEntry();showView(currentView,{forceRender:true,immediate:true});}
   })();
   syncDataStatus();
@@ -1701,9 +1702,10 @@ function validateEntry(){
   return ok;
 }
 $("#saveMatchBtn").addEventListener("click",async()=>{
-  if(entrySaving||cloudSync||syncStatus!=="ready"||currentRole!=="admin")return toast("请先完成同步并验证管理员权限");
+  if(!entryWriteEnabled)return toast("录入写入尚未完成数据库验收，当前仅预览");
+  if(writeUncertain||entrySaving||cloudSync||syncStatus!=="ready"||currentRole!=="admin")return toast("请先完成同步并验证管理员权限");
   if(!validateEntry())return toast("录入校验未通过");
-  entrySaving=true;let committed=false;
+  entrySaving=true;let committed=false,submitted=false;
   const button=$("#saveMatchBtn"); animateIconClick(button.querySelector('[data-motion-icon="save"]'),{kind:"save"}); button.disabled=true; button.querySelector("[data-save-label]")?.replaceChildren(document.createTextNode("正在保存…"));
   try{
     if(await resolveEntryRole(sb)!=="admin"){currentRole="readonly";initNav();throw new Error("管理员权限已失效，请重新登录");}
@@ -1722,19 +1724,20 @@ $("#saveMatchBtn").addEventListener("click",async()=>{
       }),
       matchups:matchup.matchups
     };
+    submitted=true;
     const {error}=await sb.rpc("create_match_with_results",{p_payload:payload});
     if(error) throw error;
     committed=true;
     await reloadCloudData();
     clearEntry(); showView("overview"); toast(`${state.sourceToOfficialMatchId?.[nextId]||nextId} 已保存，精准对位中心已实时更新`);
-  }catch(err){console.error(err);if(committed){clearEntry();toast("牌局已保存，但同步失败，请重新同步，不要重复录入。");}else toast("保存未确认："+(err.message||String(err))+"；如网络中断，请先同步核对牌局编号。");}
+  }catch(err){console.error(err);if(committed){clearEntry();toast("牌局已保存，但同步失败，请重新同步，不要重复录入。");}else {if(submitted)writeUncertain=true;toast("保存未确认："+(err.message||String(err))+"；请先同步核对牌局编号。");}}
   finally{entrySaving=false;button.querySelector("[data-save-label]")?.replaceChildren(document.createTextNode("保存牌局与精准对位"));syncDataStatus();}
 });
 function clearEntry(){
   $$(".entry-score, .matchup-input").forEach(x=>{x.value="";x.classList.remove("pos","neg");}); $("#entryVenue").value="";
   validateEntry();
 }
-$("#clearEntryBtn").addEventListener("click",clearEntry);
+$("#clearEntryBtn").addEventListener("click",()=>{if(!entrySaving&&!cloudSync)clearEntry();});
 $("#resetDemoBtn").addEventListener("click",async()=>{
   if(entrySaving||cloudSync||!confirm("重新同步会清空当前未保存录入，是否继续？"))return;
   try{await reloadCloudData();toast("已重新同步 Supabase 云端数据");}

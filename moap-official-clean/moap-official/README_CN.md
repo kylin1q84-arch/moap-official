@@ -42,3 +42,5 @@ MOAP 使用原生 HTML、CSS、JavaScript。页面先显示仓库内的认证基
 - 显示数据来源及最后成功同步时间，失败保留上次快照；录入期间不自动刷新。保存成功而读取失败不显示为保存失败。
 - 统一版本 5.0.9，构建校验 HTML 与 package 版本。
 - 修复空成绩及缺席牌手方向格校验。旧版公开录入切换为管理员登录的预览实现；必须先核查实际 MOAP 数据库 is_admin、profiles、RLS 及 create_match_with_results 的服务端权限、方向矩阵原子保存与审计。未验证前不发布、不执行旧 SQL。详见 PHASE1_SECURITY_REVIEW.md。
+
+预览禁止数据库写入；实际生产验收后才可在 Vercel production 设置 `MOAP_ENTRY_WRITE_VERIFIED=true`。浏览器 key 只接受 publishable 或 legacy anon。

@@ -10,6 +10,7 @@ const sourceOrdinal = id => {
   return match ? Number(match[1]) : NaN;
 };
 const cloneRow = row => ({...row});
+const validNumber=value=>(typeof value==="number"||(typeof value==="string"&&value.trim()!==""))&&Number.isFinite(Number(value));
 const participantIds = rows => rows.filter(row => !row.is_absent && row.score != null)
   .map(row => String(row.player_id)).sort();
 const sameIds = (left, right) => left.length === right.length && left.every((id, index) => id === right[index]);
@@ -32,7 +33,7 @@ function directionalMap(rows, sourceId, participants, byPlayer) {
   for (const row of rows) {
     const from = String(row.from_player_id || ""), to = String(row.to_player_id || "");
     const points = Number(row.points), key = `${from}|${to}`;
-    check(active.has(from) && active.has(to) && from !== to && Number.isInteger(points) && !cells.has(key),
+    check(active.has(from) && active.has(to) && from !== to && validNumber(row.points) && Number.isInteger(points) && !cells.has(key),
       `${sourceId}: invalid or duplicate directional cell ${key}`);
     cells.set(key, points);
   }
@@ -74,7 +75,7 @@ export function validateSplitSession(config, db, sourceById) {
       const firstResult = firstByPlayer.get(id), secondResult = secondByPlayer.get(id);
       check(!!firstResult.is_absent === !!secondResult.is_absent,
         `${firstHalfId}/${secondHalfId}: absence status differs for ${id}`);
-      if (!firstResult.is_absent) check(Number.isFinite(Number(firstResult.score)) && Number.isFinite(Number(secondResult.score)),
+      if (!firstResult.is_absent) check(validNumber(firstResult.score) && validNumber(secondResult.score),
         `${firstHalfId}/${secondHalfId}: invalid score for ${id}`);
     }
 
