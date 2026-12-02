@@ -30,6 +30,7 @@ const sourceFiles = [
   'goat-engine-v3.js',
   'goat-production.js',
   'monthly-brief.js',
+  'match-insights.js',
   'data-validation.js',
   'cloud-pagination.js',
   'scoring-transparency.js',
