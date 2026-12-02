@@ -7,7 +7,7 @@
 .motion-lite .ambient-background{filter:none}
 .motion-lite .ambient-background .ambient-glow{animation:none!important}
 .motion-lite :is(.moap-dropdown,.nav-btn,.btn,.race-tabs button,.ability-scope button){transition:none!important}
-.motion-lite :is(.goat-detail-dialog::backdrop,#matchModalBackdrop.rival-detail-modal-backdrop){backdrop-filter:none;-webkit-backdrop-filter:none}
+.motion-lite .goat-detail-dialog::backdrop,.motion-lite #matchModalBackdrop.rival-detail-modal-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}
 @media(max-width:760px){
   .race-tabs{gap:5px!important}
   [data-view="season-race"] .race-tabs button{min-height:44px;padding:8px 10px;font-size:13px;flex:1 1 calc(50% - 5px)}
