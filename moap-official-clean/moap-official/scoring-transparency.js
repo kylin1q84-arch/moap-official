@@ -11,7 +11,7 @@ const seasonNo=s=>Number(String(s).replace(/\D/g,""))||0;
 const order=(a,b)=>String(a.date).localeCompare(String(b.date))||seasonNo(a.season)-seasonNo(b.season)||Number(a.round)-Number(b.round)||String(a.matchId).localeCompare(String(b.matchId));
 const GOAT_NAMES={performance:"竞技表现",mvp:"MVP影响力",honors:"官方荣誉",records:"历史纪录",stability:"生涯稳定性"};
 const GOAT_SUB={
- performance:[["平均名次百分位","finishScore",15],["单场相对得分","relativeScore",10],["非负分率","nonNegativeScore",10]],
+ performance:[["平均名次百分位","finishScore",15],["单场相对得分","relativeScore",10],["正分率","nonNegativeScore",10]],
  mvp:[["机会修正MVP","opportunityScore",10],["MVP星级质量","starQualityScore",5]],
  stability:[["有效赛季","seasonCountScore",5],["出勤率","attendanceScore",5],["跨赛季稳定性","crossSeasonScore",5],["四/五人局适应","formatAdaptabilityScore",5]]
 };
@@ -33,7 +33,7 @@ export function goatDetailsHtml(row,methodology){
  if(!row)return '<p class="muted">暂无评分数据。</p>';
  const p=row.performanceRaw||{},m=row.mvpRaw||{},h=row.honorRaw||{},r=row.recordRaw||{},s=row.stabilityRaw||{};
  const inputs={
-  performance:[["平均名次百分位",pct(p.finishPercentile)],["相对得分百分位",pct(p.relativeScorePercentile)],["非负分率",pct(p.nonNegativeRate)]],
+  performance:[["平均名次百分位",pct(p.finishPercentile)],["相对得分百分位",pct(p.relativeScorePercentile)],["正分率",pct(p.nonNegativeRate)]],
   mvp:[["实际MVP / 理论机会",fmt(m.actualMvps,0)+" / "+fmt(m.expectedMvps,2)],["机会转化率",fmt(m.opportunityRatio,2)+" 倍"],["平均星级",fmt(m.averageStar,2)]],
   honors:[["H001 / H003 / H002 / H004",[h.H001,h.H003,h.H002,h.H004].map(x=>fmt(x,0)).join(" / ")],["加权荣誉值",fmt(h.weightedValue,2)],["公式","min(20, 加权值 × 4)"]],
   records:[["S / A / B 级",[r.S,r.A,r.B].map(x=>fmt(x,0)).join(" / ")],["加权纪录值",fmt(r.weighted,2)],["公式","min(10, 3S + 2A + B)"]],
