@@ -117,12 +117,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.3.1",
-  releaseStage:"S3 赛季状态修正",
+  version:"v5.3.2",
+  releaseStage:"全站指标名称统一",
   releaseDate:"2026-12-02",
-  currentStatus:"S3 进行中 · 争冠预测恢复",
+  currentStatus:"正分指标命名统一 · S3 进行中",
   certification:"LIVE DATA VERIFIED",
-  note:"修正S3历史基线截止日被误作赛季结束的问题；12月结束前保持进行中，之后需正式结算确认。评分公式、荣誉规则、原始数据及免登录模式不变。"
+  note:"统一全站正分指标名称，0分仍计入正分；评分公式、统计口径、荣誉规则、原始数据及免登录模式不变。"
 });
 
 
