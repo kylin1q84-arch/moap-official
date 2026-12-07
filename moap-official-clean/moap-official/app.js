@@ -9,6 +9,7 @@ import { validateMoapData } from "./data-validation.js";
 import { fetchAllRows } from "./cloud-pagination.js";
 import { normalizeSeasonStatuses } from "./season-status.js";
 import { buildMatchInsights, matchRecordEvents, matchInsightsHtml } from "./match-insights.js";
+import { getHandArchive, matchHandArchiveHtml } from "./match-hands.js";
 import { currentCompetitionSeason, buildSeasonRace, seasonHonorSummaryHtml } from "./season-race.js";
 import { createDatasetCache, groupByMatchId, debounceLatest } from "./experience-runtime.js";
 import { renderAbilityProfile, goatDetailsHtml } from "./scoring-transparency.js";
@@ -119,12 +120,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.6.0",
-  releaseStage:"双人实力对决优化",
-  releaseDate:"2026-12-02",
-  currentStatus:"统一OVR对比 · 精准交锋档案",
+  version:"v5.7.0",
+  releaseStage:"逐手胡牌档案",
+  releaseDate:"2026-12-07",
+  currentStatus:"第66场30手原始记录 · 正式积分保留",
   certification:"LIVE DATA VERIFIED",
-  note:"双人VS接入统一OVR及精准交锋；赛季个人数据与综合数据榜共用七类十五种排名口径；巅峰赛冠军在年度赛事结束后正式确定。原始数据和评分规则不变。"
+  note:"新增第66场逐手胡牌档案与个人逐手统计，保留原记录分值标注和待核内容；仅比对官方截图，不反算或覆盖正式成绩、精准对位及评分。其余牌局暂不补造记录。"
 });
 
 
@@ -1358,8 +1359,9 @@ function matchResultStripHtml(played,{detail=false}={}){
 }
 function matchCard(m){
   const played=m.results.filter(r=>!r.isAbsent).sort((a,b)=>b.score-a.score),hasDetail=true,isLatest=m.matchId===(state.matches||[]).at(-1)?.matchId;
+  const handArchive=getHandArchive(m);
   const format=matchFormatKey(m)==="split_long"?`<span class="match-format-label"> · ${matchFormatLabel(m)}</span>`:"";
-  return `<article class="season-log-entry match-ledger-row ${hasDetail?"is-clickable":""} ${isLatest?"is-latest":""}" ${hasDetail?`data-match-id="${escapeHtml(m.matchId)}" tabindex="0" role="button" aria-label="查看${escapeHtml(m.matchId)}牌局详情"`:""}><header class="match-ledger-row-head"><div class="match-ledger-id-block">${isLatest?'<span class="match-latest-label">最新牌局</span>':""}<strong class="match-ledger-id">${escapeHtml(m.matchId)}</strong></div><div class="match-ledger-meta"><b>${escapeHtml(m.season)} · 第${m.round}局 · ${escapeHtml(m.matchType)}${format}</b><small>${escapeHtml(m.date)} · ${escapeHtml(m.venue||"未填写场地")}</small></div>${hasDetail?'<span class="match-ledger-view">查看牌局 →</span>':""}</header>${matchResultStripHtml(played)}</article>`;
+  return `<article class="season-log-entry match-ledger-row ${hasDetail?"is-clickable":""} ${isLatest?"is-latest":""}" ${hasDetail?`data-match-id="${escapeHtml(m.matchId)}" tabindex="0" role="button" aria-label="查看${escapeHtml(m.matchId)}牌局详情"`:""}><header class="match-ledger-row-head"><div class="match-ledger-id-block">${isLatest?'<span class="match-latest-label">最新牌局</span>':""}<strong class="match-ledger-id">${escapeHtml(m.matchId)}</strong>${handArchive?`<span class="match-hand-label">${handArchive.hands.length}手明细</span>`:""}</div><div class="match-ledger-meta"><b>${escapeHtml(m.season)} · 第${m.round}局 · ${escapeHtml(m.matchType)}${format}</b><small>${escapeHtml(m.date)} · ${escapeHtml(m.venue||"未填写场地")}</small></div>${hasDetail?'<span class="match-ledger-view">查看牌局 →</span>':""}</header>${matchResultStripHtml(played)}</article>`;
 }
 let matchDetailSegmentMatchId=null;
 let matchDetailSegmentView="full";
@@ -1449,7 +1451,7 @@ function splitSessionPanelHtml(match,view,{hasSegments=true}={}){
     ?(hasPreciseMatchup(match)?singleMatchMatrixHtml(match):`<div class="match-detail-segment-empty">${hasSegments?"本段":"本场"}未记录精准对位数据</div>`)
     :(segment?matchSegmentMatrixHtml(segment):'<div class="match-detail-segment-empty">本段未记录精准对位数据</div>');
   const label=view==="full"?"全场成绩":view==="first_half"?"上半场成绩":"下半场成绩";
-  return `${splitSessionResultsHtml(rows,{showMvp:view==="full",label})}${view==="full"?fullMatchInsightsHtml(match):""}<section class="record-modal-section match-detail-focus match-detail-matrix-section"><div class="match-detail-section-heading"><div><span>HEAD-TO-HEAD</span><h3>精准对位</h3></div></div>${matrix}</section>`;
+  return `${splitSessionResultsHtml(rows,{showMvp:view==="full",label})}${view==="full"?fullMatchInsightsHtml(match):""}<section class="record-modal-section match-detail-focus match-detail-matrix-section"><div class="match-detail-section-heading"><div><span>HEAD-TO-HEAD</span><h3>精准对位</h3></div></div>${matrix}</section>${view==="full"?matchHandArchiveHtml(match,state.recordMatchups??state.matchups??[]):""}`;
 }
 function setMatchDetailSegmentView(view){
   if(!MATCH_DETAIL_SEGMENT_TABS.some(([key])=>key===view)||!matchDetailSegmentMatchId)return;
@@ -1492,7 +1494,7 @@ function openMatchModal(matchId){
     const precise=preciseAvailable
       ?`<section class="record-modal-section match-detail-focus match-detail-matrix-section"><div class="match-detail-section-heading"><div><span>HEAD-TO-HEAD</span><h3>本场精准对位</h3></div></div>${singleMatchMatrixHtml(match)}</section>`
       :`<section class="record-modal-section match-detail-empty"><div class="match-detail-section-heading"><div><span>DATA AVAILABILITY</span><h3>精准对位记录</h3></div></div><p>${firstPreciseMatchId()?`精准对位数据自 ${escapeHtml(firstPreciseMatchId())} 起开始记录。`:"暂无精准对位记录。"}</p></section>`;
-    $("#matchModalBody").innerHTML=`${header}${overview}${fullMatchInsightsHtml(match)}${precise}`;
+    $("#matchModalBody").innerHTML=`${header}${overview}${fullMatchInsightsHtml(match)}${precise}${matchHandArchiveHtml(match,state.recordMatchups??state.matchups??[])}`;
   }
   $("#matchModalBackdrop").hidden=false;document.body.classList.add("modal-open");animateMatchDetails($("#matchModalBackdrop"),{open:true});
 }
