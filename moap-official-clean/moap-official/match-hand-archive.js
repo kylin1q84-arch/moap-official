@@ -1,5 +1,9 @@
 // Curated, read-only supplementary evidence. No database writes or score reconstruction.
 // The original notation after the semicolon is retained verbatim, not interpreted as net points.
+// Confirmed source nicknames; official IDs are used for all statistics.
+export const HAND_PLAYER_ALIASES = Object.freeze({
+  "阿鬼":"P003", "老罗":"P001", "升哥":"P005"
+});
 export const HAND_ARCHIVES = Object.freeze({
   "MOAP0066": {
     "matchId": "MOAP0066",
@@ -249,7 +253,8 @@ export const HAND_ARCHIVES = Object.freeze({
       },
       {
         "number": 14,
-        "raw": "升哥点韬骏大清，老罗场外；升哥+6",
+        "raw": "阿鬼明杠，升哥点韬骏大清，老罗场外；阿鬼+3，升哥+6",
+        "confirmedMelds": [{"playerId":"P003","type":"明杠","sourcePoints":3}],
         "sitOutId": "P001",
         "outcome": "win",
         "winnerId": "P004",
