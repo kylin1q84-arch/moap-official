@@ -23,9 +23,34 @@ export const SETTLEMENT_ASSUMPTIONS=Object.freeze([
  "已确认：第13手老罗四朵花公共+3，点升哥+9；陈丰明杠+3按已确认的公共明杠规则结算。第26手同为四朵花，暂沿用公共+3、单点+8；其他公共总额按原表，不推算缺失番数。",
  "已确认：暗杠每次+6，其余三名在场牌手各-2；即使流局也结算。第1手吴韬骏+6、罗海泓/陈毓圣/陈荣升各-2，陈丰轮空。",
  "流局也保留已标注的杠、花牌结算；轮空者不参与当手收支。",
- "每笔试算为真实双方收支模型。正式对位方向格独立记录，其分配口径尚待确认。"
+ "已确认精准吃分统计：同一手内双方杠、花、胡牌收支抵消；跨手分别累计正向吃分；轮空不计；全场吃分等于被吃分，个人吃分减被吃分等于净积分。",
+ "历史方向格含有正负分值，不等同于非负的逐手累计吃分矩阵。保留历史档案，只有取得同口径的正式吃分矩阵后才进行20格核验。"
 ]);
 const key=(a,b)=>a+"|"+b;
+// For each hand, net each pair before taking its positive direction.
+// Sum these positive directions across hands without offsetting earlier hands.
+export function accumulateHandDirections(ids,hands){
+ const create=()=>new Map(ids.flatMap(a=>ids.filter(b=>b!==a).map(b=>[key(a,b),0])));
+ const eat=create(),net=create();
+ for(const hand of hands){
+  const local=create();
+  for(const e of hand.transfers){
+   if(e.payer===hand.sitOutId||e.recipient===hand.sitOutId||e.payer===e.recipient||!local.has(key(e.recipient,e.payer))||!Number.isInteger(e.points)||e.points<=0)throw new Error("invalid transfer in hand "+hand.number);
+   local.set(key(e.recipient,e.payer),local.get(key(e.recipient,e.payer))+e.points);
+   local.set(key(e.payer,e.recipient),local.get(key(e.payer,e.recipient))-e.points);
+  }
+  for(const [k,v] of local)if(v>0)eat.set(k,eat.get(k)+v);
+ }
+ const players=ids.map(id=>{
+  const others=ids.filter(other=>other!==id);
+  const eaten=others.reduce((sum,other)=>sum+eat.get(key(other,id)),0);
+  const eating=others.reduce((sum,other)=>sum+eat.get(key(id,other)),0);
+  for(const other of others)net.set(key(id,other),eat.get(key(id,other))-eat.get(key(other,id)));
+  return {id,eat:eating,eaten,net:eating-eaten};
+ });
+ const totalEat=players.reduce((s,p)=>s+p.eat,0),totalEaten=players.reduce((s,p)=>s+p.eaten,0);
+ return {eat,net,players,totalEat,totalEaten};
+}
 export function calculateHandSettlement(archive){
  const ids=Object.keys(archive.officialScores);
  if(archive.matchId!=="MOAP0066")return null;
@@ -56,11 +81,13 @@ export function calculateHandSettlement(archive){
   hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,scores,balance,issues:handIssues,confirmed:[1,10,13,14,15].includes(n)});
  }
  const complete=seen.size===30&&hands.length===30&&ids.length===5&&hands.every(h=>h.issues.length===0);
- return {ids,hands,totals,matrix,complete,issues,balance:Object.values(totals).reduce((a,b)=>a+b,0),balancedHands:hands.filter(h=>h.balance===0&&!h.issues.length).length,assumptionsConfirmed:false};
+ const directions=accumulateHandDirections(ids,hands);
+ const conservation=directions.totalEat===directions.totalEaten&&directions.players.every(p=>p.net===totals[p.id])&&[...matrix].every(([k,v])=>v===directions.net.get(k));
+ return {ids,hands,totals,matrix,directions,conservation,complete,issues,balance:Object.values(totals).reduce((a,b)=>a+b,0),balancedHands:hands.filter(h=>h.balance===0&&!h.issues.length).length,assumptionsConfirmed:false};
 }
 // Target is read only. Each direction is compared independently, including
 // non-reciprocal pairs. Never force calculated entries to equal the target.
-export function compareHandSettlement(calculated,officialScores,officialDirections){
+export function compareHandSettlement(calculated,officialScores,officialDirections,officialEatDirections=null){
  if(!calculated)return null;
  const {ids,totals,matrix}=calculated;
  const targets=new Map(officialDirections.map(r=>[key(r.fromPlayerId,r.toPlayerId),r.points]));
@@ -74,6 +101,11 @@ export function compareHandSettlement(calculated,officialScores,officialDirectio
   return ab!=null&&ba!=null&&ab+ba!==0?[{a,b,ab,ba,sum:ab+ba}]:[];
  }));
  const scoreMatches=scores.filter(r=>r.difference===0).length,cellMatches=cells.filter(r=>r.difference===0).length;
- const ready=calculated.complete&&calculated.balance===0&&scoreMatches===ids.length&&cellMatches===cells.length&&calculated.assumptionsConfirmed===true;
- return {scores,cells,scoreMatches,cellMatches,asymmetricPairs,ready};
+ // Existing signed rows are historical evidence, not a gross-eat target.
+ const eatTargets=Array.isArray(officialEatDirections)?new Map(officialEatDirections.map(r=>[key(r.fromPlayerId,r.toPlayerId),r.points])):null;
+ const comparable=!!eatTargets&&officialEatDirections.length===cells.length&&eatTargets.size===cells.length&&cells.every(r=>Number.isInteger(eatTargets.get(key(r.from,r.to)))&&eatTargets.get(key(r.from,r.to))>=0);
+ const eatCells=cells.map(({from,to})=>{const computed=calculated.directions.eat.get(key(from,to));const official=comparable?eatTargets.get(key(from,to)):null;return {from,to,computed,official,difference:official===null?null:computed-official};});
+ const eatMatches=comparable?eatCells.filter(r=>r.difference===0).length:null;
+ const ready=calculated.complete&&calculated.conservation&&calculated.balance===0&&scoreMatches===ids.length&&comparable&&eatMatches===cells.length&&calculated.assumptionsConfirmed===true;
+ return {scores,cells,scoreMatches,cellMatches,asymmetricPairs,eatCells,eatMatches,comparable,ready};
 }
