@@ -26,12 +26,15 @@ test("all thirty source hands retain sequence, distinct sit-out, and original ev
  assert.match(archive.hands[25].raw,/老罗\+11/);
  assert.match(archive.hands[29].raw,/两个暗杠/);
 });
-test("summary distinguishes confirmed and inferred outcomes; hand 14 included as confirmed discard win",()=>{
+test("summary counts all confirmed fart-hand wins as self draws and hand 14 as discard win",()=>{
  const {counts,players}=summarizeHands(archive);
- assert.deepEqual(counts,{total:30,draw:5,win:25,pending:0,self:8,inferredSelf:8,discard:9});
+ assert.deepEqual(counts,{total:30,draw:5,win:25,pending:0,self:16,discard:9});
  assert.equal(players.reduce((s,p)=>s+p.hands,0),120);
  assert.equal(players.reduce((s,p)=>s+p.sitOut,0),30);
  assert.equal(players.reduce((s,p)=>s+p.wins,0),25);
+ assert.equal(players.reduce((s,p)=>s+p.self,0),16);
+ assert.equal(archive.hands.filter(h=>h.pattern.includes("屁胡")).length,8);
+ assert.ok(archive.hands.filter(h=>h.pattern.includes("屁胡")).every(h=>h.method==="self"));
  assert.equal(players.reduce((s,p)=>s+p.discards,0),9);
  assert.ok(players.every(p=>p.hands+p.sitOut===30));
 });
@@ -66,6 +69,8 @@ test("only the matching full match displays archive and explicit source caveats"
  assert.match(html,/阿鬼\+3，升哥\+6/);
  assert.match(html,/大清统一为清一色，小清统一为混一色/);
  assert.match(html,/30手完整记录/);
+ assert.match(html,/自摸 16手/);
+ assert.ok(!html.includes("推定自摸")&&!html.includes("自摸（推定）"));
  assert.equal((html.match(/class="hand-method /g)||[]).length,30);
  assert.equal(matchHandArchiveHtml({...match,matchId:"MOAP0065"},rows),"");
  assert.match(matchHandArchiveHtml({...match,date:"2026-08-21",results:[]},[]),/比赛日期与原档案待核对/);
