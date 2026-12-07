@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {HAND_ARCHIVES} from "../match-hand-archive.js";
+import {HAND_ARCHIVES,HAND_PLAYER_ALIASES} from "../match-hand-archive.js";
 import {getHandArchive,summarizeHands,verifyHandArchive,matchHandArchiveHtml} from "../match-hands.js";
 const archive=HAND_ARCHIVES.MOAP0066;
 const match={matchId:archive.matchId,date:archive.date,matchType:"五人局",season:"S3",round:19,results:Object.entries(archive.officialScores).map(([playerId,score])=>({playerId,score,isAbsent:false,isMvp:playerId==="P001"}))};
@@ -15,7 +15,8 @@ test("all thirty source hands retain sequence, distinct sit-out, and original ev
   if(h.outcome==="win"){assert.ok(Object.hasOwn(archive.officialScores,h.winnerId));assert.notEqual(h.winnerId,h.sitOutId);}
   if(h.method==="discard"){assert.ok(Object.hasOwn(archive.officialScores,h.discarderId));assert.notEqual(h.discarderId,h.winnerId);assert.notEqual(h.discarderId,h.sitOutId);}
  }
- assert.deepEqual(archive.hands[13],{number:14,raw:"升哥点韬骏大清，老罗场外；升哥+6",sitOutId:"P001",outcome:"win",winnerId:"P004",method:"discard",discarderId:"P005",pattern:"清一色"});
+ assert.deepEqual(archive.hands[13],{number:14,raw:"阿鬼明杠，升哥点韬骏大清，老罗场外；阿鬼+3，升哥+6",confirmedMelds:[{playerId:"P003",type:"明杠",sourcePoints:3}],sitOutId:"P001",outcome:"win",winnerId:"P004",method:"discard",discarderId:"P005",pattern:"清一色"});
+ assert.deepEqual(HAND_PLAYER_ALIASES,{"阿鬼":"P003","老罗":"P001","升哥":"P005"});
  assert.equal(archive.hands[3].pattern,"混一色");
  assert.equal(archive.hands[12].pattern,"一色四步高、清一色");
  assert.equal(archive.hands[21].pattern,"混一色、碰碰胡");
@@ -55,6 +56,9 @@ test("only the matching full match displays archive and explicit source caveats"
  assert.match(html,/逐手结算规则未完全确认/);
  assert.match(html,/原表分值标注/);
  assert.match(html,/第14手已由用户补充确认/);
+ assert.match(html,/陈毓圣明杠/);
+ assert.match(html,/阿鬼＝陈毓圣；老罗＝罗海泓；升哥＝陈荣升/);
+ assert.match(html,/阿鬼\+3，升哥\+6/);
  assert.match(html,/大清统一为清一色，小清统一为混一色/);
  assert.match(html,/30手完整记录/);
  assert.equal((html.match(/class="hand-method /g)||[]).length,30);
