@@ -52,3 +52,12 @@ test("detail displays trial failure and exact comparison rather than pretending 
  assert.match(html,/不从正式对位反推/);
  assert.match(html,/方向格与截图一致 20\/20/);
 });
+
+test("hand 10 confirmed six-flower award is three points per active opponent",()=>{
+ const h=calculateHandSettlement(archive).hands[9];
+ const flowers=h.transfers.filter(e=>e.kind==="花牌（已确认）");
+ assert.deepEqual(flowers.map(e=>[e.payer,e.recipient,e.points]),[["P001","P004",3],["P002","P004",3],["P003","P004",3]]);
+ assert.equal(h.scores.P005,0);
+ assert.deepEqual(h.scores,{P001:12,P002:-8,P003:-8,P004:4,P005:0});
+ assert.equal(h.confirmed,false);
+});
