@@ -15,19 +15,23 @@ test("all thirty source hands retain sequence, distinct sit-out, and original ev
   if(h.outcome==="win"){assert.ok(Object.hasOwn(archive.officialScores,h.winnerId));assert.notEqual(h.winnerId,h.sitOutId);}
   if(h.method==="discard"){assert.ok(Object.hasOwn(archive.officialScores,h.discarderId));assert.notEqual(h.discarderId,h.winnerId);assert.notEqual(h.discarderId,h.sitOutId);}
  }
- assert.match(archive.hands[13].raw,/遮挡/);
- assert.equal(archive.hands[13].outcome,"pending");
+ assert.deepEqual(archive.hands[13],{number:14,raw:"升哥点韬骏大清，老罗场外；升哥+6",sitOutId:"P001",outcome:"win",winnerId:"P004",method:"discard",discarderId:"P005",pattern:"清一色"});
+ assert.equal(archive.hands[3].pattern,"混一色");
+ assert.equal(archive.hands[12].pattern,"一色四步高、清一色");
+ assert.equal(archive.hands[21].pattern,"混一色、碰碰胡");
+ assert.ok(archive.hands.every(h=>!/大清|小清/.test(h.pattern)));
+ assert.match(archive.hands[3].raw,/小清/);
  assert.match(archive.hands[12].raw,/老罗点升哥一色四步高大清/);
  assert.match(archive.hands[25].raw,/老罗\+11/);
  assert.match(archive.hands[29].raw,/两个暗杠/);
 });
-test("summary distinguishes confirmed and inferred outcomes; one obscured hand not counted as a win",()=>{
+test("summary distinguishes confirmed and inferred outcomes; hand 14 included as confirmed discard win",()=>{
  const {counts,players}=summarizeHands(archive);
- assert.deepEqual(counts,{total:30,draw:5,win:24,pending:1,self:8,inferredSelf:8,discard:8});
+ assert.deepEqual(counts,{total:30,draw:5,win:25,pending:0,self:8,inferredSelf:8,discard:9});
  assert.equal(players.reduce((s,p)=>s+p.hands,0),120);
  assert.equal(players.reduce((s,p)=>s+p.sitOut,0),30);
- assert.equal(players.reduce((s,p)=>s+p.wins,0),24);
- assert.equal(players.reduce((s,p)=>s+p.discards,0),8);
+ assert.equal(players.reduce((s,p)=>s+p.wins,0),25);
+ assert.equal(players.reduce((s,p)=>s+p.discards,0),9);
  assert.ok(players.every(p=>p.hands+p.sitOut===30));
 });
 test("official match and independent screenshot cells match without claiming reconstructed settlement",()=>{
@@ -50,7 +54,8 @@ test("only the matching full match displays archive and explicit source caveats"
  assert.match(html,/方向格与截图一致 20\/20/);
  assert.match(html,/逐手结算规则未完全确认/);
  assert.match(html,/原表分值标注/);
- assert.match(html,/第14手/);
+ assert.match(html,/第14手已由用户补充确认/);
+ assert.match(html,/大清统一为清一色，小清统一为混一色/);
  assert.match(html,/30手完整记录/);
  assert.equal((html.match(/class="hand-method /g)||[]).length,30);
  assert.equal(matchHandArchiveHtml({...match,matchId:"MOAP0065"},rows),"");

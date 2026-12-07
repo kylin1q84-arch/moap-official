@@ -120,12 +120,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.7.0",
-  releaseStage:"逐手胡牌档案",
+  version:"v5.7.1",
+  releaseStage:"逐手档案补充确认",
   releaseDate:"2026-12-07",
-  currentStatus:"第66场30手原始记录 · 正式积分保留",
+  currentStatus:"第66场第14手已确认 · 牌型名称统一",
   certification:"LIVE DATA VERIFIED",
-  note:"新增第66场逐手胡牌档案与个人逐手统计，保留原记录分值标注和待核内容；仅比对官方截图，不反算或覆盖正式成绩、精准对位及评分。其余牌局暂不补造记录。"
+  note:"第66场第14手按用户补充确认修正；大清统一为清一色、小清统一为混一色，原始记录简称保留。25手胡牌、5手流局；正式积分、对位及评分不变。"
 });
 
 
