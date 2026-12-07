@@ -121,12 +121,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.8.4",
+  version:"v5.8.5",
   releaseStage:"逐手档案补充确认",
   releaseDate:"2026-12-07",
-  currentStatus:"第66场 · 正式成绩修正",
+  currentStatus:"第66场 · 移动端逐手胡牌记录精简",
   certification:"LIVE DATA VERIFIED",
-  note:"经用户批准第66场罗海泓+37、陈荣升0，按30手复算重建净对位和累计吃分，原始云端数据留存；规范化后统一应用正式修正并重算衍生统计。"
+  note:"精简第66场逐手胡牌记录：概况、牌手表现及30手卡片；内部审计、正式成绩、对位及衍生统计不变。"
 });
 
 
