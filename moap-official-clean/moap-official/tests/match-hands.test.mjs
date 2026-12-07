@@ -67,9 +67,9 @@ test("mobile hand archive shows only match overview, player performance and all 
  assert.match(html,/本场牌手表现/);
  assert.match(html,/30手完整记录/);
  assert.match(html,/胡牌率、点炮率按参与手数计算；自摸率按胡牌次数计算/);
- assert.match(html,/原表分值标注/);
- assert.match(html,/阿鬼明杠/);
- assert.match(html,/阿鬼\+3，升哥\+6/);
+ assert.ok(!html.includes("原表分值标注"));
+ assert.ok(!html.includes("hand-log-source"));
+ assert.match(html,/逐手积分尚未通过正式核验/);
  assert.equal((html.match(/data-hand-number=/g)||[]).length,30);
  assert.equal((html.match(/class="hand-player-card"/g)||[]).length,5);
  assert.ok(!html.includes("<table"));
