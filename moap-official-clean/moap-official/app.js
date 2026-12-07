@@ -1859,8 +1859,8 @@ function openRivalDetailModal(a,b){
   const reverseHistory=data.rivalHistory?.[b]?.[a]||[];
   const forward=Number(data.rivalNet?.[a]?.[b]||0),reverse=Number(data.rivalNet?.[b]?.[a]||0);
   const summarize=items=>({
-    eat:items.filter(item=>Number(item.net)>0).reduce((sum,item)=>sum+Number(item.net),0),
-    eaten:items.filter(item=>Number(item.net)<0).reduce((sum,item)=>sum+Math.abs(Number(item.net)),0),
+    eat:items.reduce((sum,item)=>sum+(item.eatPoints??Math.max(0,Number(item.net))),0),
+    eaten:items.reduce((sum,item)=>sum+(item.eatenPoints??Math.max(0,-Number(item.net))),0),
     net:items.reduce((sum,item)=>sum+Number(item.net),0)
   });
   const f=summarize(history),r=summarize(reverseHistory);
@@ -1871,7 +1871,7 @@ function openRivalDetailModal(a,b){
       <article class="rival-modal-direction is-reverse"><header><span>反向</span><strong>${escapeHtml(b)} → ${escapeHtml(a)}</strong><small>${reverseHistory.length} 场</small></header><dl><div><dt>净积分</dt><dd class="${scoreClass(reverse)}">${fmtScore(reverse)}</dd></div><div><dt>吃分</dt><dd class="score-pos">${fmtScore(r.eat)}</dd></div><div><dt>被吃分</dt><dd class="score-neg">${r.eaten?`-${r.eaten}`:"0"}</dd></div></dl></article>
     </div>
     <section class="record-modal-section rival-history-section"><span class="rival-eyebrow">正向记录 · ${escapeHtml(a)} → ${escapeHtml(b)}</span><h3>${escapeHtml(a)} → ${escapeHtml(b)} 牌局明细</h3>${history.length?`<div class="table-scroll"><table class="rival-detail-table"><thead><tr><th>#</th><th>牌局</th><th>日期</th><th>场地</th><th>方向分</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">这个方向暂时没有对位记录。</div>'}</section>
-    <footer class="record-modal-footer">两个方向完全独立记录，不互为相反数；明细直接读取对应方向格。</footer>`;
+    <footer class="record-modal-footer">历史方向格沿用原始记录；有正式逐手数据的第66场以累计吃分和净对位分别统计。</footer>`;
   $("#rivalDetailModalBackdrop").hidden=false;
   document.body.classList.add("modal-open");
 }
@@ -1903,8 +1903,8 @@ function showRivalDetail(a,b){
   const forwardRaw=Number(data.rivalNet?.[a]?.[b]||0),reverseRaw=Number(data.rivalNet?.[b]?.[a]||0);
   const forward=rivalMode==="average"&&history.length?forwardRaw/history.length:forwardRaw,reverse=rivalMode==="average"&&reverseHistory.length?reverseRaw/reverseHistory.length:reverseRaw;
   const summarize=items=>({
-    eat:items.filter(item=>Number(item.net)>0).reduce((sum,item)=>sum+Number(item.net),0),
-    eaten:items.filter(item=>Number(item.net)<0).reduce((sum,item)=>sum+Math.abs(Number(item.net)),0),
+    eat:items.reduce((sum,item)=>sum+(item.eatPoints??Math.max(0,Number(item.net))),0),
+    eaten:items.reduce((sum,item)=>sum+(item.eatenPoints??Math.max(0,-Number(item.net))),0),
     net:items.reduce((sum,item)=>sum+Number(item.net),0)
   });
   let f=summarize(history),r=summarize(reverseHistory);
@@ -1915,7 +1915,7 @@ function showRivalDetail(a,b){
       <article class="rival-pair-direction is-forward"><header><span>正向</span><strong>${escapeHtml(a)} → ${escapeHtml(b)}</strong><small>${history.length} 场</small></header><dl><div><dt>净积分</dt><dd class="${scoreClass(forward)}">${fmtRivalValue(forward)}</dd></div><div><dt>吃分</dt><dd class="score-pos">${fmtRivalValue(f.eat)}</dd></div><div><dt>被吃分</dt><dd class="score-neg">${fmtRivalEaten(f.eaten)}</dd></div></dl></article>
       <article class="rival-pair-direction is-reverse"><header><span>反向</span><strong>${escapeHtml(b)} → ${escapeHtml(a)}</strong><small>${reverseHistory.length} 场</small></header><dl><div><dt>净积分</dt><dd class="${scoreClass(reverse)}">${reverseHistory.length?fmtRivalValue(reverse):"—"}</dd></div><div><dt>吃分</dt><dd class="score-pos">${reverseHistory.length?fmtRivalValue(r.eat):"—"}</dd></div><div><dt>被吃分</dt><dd class="score-neg">${reverseHistory.length?fmtRivalEaten(r.eaten):"—"}</dd></div></dl></article>
     </div>
-    <p class="rival-direction-disclaimer">两个方向完全独立记录，不要求互为相反数。当前显示${rivalMode==="average"?"场均":"累计"}口径。</p>
+    <p class="rival-direction-disclaimer">历史方向格独立保留；逐手复算场次的净对位正负对称、累计吃分独立。当前显示${rivalMode==="average"?"场均":"累计"}口径。</p>
     <button type="button" class="rival-history-action" data-rival-detail-open="${escapeHtml(`${a}|${b}`)}"><span>查看逐场对位明细 →</span><small>${history.length} 场方向记录</small></button>`;
   transitionRivalDetail({
     target,
