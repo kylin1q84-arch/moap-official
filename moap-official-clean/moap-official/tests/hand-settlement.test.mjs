@@ -36,7 +36,7 @@ test("hand 14 confirmed public gang and direct win match user-confirmed actual s
  assert.equal(h.transfers.length,4);
  assert.equal(h.confirmed,true);
  assert.deepEqual(h.transfers.map(e=>[e.payer,e.recipient,e.points]),[["P002","P003",1],["P004","P003",1],["P005","P003",1],["P004","P005",6]]);
- assert.ok(calculateHandSettlement(archive).hands.filter(h=>h.number!==14).every(h=>!h.confirmed));
+ assert.deepEqual(calculateHandSettlement(archive).hands.filter(h=>h.confirmed).map(h=>h.number),[10,14]);
 });
 test("detail displays trial failure and exact comparison rather than pretending success",()=>{
  const match={matchId:archive.matchId,date:archive.date,matchType:"五人局",results:Object.entries(archive.officialScores).map(([playerId,score])=>({playerId,score,isAbsent:false}))};
@@ -59,5 +59,6 @@ test("hand 10 confirmed six-flower award is three points per active opponent",()
  assert.deepEqual(flowers.map(e=>[e.payer,e.recipient,e.points]),[["P001","P004",3],["P002","P004",3],["P003","P004",3]]);
  assert.equal(h.scores.P005,0);
  assert.deepEqual(h.scores,{P001:12,P002:-8,P003:-8,P004:4,P005:0});
- assert.equal(h.confirmed,false);
+ assert.equal(h.confirmed,true);
+ assert.deepEqual(h.transfers.filter(e=>e.kind==="自摸（已确认）").map(e=>[e.payer,e.recipient,e.points]),[["P002","P001",5],["P003","P001",5],["P004","P001",5]]);
 });
