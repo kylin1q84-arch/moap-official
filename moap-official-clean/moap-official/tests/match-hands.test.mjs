@@ -37,7 +37,10 @@ test("summary distinguishes confirmed and inferred outcomes; hand 14 included as
 });
 test("official match and independent screenshot cells match without claiming reconstructed settlement",()=>{
  assert.equal(getHandArchive(match),archive);
- assert.equal(getHandArchive({...match,matchId:"MOAP0067"}),null);
+ assert.equal(getHandArchive({...match,matchId:"MOAP0065"}),archive);
+ assert.equal(getHandArchive({...match,matchId:"MOAP0065"},[match,{...match,matchId:"MOAP0065"}]),null);
+ assert.equal(getHandArchive({...match,matchId:"MOAP0067",results:[]}),null);
+ assert.equal(getHandArchive({...match,status:"draft"}),null);
  assert.equal(getHandArchive({...match,date:"2026-08-21"}),null);
  assert.deepEqual(Object.values(archive.officialScores),[36,-25,1,-13,1]);
  assert.equal(rows.length,20);
@@ -46,7 +49,9 @@ test("official match and independent screenshot cells match without claiming rec
  const before=JSON.stringify({match,rows,archive});
  assert.deepEqual(verifyHandArchive(match,rows),{scoreMatches:true,matchedCells:20,totalCells:20,complete:true,settlementVerified:false});
  assert.equal(verifyHandArchive(match,rows.slice(1)).complete,false);
- assert.equal(verifyHandArchive({...match,results:match.results.map((r,i)=>i===0?{...r,score:37}:r)},rows).scoreMatches,false);
+ const mismatched={...match,results:match.results.map((r,i)=>i===0?{...r,score:37}:r)};
+ assert.equal(getHandArchive(mismatched),null);
+ assert.equal(verifyHandArchive(mismatched,rows,archive).scoreMatches,false);
  assert.equal(JSON.stringify({match,rows,archive}),before);
 });
 test("only the matching full match displays archive and explicit source caveats",()=>{
@@ -62,10 +67,14 @@ test("only the matching full match displays archive and explicit source caveats"
  assert.match(html,/大清统一为清一色，小清统一为混一色/);
  assert.match(html,/30手完整记录/);
  assert.equal((html.match(/class="hand-method /g)||[]).length,30);
- assert.equal(matchHandArchiveHtml({...match,matchId:"MOAP0065"},rows),"");
+ assert.match(matchHandArchiveHtml({...match,matchId:"MOAP0065"},rows),/MOAP0065 · 30手/);
+ assert.equal(matchHandArchiveHtml({...match,matchId:"MOAP0065",date:"2026-08-21"},rows),"");
+ assert.match(html,/id="matchHandArchiveSection"/);
  const app=readFileSync(new URL("../app.js",import.meta.url),"utf8");
  const build=readFileSync(new URL("../build.mjs",import.meta.url),"utf8");
  assert.match(app,/\$\{precise\}\$\{matchHandArchiveHtml\(match,/);
+ assert.match(app,/data-hand-archive-jump/);
+ assert.match(app,/getHandArchive\(m,state\.matches\)/);
  assert.match(app,/view==="full"\?matchHandArchiveHtml\(match,/);
  assert.match(build,/'match-hand-archive\.js'/);
  assert.match(build,/'match-hands\.js'/);
