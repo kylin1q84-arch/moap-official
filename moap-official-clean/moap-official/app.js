@@ -120,12 +120,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.7.1",
+  version:"v5.7.2",
   releaseStage:"逐手档案补充确认",
   releaseDate:"2026-12-07",
-  currentStatus:"第66场第14手已确认 · 牌型名称统一",
+  currentStatus:"第66场明杠补录 · 昵称对应确认",
   certification:"LIVE DATA VERIFIED",
-  note:"第66场第14手按用户补充确认修正；大清统一为清一色、小清统一为混一色，原始记录简称保留。25手胡牌、5手流局；正式积分、对位及评分不变。"
+  note:"第66场第14手补录陈毓圣明杠及原表+3，确认阿鬼、老罗、升哥与正式牌手ID对应；保留原始记录简称。25手胡牌、5手流局；正式积分、对位及评分不变。"
 });
 
 
