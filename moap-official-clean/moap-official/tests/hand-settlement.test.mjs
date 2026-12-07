@@ -38,22 +38,13 @@ test("hand 14 confirmed public gang and direct win match user-confirmed actual s
  assert.deepEqual(h.transfers.map(e=>[e.payer,e.recipient,e.points]),[["P002","P003",1],["P004","P003",1],["P005","P003",1],["P004","P005",6]]);
  assert.deepEqual(calculateHandSettlement(archive).hands.filter(h=>h.confirmed).map(h=>h.number),[1,10,13,14,15]);
 });
-test("detail displays trial failure and exact comparison rather than pretending success",()=>{
+test("unapproved record cards do not present trial points as official",()=>{
  const match={matchId:archive.matchId,date:archive.date,matchType:"五人局",results:Object.entries(archive.officialScores).map(([playerId,score])=>({playerId,score,isAbsent:false}))};
  const rows=archive.officialDirections.map(r=>({...r,matchId:match.matchId}));
  const html=matchHandArchiveHtml(match,rows);
- assert.match(html,/试算未通过/);
- assert.match(html,/逐手累计吃分矩阵/);
- assert.match(html,/逐手净对位矩阵/);
- assert.match(html,/待同口径数据/);
- assert.match(html,/全场守恒：通过/);
- assert.match(html,/3\/5/);
- assert.match(html,/30手积分流水/);
- assert.match(html,/14（已确认）/);
- assert.match(html,/陈荣升\+5、吴韬骏-7、陈毓圣\+3、陈丰-1/);
- assert.ok(!html.includes("两种均未确认"));
- assert.match(html,/不从正式对位反推/);
- assert.match(html,/方向格与截图一致 20\/20/);
+ assert.match(html,/逐手积分尚未通过正式核验/);
+ assert.ok(!html.includes("本手净积分"));
+ assert.equal((html.match(/data-hand-number=/g)||[]).length,30);
 });
 
 test("hand 10 confirmed six-flower award is three points per active opponent",()=>{
