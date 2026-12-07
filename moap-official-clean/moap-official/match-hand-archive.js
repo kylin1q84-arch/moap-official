@@ -8,7 +8,7 @@ export const HAND_ARCHIVES = Object.freeze({
   "MOAP0066": {
     "matchId": "MOAP0066",
     "date": "2026-08-20",
-    "source": "用户提供的第66场原始逐手截图、两张正式对位截图及第14手补充确认",
+    "source": "用户提供的第66场原始逐手截图、两张正式对位截图、第14手及屁胡即自摸规则补充确认",
     "rulesVersion": "老铁门国标麻将番种特供版",
     "pointsPerFan": 1,
     "officialScores": {
@@ -137,7 +137,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "sitOutId": "P002",
         "outcome": "win",
         "winnerId": "P004",
-        "method": "inferred_self",
+        "method": "self",
         "discarderId": null,
         "pattern": "屁胡"
       },
@@ -187,7 +187,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "sitOutId": "P003",
         "outcome": "win",
         "winnerId": "P001",
-        "method": "inferred_self",
+        "method": "self",
         "discarderId": null,
         "pattern": "屁胡"
       },
@@ -237,7 +237,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "sitOutId": "P001",
         "outcome": "win",
         "winnerId": "P004",
-        "method": "inferred_self",
+        "method": "self",
         "discarderId": null,
         "pattern": "屁胡"
       },
@@ -278,7 +278,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "sitOutId": "P005",
         "outcome": "win",
         "winnerId": "P003",
-        "method": "inferred_self",
+        "method": "self",
         "discarderId": null,
         "pattern": "屁胡"
       },
@@ -298,7 +298,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "sitOutId": "P002",
         "outcome": "win",
         "winnerId": "P004",
-        "method": "inferred_self",
+        "method": "self",
         "discarderId": null,
         "pattern": "屁胡"
       },
@@ -388,7 +388,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "sitOutId": "P001",
         "outcome": "win",
         "winnerId": "P004",
-        "method": "inferred_self",
+        "method": "self",
         "discarderId": null,
         "pattern": "屁胡"
       },
@@ -408,7 +408,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "sitOutId": "P005",
         "outcome": "win",
         "winnerId": "P003",
-        "method": "inferred_self",
+        "method": "self",
         "discarderId": null,
         "pattern": "屁胡"
       },
@@ -418,7 +418,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "sitOutId": "P003",
         "outcome": "win",
         "winnerId": "P005",
-        "method": "inferred_self",
+        "method": "self",
         "discarderId": null,
         "pattern": "杠上屁胡"
       }
