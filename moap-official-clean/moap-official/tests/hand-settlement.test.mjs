@@ -36,7 +36,7 @@ test("hand 14 confirmed public gang and direct win match user-confirmed actual s
  assert.equal(h.transfers.length,4);
  assert.equal(h.confirmed,true);
  assert.deepEqual(h.transfers.map(e=>[e.payer,e.recipient,e.points]),[["P002","P003",1],["P004","P003",1],["P005","P003",1],["P004","P005",6]]);
- assert.deepEqual(calculateHandSettlement(archive).hands.filter(h=>h.confirmed).map(h=>h.number),[1,10,14]);
+ assert.deepEqual(calculateHandSettlement(archive).hands.filter(h=>h.confirmed).map(h=>h.number),[1,10,13,14,15]);
 });
 test("detail displays trial failure and exact comparison rather than pretending success",()=>{
  const match={matchId:archive.matchId,date:archive.date,matchType:"五人局",results:Object.entries(archive.officialScores).map(([playerId,score])=>({playerId,score,isAbsent:false}))};
@@ -68,4 +68,14 @@ test("confirmed hand 1 concealed kong settles even on a draw",()=>{
  assert.equal(h.confirmed,true);
  assert.deepEqual(h.scores,{P001:-2,P002:0,P003:-2,P004:6,P005:-2});
  assert.deepEqual(h.transfers.map(e=>[e.payer,e.recipient,e.points,e.kind]),[["P001","P004",2,"暗杠（已确认）"],["P003","P004",2,"暗杠（已确认）"],["P005","P004",2,"暗杠（已确认）"]]);
+});
+
+test("confirmed hands 13 and 15 split public and direct awards correctly",()=>{
+ const calc=calculateHandSettlement(archive),a=calc.hands[12],b=calc.hands[14];
+ assert.equal(a.confirmed,true);assert.equal(b.confirmed,true);
+ assert.deepEqual(a.scores,{P001:11,P002:2,P003:-2,P004:0,P005:-11});
+ assert.deepEqual(b.scores,{P001:0,P002:-2,P003:-1,P004:3,P005:0});
+ assert.deepEqual(a.transfers.filter(e=>e.kind==="单点胡（已确认）").map(e=>[e.payer,e.recipient,e.points]),[["P005","P001",9]]);
+ assert.deepEqual(b.transfers.filter(e=>e.kind==="单点杠（已确认）").map(e=>[e.payer,e.recipient,e.points]),[["P002","P001",1]]);
+ assert.equal(calc.hands[25].confirmed,false);
 });
