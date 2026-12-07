@@ -20,6 +20,13 @@ test("approved correction applies to exact official match only and preserves raw
  assert.deepEqual(verifyHandArchive(match,rows),{scoreMatches:true,matchedCells:20,totalCells:20,complete:true,settlementVerified:true});
  const html=matchHandArchiveHtml(match,rows);
  assert.equal((html.match(/本手净积分/g)||[]).length,30);
+ assert.equal((html.match(/番种与结算/g)||[]).length,30);
+ assert.equal((html.match(/class="hand-player-settlement(?: is-out)?"/g)||[]).length,150);
+ assert.equal((html.match(/class="hand-player-settlement is-out"/g)||[]).length,30);
+ assert.ok(!html.includes("原表分值标注"));
+ assert.ok(!html.includes("hand-log-source"));
+ assert.match(html,/清一色 6番 ＋ 自摸 1番 ＋ 杠上开花 1番/);
+ assert.match(html,/屁胡 1番（推断）/);
  assert.equal((html.match(/data-hand-number=/g)||[]).length,30);
  assert.ok(!html.includes("逐手积分尚未通过正式核验"));
  assert.ok(!html.includes("历史方向格"));
