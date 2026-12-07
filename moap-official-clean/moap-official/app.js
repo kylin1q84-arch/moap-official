@@ -120,12 +120,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.7.5",
+  version:"v5.8.0",
   releaseStage:"逐手档案补充确认",
   releaseDate:"2026-12-07",
-  currentStatus:"第66场 · 16手自摸确认",
+  currentStatus:"第66场 · 逐手结算独立试算",
   certification:"LIVE DATA VERIFIED",
-  note:"按用户确认，屁胡及杠上屁胡直接计为自摸，第66场16手自摸、9手点炮胡、5手流局，取消推定自摸分类；正式成绩及精准对位不变。"
+  note:"第66场独立逐手收支试算、5人成绩和20方向格差异、结算口径说明；未确认规则不计正式成绩，不强行补分。正式积分和对位不变。"
 });
 
 

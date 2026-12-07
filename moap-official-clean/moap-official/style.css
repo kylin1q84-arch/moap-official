@@ -7052,3 +7052,11 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
 #matchModalBackdrop .hand-ledger{margin:18px 0 0}
 #matchModalBackdrop .hand-ledger summary{font-size:14px;cursor:pointer;color:var(--gold2);padding:8px 0}
 @media(max-width:760px){#matchModalBackdrop .hand-archive-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#matchModalBackdrop .hand-archive-kpis b{font-size:20px}}
+
+#matchModalBackdrop .hand-settlement-audit{border:1px solid rgba(215,178,91,.18);border-radius:12px;padding:13px;margin:16px 0;min-width:0}
+#matchModalBackdrop .hand-settlement-audit>h4:first-child{margin-top:0}
+#matchModalBackdrop .hand-audit-table{min-width:420px}
+#matchModalBackdrop .hand-settlement-table{min-width:680px}
+#matchModalBackdrop .hand-check-ok{color:#a5d8bc}
+#matchModalBackdrop .hand-check-diff{color:#f2b7a8;font-weight:700}
+#matchModalBackdrop .hand-settlement-audit details details summary{font-size:12px;cursor:pointer}
