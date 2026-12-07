@@ -52,14 +52,20 @@ function playerCard(p){
 }
 function handCard(h,settlement){
  const status=h.outcome==="draw"?"流局":h.outcome==="pending"?"待核对":methodLabels[h.method]||"胡牌";
- const [events,annotation=""]=h.raw.split("；");
- const extras=events.split("，").filter(part=>/杠|花/.test(part));
- const supplements=(h.confirmedMelds||[]).filter(m=>m.supplemental).map(m=>name(m.playerId)+m.type+" +"+m.sourcePoints+"（补录）");
- const fanDetail=h.confirmedWinFans?.map(f=>f.name+f.fans+"番").join("＋");
  const pattern=h.outcome==="win"?h.pattern:"";
  const summary=h.outcome==="win"?name(h.winnerId)+(pattern?" · "+pattern:""):h.outcome==="draw"?"本手无人胡牌":"待核对";
- const scores=settlement?Object.entries(settlement.scores).filter(([id])=>id!==h.sitOutId):[];
- return `<article class="hand-log-card" data-hand-number="${h.number}"><header><span class="hand-log-index">第 ${String(h.number).padStart(2,"0")} 手</span><span class="hand-method ${esc(h.outcome)}">${esc(status)}</span></header><h5>${esc(summary)}</h5><div class="hand-log-meta">${h.method==="discard"?`<span>点炮 <b>${esc(name(h.discarderId))}</b></span>`:""}<span>场外 <b>${esc(name(h.sitOutId))}</b></span></div>${extras.length?`<p class="hand-log-events"><span>杠 / 花</span> ${esc(extras.join("；"))}</p>`:""}<p class="hand-log-source">${esc(events)}${annotation?`<small>原表分值标注：${esc(annotation)}</small>`:""}</p>${fanDetail?`<p class="hand-log-events"><span>番种</span> ${esc(fanDetail)} · 胡牌+${h.confirmedWinFans.reduce((sum,f)=>sum+f.fans,0)*3}</p>`:""}${supplements.length?`<p class="hand-log-events"><span>补充记录</span> ${esc(supplements.join("；"))}</p>`:""}${scores.length?`<div class="hand-log-score-title">本手净积分</div><div class="hand-log-scores">${scores.map(([id,v])=>`<div><span>${esc(name(id))}</span><b class="${v>0?"score-pos":v<0?"score-neg":""}">${esc(signed(v))}</b></div>`).join("")}</div>`:""}</article>`;
+ const events=settlement?.breakdown||[];
+ const eventHtml=events.map(e=>{
+  const fanText=e.fans?.map(f=>f.name+" "+f.fans+"番"+(f.inferred?"（推断）":"")).join(" ＋ ");
+  const payerText=e.payers.map(name).join("、");
+  return `<div class="hand-event"><div class="hand-event-head"><strong>${esc(name(e.recipient))} · ${esc(e.label)}</strong><b class="score-pos">+${e.points}</b></div>${fanText?`<div class="hand-fan-line">${esc(fanText)}<strong>合计 ${e.totalFans}番</strong></div>`:""}<div class="hand-event-payment">${esc(payerText)} ${e.payers.length>1?"各":""}付 ${e.unit}分${e.payers.length>1?` × ${e.payers.length}人`:""}</div></div>`;
+ }).join("");
+ const scoreHtml=settlement?Object.entries(settlement.scores).map(([id,v])=>{
+  if(id===h.sitOutId)return `<div class="hand-player-settlement is-out"><strong>${esc(name(id))}</strong><span>场外 · 不计分</span><b>—</b></div>`;
+  const entries=events.filter(e=>e.recipient===id||e.payers.includes(id)).map(e=>({label:e.recipient===id?e.label:(name(e.recipient)+"·"+e.label),value:e.recipient===id?e.points:-e.unit}));
+  return `<div class="hand-player-settlement"><strong>${esc(name(id))}</strong><span class="hand-score-components">${entries.length?entries.map(e=>`<span>${esc(e.label)} <b class="${e.value>0?"score-pos":"score-neg"}">${esc(signed(e.value))}</b></span>`).join(""):"无收支 0"}</span><b class="${v>0?"score-pos":v<0?"score-neg":""}">${esc(signed(v))}</b></div>`;
+ }).join(""):"";
+ return `<article class="hand-log-card" data-hand-number="${h.number}"><header><span class="hand-log-index">第 ${String(h.number).padStart(2,"0")} 手</span><span class="hand-method ${esc(h.outcome)}">${esc(status)}</span></header><h5>${esc(summary)}</h5><div class="hand-log-meta">${h.method==="discard"?`<span>点炮 <b>${esc(name(h.discarderId))}</b></span>`:""}<span>场外 <b>${esc(name(h.sitOutId))}</b></span></div>${settlement?`<div class="hand-log-score-title">番种与结算</div><div class="hand-event-list">${eventHtml||'<div class="hand-event-payment">流局 · 无杠花收支</div>'}</div><div class="hand-log-score-title">本手净积分</div><div class="hand-player-settlements">${scoreHtml}</div>`:""}</article>`;
 }
 export function matchHandArchiveHtml(match,rows=[]){
  const archive=getHandArchive(match);if(!archive)return "";
@@ -69,7 +75,7 @@ export function matchHandArchiveHtml(match,rows=[]){
  const calc=check.settlementVerified?calculateHandSettlement(archive):null;
  const byNumber=new Map((calc?.hands||[]).map(h=>[h.number,h]));
  return `<section id="matchHandArchiveSection" class="match-detail-focus match-hand-archive" tabindex="-1" aria-label="逐手胡牌记录"><div class="match-detail-section-heading"><div><span>HAND LOG / 比赛实录</span><h3>逐手胡牌记录</h3></div><small>${esc(match.matchId)} · ${counts.total}手</small></div>
- ${!dateMatches||!check.settlementVerified?`<p class="hand-note">${!dateMatches?"比赛日期与原档案待核对。":""}${!check.settlementVerified?"逐手积分尚未通过正式核验，仅展示原始胡牌记录。":""}</p>`:""}
+ ${!dateMatches||!check.settlementVerified?`<p class="hand-note">${!dateMatches?"比赛日期与原档案待核对。":""}${!check.settlementVerified?"逐手积分尚未通过正式核验，仅展示胡牌信息。":""}</p>`:""}
  <h4>本场概况</h4><div class="hand-archive-kpis hand-overview-kpis"><div><span>总手数</span><b>${counts.total}</b></div><div><span>胡牌</span><b>${counts.win}</b></div><div><span>自摸</span><b>${counts.self}</b></div><div><span>点炮胡</span><b>${counts.discard}</b></div><div><span>流局</span><b>${counts.draw}</b></div>${counts.pending?`<div><span>待核对</span><b>${counts.pending}</b></div>`:""}</div>
  <h4>本场牌手表现</h4><p class="hand-note hand-rate-note">胡牌率、点炮率按参与手数计算；自摸率按胡牌次数计算。</p><div class="hand-player-grid">${players.map(playerCard).join("")}</div>
  <h4>30手完整记录</h4><div class="hand-log-list" aria-label="逐手胡牌明细">${archive.hands.map(h=>handCard(h,byNumber.get(h.number))).join("")}</div>
