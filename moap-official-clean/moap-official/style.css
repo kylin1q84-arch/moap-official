@@ -7060,3 +7060,34 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
 #matchModalBackdrop .hand-check-ok{color:#a5d8bc}
 #matchModalBackdrop .hand-check-diff{color:#f2b7a8;font-weight:700}
 #matchModalBackdrop .hand-settlement-audit details details summary{font-size:12px;cursor:pointer}
+
+/* v5.8.5: concise mobile-first hand record; audit data remains in the engine. */
+#matchModalBackdrop .hand-overview-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+#matchModalBackdrop .hand-player-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#matchModalBackdrop :is(.hand-player-card,.hand-log-card){min-width:0;border:1px solid rgba(168,183,177,.15);border-radius:11px;background:rgba(255,255,255,.025);padding:12px}
+#matchModalBackdrop :is(.hand-player-card,.hand-log-card)>header{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#matchModalBackdrop .hand-player-card header strong{font-size:14px;color:var(--text)}
+#matchModalBackdrop .hand-player-card header small{font-size:11px;color:var(--muted)}
+#matchModalBackdrop .hand-player-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:11px 0 5px}
+#matchModalBackdrop .hand-player-metrics>div{min-width:0;padding:7px 6px;background:rgba(168,183,177,.05);border-radius:7px}
+#matchModalBackdrop .hand-player-metrics span,#matchModalBackdrop .hand-player-sub{color:var(--muted);font-size:11px}
+#matchModalBackdrop .hand-player-metrics b{display:block;font-size:20px;color:var(--gold2);line-height:1.35;font-variant-numeric:tabular-nums}
+#matchModalBackdrop .hand-player-metrics b small{font-size:11px;font-weight:400}
+#matchModalBackdrop .hand-player-metrics em{display:block;font-style:normal;font-size:12px;color:var(--text)}
+#matchModalBackdrop .hand-rate-note{margin:3px 0 10px}
+#matchModalBackdrop .hand-log-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#matchModalBackdrop .hand-log-index{color:var(--gold2);font-weight:700;font-size:12px;font-variant-numeric:tabular-nums}
+#matchModalBackdrop .hand-log-card h5{margin:10px 0 6px;font-size:16px;line-height:1.4;color:var(--text);overflow-wrap:anywhere}
+#matchModalBackdrop .hand-log-meta{display:flex;flex-wrap:wrap;gap:8px 13px;color:var(--muted);font-size:12px}
+#matchModalBackdrop .hand-log-meta b{color:var(--text);font-weight:500}
+#matchModalBackdrop .hand-log-events{margin:9px 0 0;color:var(--text);font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+#matchModalBackdrop .hand-log-events span{color:var(--gold2);margin-right:5px}
+#matchModalBackdrop .hand-log-source{color:var(--muted);font-size:11px;line-height:1.65;margin:9px 0;overflow-wrap:anywhere}
+#matchModalBackdrop .hand-log-source small{display:block;font-size:11px}
+#matchModalBackdrop .hand-log-score-title{color:var(--muted);font-size:11px;margin:9px 0 6px;padding-top:9px;border-top:1px solid rgba(168,183,177,.11)}
+#matchModalBackdrop .hand-log-scores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#matchModalBackdrop .hand-log-scores>div{min-width:0;text-align:center;border-radius:6px;background:rgba(168,183,177,.05);padding:6px 3px}
+#matchModalBackdrop .hand-log-scores span{display:block;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+#matchModalBackdrop .hand-log-scores b{display:block;font-size:16px;font-variant-numeric:tabular-nums;margin-top:4px}
+@media(max-width:760px){#matchModalBackdrop .hand-overview-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}#matchModalBackdrop :is(.hand-player-grid,.hand-log-list){grid-template-columns:minmax(0,1fr)}#matchModalBackdrop .hand-log-card{padding:11px}}
+@media(max-width:350px){#matchModalBackdrop .hand-log-scores{grid-template-columns:repeat(2,minmax(0,1fr))}}

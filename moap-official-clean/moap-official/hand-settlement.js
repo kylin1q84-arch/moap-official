@@ -23,6 +23,7 @@ export const SETTLEMENT_ASSUMPTIONS=Object.freeze([
  "已确认：第13手老罗四朵花公共+3，点升哥+9；陈丰明杠+3按已确认的公共明杠规则结算。第26手同为四朵花，暂沿用公共+3、单点+8；其他公共总额按原表，不推算缺失番数。",
  "已确认：暗杠每次+6，其余三名在场牌手各-2；即使流局也结算。第1手吴韬骏+6、罗海泓/陈毓圣/陈荣升各-2，陈丰轮空。",
  "流局也保留已标注的杠、花牌结算；轮空者不参与当手收支。",
+ "用户确认花上胡、杠上开花在自摸基础上各加1番；第28手漏记升哥明杠，清一色6+自摸1+杠上开花1=8番，三家各付8，另明杠各付1，合计+27。",
  "已确认精准吃分统计：同一手内双方杠、花、胡牌收支抵消；跨手分别累计正向吃分；轮空不计；全场吃分等于被吃分，个人吃分减被吃分等于净积分。",
  "历史方向格含有正负分值，不等同于非负的逐手累计吃分矩阵。保留历史档案，只有取得同口径的正式吃分矩阵后才进行20格核验。"
 ]);
@@ -70,6 +71,13 @@ export function calculateHandSettlement(archive){
   if(publicRow&&active.length===4)for(let i=0;i<publicRow.length;i+=2){
    const recipient=publicRow[i],total=publicRow[i+1];
    if(!active.includes(recipient)||!Number.isInteger(total)||total<=0||total%3!==0){handIssues.push("公共分无法均分");continue;}
+   if(n===28&&recipient===S){
+    const fans=h.confirmedWinFans?.reduce((sum,f)=>sum+f.fans,0);
+    const meld=h.confirmedMelds?.find(m=>m.playerId===S&&m.type==="明杠"&&m.supplemental);
+    if(fans!==8||meld?.sourcePoints!==3||fans*3+meld.sourcePoints!==total){handIssues.push("第28手番种或补录明杠与原表不符");continue;}
+    for(const payer of active.filter(id=>id!==recipient)){post(payer,recipient,fans,"清一色自摸杠上开花（已确认）");post(payer,recipient,meld.sourcePoints/3,"明杠（补录确认）");}
+    continue;
+   }
    for(const payer of active.filter(id=>id!==recipient))post(payer,recipient,total/3,n===1&&recipient===W?"暗杠（已确认）":n===10&&recipient===W?"花牌（已确认）":n===10&&recipient===L?"自摸（已确认）":n===13&&recipient===L?"花牌（已确认）":((n===14&&recipient===G)||(n===13&&recipient===C)||(n===15&&recipient===W))?"明杠（已确认）":"公共分");
   }
   if(DIRECT[n]){const [named,other,points]=DIRECT[n];post(other,named,points,n===15?"单点杠（已确认）":n===13||n===14?"单点胡（已确认）":"单点分");}
@@ -78,7 +86,7 @@ export function calculateHandSettlement(archive){
   for(const e of transfers){matrix.set(key(e.recipient,e.payer),matrix.get(key(e.recipient,e.payer))+e.points);matrix.set(key(e.payer,e.recipient),matrix.get(key(e.payer,e.recipient))-e.points);}
   for(const id of ids)totals[id]+=scores[id];
   issues.push(...handIssues.map(issue=>"第"+n+"手："+issue));
-  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,scores,balance,issues:handIssues,confirmed:[1,10,13,14,15].includes(n)});
+  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,scores,balance,issues:handIssues,confirmed:[1,10,13,14,15,28].includes(n)});
  }
  const complete=seen.size===30&&hands.length===30&&ids.length===5&&hands.every(h=>h.issues.length===0);
  const directions=accumulateHandDirections(ids,hands);

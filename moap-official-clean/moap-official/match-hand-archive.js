@@ -395,6 +395,8 @@ export const HAND_ARCHIVES = Object.freeze({
       {
         "number": 28,
         "raw": "升哥杠上胡大清自摸，韬骏场外；升哥+27",
+        "confirmedMelds": [{"playerId":"P005","type":"明杠","sourcePoints":3,"supplemental":true}],
+        "confirmedWinFans": [{"name":"清一色","fans":6},{"name":"自摸","fans":1},{"name":"杠上开花","fans":1}],
         "sitOutId": "P004",
         "outcome": "win",
         "winnerId": "P005",

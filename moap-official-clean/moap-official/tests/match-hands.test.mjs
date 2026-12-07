@@ -60,25 +60,23 @@ test("official match and independent screenshot cells match without claiming rec
  assert.equal(verifyHandArchive(mismatched,rows,archive).scoreMatches,false);
  assert.equal(JSON.stringify({match,rows,archive}),before);
 });
-test("only the matching full match displays archive and explicit source caveats",()=>{
+test("mobile hand archive shows only match overview, player performance and all thirty cards",()=>{
  const html=matchHandArchiveHtml(match,rows);
  assert.match(html,/逐手胡牌记录/);
- assert.match(html,/方向格与截图一致 20\/20/);
- assert.match(html,/逐手结算规则未完全确认/);
- assert.match(html,/原表分值标注/);
- assert.match(html,/第14手已由用户补充确认/);
- assert.match(html,/陈毓圣明杠/);
- assert.match(html,/阿鬼＝陈毓圣；老罗＝罗海泓；升哥＝陈荣升/);
- assert.match(html,/阿鬼\+3，升哥\+6/);
- assert.match(html,/大清统一为清一色，小清统一为混一色/);
+ assert.match(html,/本场概况/);
+ assert.match(html,/本场牌手表现/);
  assert.match(html,/30手完整记录/);
- assert.match(html,/自摸 16手/);
- assert.ok(!html.includes("推定自摸")&&!html.includes("自摸（推定）"));
- assert.equal((html.match(/class="hand-method /g)||[]).length,30);
+ assert.match(html,/胡牌率、点炮率按参与手数计算；自摸率按胡牌次数计算/);
+ assert.match(html,/原表分值标注/);
+ assert.match(html,/阿鬼明杠/);
+ assert.match(html,/阿鬼\+3，升哥\+6/);
+ assert.equal((html.match(/data-hand-number=/g)||[]).length,30);
+ assert.equal((html.match(/class="hand-player-card"/g)||[]).length,5);
+ assert.ok(!html.includes("<table"));
+ for(const removed of ["逐手累计吃分矩阵","逐手净对位矩阵","历史方向格","30手积分流水","已确认规则与待核对事项","逐手积分独立复算"])assert.ok(!html.includes(removed));
  assert.equal(matchHandArchiveHtml({...match,matchId:"MOAP0065"},rows),"");
  assert.match(matchHandArchiveHtml({...match,date:"2026-08-21",results:[]},[]),/比赛日期与原档案待核对/);
  assert.match(matchHandArchiveHtml({...match,date:"2026-08-21",results:[]},[]),/30手完整记录/);
- assert.equal(matchHandArchiveHtml({...match,matchId:"MOAP0065",date:"2026-08-21"},rows),"");
  assert.match(html,/id="matchHandArchiveSection"/);
  const app=readFileSync(new URL("../app.js",import.meta.url),"utf8");
  const build=readFileSync(new URL("../build.mjs",import.meta.url),"utf8");
