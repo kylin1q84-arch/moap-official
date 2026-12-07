@@ -49,7 +49,9 @@ test("official match and independent screenshot cells match without claiming rec
  const before=JSON.stringify({match,rows,archive});
  assert.deepEqual(verifyHandArchive(match,rows),{scoreMatches:true,matchedCells:20,totalCells:20,complete:true,settlementVerified:false});
  assert.equal(verifyHandArchive(match,rows.slice(1)).complete,false);
- assert.equal(verifyHandArchive({...match,results:match.results.map((r,i)=>i===0?{...r,score:37}:r)},rows).scoreMatches,false);
+ const mismatched={...match,results:match.results.map((r,i)=>i===0?{...r,score:37}:r)};
+ assert.equal(getHandArchive(mismatched),null);
+ assert.equal(verifyHandArchive(mismatched,rows,archive).scoreMatches,false);
  assert.equal(JSON.stringify({match,rows,archive}),before);
 });
 test("only the matching full match displays archive and explicit source caveats",()=>{
