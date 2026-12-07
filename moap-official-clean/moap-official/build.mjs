@@ -31,6 +31,8 @@ const sourceFiles = [
   'goat-production.js',
   'monthly-brief.js',
   'match-insights.js',
+  'match-hand-archive.js',
+  'match-hands.js',
   'data-validation.js',
   'cloud-pagination.js',
   'scoring-transparency.js',
