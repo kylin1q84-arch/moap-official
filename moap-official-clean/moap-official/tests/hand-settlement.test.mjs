@@ -36,7 +36,7 @@ test("hand 14 confirmed public gang and direct win match user-confirmed actual s
  assert.equal(h.transfers.length,4);
  assert.equal(h.confirmed,true);
  assert.deepEqual(h.transfers.map(e=>[e.payer,e.recipient,e.points]),[["P002","P003",1],["P004","P003",1],["P005","P003",1],["P004","P005",6]]);
- assert.deepEqual(calculateHandSettlement(archive).hands.filter(h=>h.confirmed).map(h=>h.number),[1,10,13,14,15]);
+ assert.deepEqual(calculateHandSettlement(archive).hands.filter(h=>h.confirmed).map(h=>h.number),[1,10,13,14,15,28]);
 });
 test("unapproved record cards do not present trial points as official",()=>{
  const match={matchId:archive.matchId,date:archive.date,matchType:"五人局",results:Object.entries(archive.officialScores).map(([playerId,score])=>({playerId,score,isAbsent:false}))};
@@ -92,4 +92,13 @@ test("match 66 gross matrix and net matrix conserve points independently; signed
  const same=compareHandSettlement(c,archive.officialScores,archive.officialDirections,gross);
  assert.equal(same.comparable,true);assert.equal(same.eatMatches,20);assert.equal(same.ready,false);
  assert.equal(compareHandSettlement(c,archive.officialScores,archive.officialDirections,archive.officialDirections).comparable,false);
+});
+
+test("hand 28 confirmed missing public kong is separate from eight-fan self draw, totals unchanged",()=>{
+ const h=calculateHandSettlement(archive).hands[27];
+ assert.equal(h.confirmed,true);
+ assert.deepEqual(h.scores,{P001:-9,P002:-9,P003:-9,P004:0,P005:27});
+ assert.equal(h.transfers.length,6);
+ assert.equal(h.transfers.filter(e=>e.kind==="明杠（补录确认）").reduce((n,e)=>n+e.points,0),3);
+ assert.equal(h.transfers.filter(e=>e.kind==="清一色自摸杠上开花（已确认）").reduce((n,e)=>n+e.points,0),24);
 });
