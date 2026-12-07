@@ -18,8 +18,12 @@ test("approved correction applies to exact official match only and preserves raw
  const match={matchId:id,date:a.date,matchType:"五人局",approvedHandSettlement:true,results:fixed.results.slice(0,5).map(r=>({playerId:r.player_id,score:r.score,isAbsent:false}))};
  const rows=approval.netDirections.map(r=>({...r,matchId:id}));
  assert.deepEqual(verifyHandArchive(match,rows),{scoreMatches:true,matchedCells:20,totalCells:20,complete:true,settlementVerified:true});
- assert.match(matchHandArchiveHtml(match,rows),/正式结算已批准/);
- assert.match(matchHandArchiveHtml(match,rows),/正式成绩及净对位、吃分与逐手复算一致 20\/20/);
+ const html=matchHandArchiveHtml(match,rows);
+ assert.equal((html.match(/本手净积分/g)||[]).length,30);
+ assert.equal((html.match(/data-hand-number=/g)||[]).length,30);
+ assert.ok(!html.includes("逐手积分尚未通过正式核验"));
+ assert.ok(!html.includes("历史方向格"));
+ assert.ok(!html.includes("逐手净对位矩阵"));
  assert.equal(verifyHandArchive(match,rows.map((r,i)=>i===0?{...r,eatPoints:r.eatPoints+1}:r)).settlementVerified,false);
  const wrong={...db,results:db.results.map((r,i)=>i===0?{...r,score:999}:r)};
  assert.equal(applyApprovedMatch66(wrong),wrong);
