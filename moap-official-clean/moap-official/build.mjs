@@ -34,6 +34,7 @@ const sourceFiles = [
   'match-hand-archive.js',
   'match-hands.js',
   'hand-settlement.js',
+  'approved-match66.js',
   'data-validation.js',
   'cloud-pagination.js',
   'scoring-transparency.js',
