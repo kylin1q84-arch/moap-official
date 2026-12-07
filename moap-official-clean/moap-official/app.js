@@ -17,6 +17,7 @@ import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
 import { MOAP_CONFIG } from "./config.js";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
 import { correctSourceData } from "./source-data-corrections.js";
+import { applyApprovedMatch66 } from "./approved-match66.js";
 import { canonicalizeMatchIds } from "./match-id.js";
 import { matchFormatKey, matchFormatLabel, filterMatchesByFormat } from "./match-format.js?v=4.8.1-format-filters";
 let monthlyHonorSupport;
@@ -123,9 +124,9 @@ const MOAP_RELEASE = Object.freeze({
   version:"v5.8.4",
   releaseStage:"逐手档案补充确认",
   releaseDate:"2026-12-07",
-  currentStatus:"第66场 · 吃分与净对位分离",
+  currentStatus:"第66场 · 正式成绩修正",
   certification:"LIVE DATA VERIFIED",
-  note:"确认暗杠每次+6，其余在场牌手各-2，流局照常结算；第1、10、13、14、15手完整确认，第13手花牌+3、单点+9，第15手单点杠+1。按用户四条规则独立累计吃分、被吃分和净对位，全场守恒；个人正式成绩仍3/5一致，历史有符号方向格待同口径映射，正式数据不变。"
+  note:"经用户批准第66场罗海泓+37、陈荣升0，按30手复算重建净对位和累计吃分，原始云端数据留存；规范化后统一应用正式修正并重算衍生统计。"
 });
 
 
@@ -275,13 +276,13 @@ function buildRivalData(players,matches,matchupRows){
     const from=nameBy[t.fromPlayerId],to=nameBy[t.toPlayerId],points=Number(t.points),m=matchById[t.matchId];
     rivalNet[from][to]+=points;
     const base={matchId:t.matchId,date:m?.date||"—",season:m?.season||"—",round:m?.round??"—",matchType:m?.matchType||"—",venue:m?.venue||"未填写场地",points};
-    rivalHistory[from][to].push({...base,net:points});
+    rivalHistory[from][to].push({...base,net:points,eatPoints:t.eatPoints??Math.max(0,points),eatenPoints:t.eatenPoints??Math.max(0,-points)});
   });
   Object.values(rivalHistory).forEach(row=>Object.values(row).forEach(items=>items.sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.matchId).localeCompare(String(a.matchId)))));
   const rivalSummary=players.map(p=>{
     const rows=matchupRows.filter(t=>t.fromPlayerId===p.playerId);
-    const eat=rows.filter(t=>Number(t.points)>0).reduce((sum,t)=>sum+Number(t.points),0);
-    const eaten=rows.filter(t=>Number(t.points)<0).reduce((sum,t)=>sum+Math.abs(Number(t.points)),0);
+    const eat=rows.reduce((sum,t)=>sum+(t.eatPoints??Math.max(0,Number(t.points))),0);
+    const eaten=rows.reduce((sum,t)=>sum+(t.eatenPoints??Math.max(0,-Number(t.points))),0);
     const total=rows.reduce((sum,t)=>sum+Number(t.points),0);
     return {playerId:p.playerId,player:p.name,eat,eaten,total};
   });
@@ -336,12 +337,12 @@ function buildLiveState(db){
   const source = correctSourceData(canonicalizeMatchIds(db));
   const normalization=normalizeOfficialMatchArchive(source);
   normalization.issues.forEach(issue=>console.error("Official match normalization failed",issue));
-  db=normalization.db;
+  db=applyApprovedMatch66(normalization.db);
   const players=db.players.map(p=>({playerId:p.id,name:p.name,joinSeason:p.join_season,status:p.active?"Active":"Inactive"}));
   const nameBy=Object.fromEntries(players.map(p=>[p.playerId,p.name]));
   const resultMap={};db.results.forEach(r=>(resultMap[r.match_id]??=[]).push(r));
   const matches=db.matches.slice().sort((a,b)=>String(a.match_date).localeCompare(String(b.match_date))||a.id.localeCompare(b.id)).map(m=>({
-    matchId:m.id,season:m.season_id,round:m.round,date:m.match_date,matchType:m.match_type,status:m.status,venue:normalizedVenue(m.primarySourceMatchId||m.id,m.venue,{isOfficialSplitSession:!!m.isSplitSession}),isHomeVenue:!!m.is_home_venue,notes:m.notes||"",
+    matchId:m.id,season:m.season_id,round:m.round,date:m.match_date,matchType:m.match_type,status:m.status,approvedHandSettlement:!!m.approvedHandSettlement,venue:normalizedVenue(m.primarySourceMatchId||m.id,m.venue,{isOfficialSplitSession:!!m.isSplitSession}),isHomeVenue:!!m.is_home_venue,notes:m.notes||"",
     sourceMatchIds:m.sourceMatchIds||[m.id],primarySourceMatchId:m.primarySourceMatchId||m.id,sourceOrdinalStart:m.sourceOrdinalStart??null,sourceRounds:m.sourceRounds||[m.round],isSplitSession:!!m.isSplitSession,
     results:(resultMap[m.id]||[]).map(r=>({playerId:r.player_id,player:nameBy[r.player_id]||r.player_id,score:r.score==null||String(r.score).trim()===""?null:Number(r.score),isMvp:!!r.is_mvp,isAbsent:!!r.is_absent}))
   }));
@@ -400,7 +401,7 @@ function buildLiveState(db){
   // points 可为正、负或 0；每名牌手一行所有方向格的合计必须等于该场总分。
   const matchupRows=(db.matchups||[]).map(x=>({
     id:x.id,matchId:x.match_id,fromPlayerId:x.from_player_id,toPlayerId:x.to_player_id,
-    points:x.points==null||String(x.points).trim()===""?null:Number(x.points),createdAt:x.created_at||null
+    points:x.points==null||String(x.points).trim()===""?null:Number(x.points),eatPoints:x.eat_points==null?null:Number(x.eat_points),eatenPoints:x.eaten_points==null?null:Number(x.eaten_points),createdAt:x.created_at||null
   }));
   const validMatchupRows=matchupRows.filter(x=>x.points!==null&&Number.isFinite(x.points)&&nameBy[x.fromPlayerId]&&nameBy[x.toPlayerId]&&x.fromPlayerId!==x.toPlayerId);
   const {rivalNet,rivalHistory,rivalSummary,rivalryMeta}=buildRivalData(players,matches,validMatchupRows);
@@ -1403,10 +1404,10 @@ function singleMatchMatrixHtml(match){
   if(!rows.length)return '<div class="empty">精准对位尚未录入。</div>';
   let html=`<div class="matrix-wrap"><table class="matrix match-detail-matrix"><thead><tr><th>攻击方 ↓</th>${ids.map(id=>`<th>${escapeHtml(nameBy[id])}</th>`).join("")}<th>吃分</th><th>被吃分</th><th>净积分</th><th>本场得分</th></tr></thead><tbody>`;
   ids.forEach(from=>{
-    const values=ids.filter(to=>to!==from).map(to=>cell.has(`${from}|${to}`)?cell.get(`${from}|${to}`):null),complete=values.every(v=>v!==null),eat=values.filter(v=>v>0).reduce((a,b)=>a+b,0),eaten=values.filter(v=>v<0).reduce((a,b)=>a+Math.abs(b),0),net=values.filter(v=>v!==null).reduce((a,b)=>a+b,0),score=Number(participants.find(r=>r.playerId===from)?.score||0),ok=complete&&Math.abs(net-score)<1e-9;
+    const values=ids.filter(to=>to!==from).map(to=>cell.has(`${from}|${to}`)?cell.get(`${from}|${to}`):null),complete=values.every(v=>v!==null),eat=rows.filter(r=>r.fromPlayerId===from).reduce((sum,r)=>sum+(r.eatPoints??Math.max(0,r.points)),0),eaten=rows.filter(r=>r.fromPlayerId===from).reduce((sum,r)=>sum+(r.eatenPoints??Math.max(0,-r.points)),0),net=values.filter(v=>v!==null).reduce((a,b)=>a+b,0),score=Number(participants.find(r=>r.playerId===from)?.score||0),ok=complete&&Math.abs(net-score)<1e-9;
     html+=`<tr><td><div class="player-cell matchup-player-cell">${matchupPlayerNameHtml(nameBy[from])}</div></td>${ids.map(to=>{if(to===from)return '<td><span class="matrix-cell neutral diagonal" aria-label="不可比较">—</span></td>';const key=`${from}|${to}`;if(!cell.has(key))return '<td><span class="matrix-cell neutral empty" aria-label="暂无对位数据">—</span></td>';const v=cell.get(key),cls=v>0?"pos":v<0?"neg":"neutral";return `<td><span class="matrix-cell ${cls}">${fmtScore(v)}</span></td>`}).join("")}<td class="score-pos">${fmtScore(eat)}</td><td class="score-neg">${eaten?`-${eaten}`:"0"}</td><td class="${scoreClass(net)}">${fmtScore(net)}</td><td class="${scoreClass(score)}">${matchDetailVerifiedScoreHtml(score,complete,ok,"净积分")}</td></tr>`;
   });
-  return html+'</tbody></table></div><small class="match-detail-note">方向格独立统计：A→B 与 B→A 不互相反推；吃分、被吃分与净积分均按本场原始方向格汇总。</small>';
+  return html+'</tbody></table></div><small class="match-detail-note">'+(match.approvedHandSettlement?'第66场：此处为净对位，吃分/被吃分采用同手抵消、跨手独立累计的实际吃分；详见逐手档案。':'方向格独立统计：A→B 与 B→A 不互相反推；吃分、被吃分与净积分均按本场原始方向格汇总。')+'</small>';
 }
 function matchSegmentMatrixHtml(segment){
   const participants=(segment.results||[]).filter(row=>!row.isAbsent&&row.score!=null),ids=participants.map(row=>row.playerId);
