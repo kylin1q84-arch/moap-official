@@ -54,7 +54,7 @@ function settlementAuditHtml(archive,liveCheck){
  const diffCell=v=>`<td class="${v===0?"hand-check-ok":"hand-check-diff"}">${esc(signed(v))}</td>`;
  const liveVerified=liveCheck.scoreMatches&&liveCheck.complete&&liveCheck.matchedCells===liveCheck.totalCells;
  return `<section class="hand-settlement-audit"><h4>逐手积分独立复算 · 数据核验</h4>
- <div class="hand-archive-status is-pending"><b>试算未通过 · 不作为正式成绩</b><small>已确认原表+分为标注者得分；第10、14手完整结算已确认；其他混合番种及方向格记账口径仍待核对。本区从逐手原表生成收支，不从正式对位反推、补分或改写记录。核验目标为用户确认的正式截图。${liveVerified?" 当前线上正式成绩及方向格与截图一致。":" 当前线上与正式截图尚未完整核对。"}</small></div>
+ <div class="hand-archive-status is-pending"><b>试算未通过 · 不作为正式成绩</b><small>已确认原表+分为标注者得分；第1、10、14手完整结算已确认；暗杠每次+6，其他在场牌手各-2，流局照常结算；其他混合番种及方向格记账口径仍待核对。本区从逐手原表生成收支，不从正式对位反推、补分或改写记录。核验目标为用户确认的正式截图。${liveVerified?" 当前线上正式成绩及方向格与截图一致。":" 当前线上与正式截图尚未完整核对。"}</small></div>
  <div class="hand-archive-kpis"><div><span>逐手收支平衡（试算）</span><b>${calc.balancedHands}/${calc.hands.length}</b></div><div><span>个人积分一致</span><b>${audit.scoreMatches}/${audit.scores.length}</b></div><div><span>方向格一致</span><b>${audit.cellMatches}/${audit.cells.length}</b></div><div><span>全场试算净积分</span><b>${signed(calc.balance)}</b></div></div>
  <p class="hand-note">完整核验要求30手来源齐全、单手平衡、5人成绩和20个方向格全部相符、结算规则确认。收支平衡本身不代表结算正确。</p>
  <h4>个人积分差异（试算减正式）</h4><div class="table-scroll hand-scroll"><table class="hand-audit-table"><thead><tr><th>牌手</th><th>试算</th><th>正式</th><th>差值</th></tr></thead><tbody>${audit.scores.map(r=>`<tr><th>${esc(name(r.id))}</th>${scoreCell(r.computed)}${scoreCell(r.official)}${diffCell(r.difference)}</tr>`).join("")}</tbody></table></div>
