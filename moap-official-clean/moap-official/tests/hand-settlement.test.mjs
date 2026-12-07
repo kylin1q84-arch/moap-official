@@ -27,14 +27,16 @@ test("comparison is independent of target points and explicitly retains directio
  assert.deepEqual([...other.matrix],[...calc.matrix]);
  const result=compareHandSettlement(calc,archive.officialScores,archive.officialDirections);
  assert.deepEqual(result.cells.filter(r=>r.difference!==0).map(r=>[r.from,r.to,r.computed,r.official]),[["P001","P005",7,6],["P004","P001",-1,2],["P004","P003",-4,-7],["P005","P001",-7,-8],["P005","P003",0,2]]);
- const alt=compareHandSettlement(calculateHandSettlement(archive,{namedCredit:false}),archive.officialScores,archive.officialDirections);
- assert.equal(alt.scoreMatches,0);assert.equal(alt.cellMatches,6);assert.equal(alt.ready,false);
+ assert.equal(result.ready,false);
 });
-test("hand 14 public gang and named direct annotation remain provisional and preserve the source",()=>{
+test("hand 14 confirmed public gang and direct win match user-confirmed actual settlement",()=>{
  const h=calculateHandSettlement(archive).hands[13];
  assert.equal(h.raw,"阿鬼明杠，升哥点韬骏大清，老罗场外；阿鬼+3，升哥+6");
  assert.deepEqual(h.scores,{P001:0,P002:-1,P003:3,P004:-7,P005:5});
  assert.equal(h.transfers.length,4);
+ assert.equal(h.confirmed,true);
+ assert.deepEqual(h.transfers.map(e=>[e.payer,e.recipient,e.points]),[["P002","P003",1],["P004","P003",1],["P005","P003",1],["P004","P005",6]]);
+ assert.ok(calculateHandSettlement(archive).hands.filter(h=>h.number!==14).every(h=>!h.confirmed));
 });
 test("detail displays trial failure and exact comparison rather than pretending success",()=>{
  const match={matchId:archive.matchId,date:archive.date,matchType:"五人局",results:Object.entries(archive.officialScores).map(([playerId,score])=>({playerId,score,isAbsent:false}))};
@@ -44,6 +46,9 @@ test("detail displays trial failure and exact comparison rather than pretending 
  assert.match(html,/15\/20/);
  assert.match(html,/3\/5/);
  assert.match(html,/30手积分流水/);
+ assert.match(html,/14（已确认）/);
+ assert.match(html,/陈荣升\+5、吴韬骏-7、陈毓圣\+3、陈丰-1/);
+ assert.ok(!html.includes("两种均未确认"));
  assert.match(html,/不从正式对位反推/);
  assert.match(html,/方向格与截图一致 20\/20/);
 });

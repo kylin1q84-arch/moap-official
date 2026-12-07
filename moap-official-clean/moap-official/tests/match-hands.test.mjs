@@ -15,9 +15,12 @@ test("all thirty source hands retain sequence, distinct sit-out, and original ev
   if(h.outcome==="win"){assert.ok(Object.hasOwn(archive.officialScores,h.winnerId));assert.notEqual(h.winnerId,h.sitOutId);}
   if(h.method==="discard"){assert.ok(Object.hasOwn(archive.officialScores,h.discarderId));assert.notEqual(h.discarderId,h.winnerId);assert.notEqual(h.discarderId,h.sitOutId);}
  }
- assert.deepEqual(archive.hands[13],{number:14,raw:"阿鬼明杠，升哥点韬骏大清，老罗场外；阿鬼+3，升哥+6",confirmedMelds:[{playerId:"P003",type:"明杠",sourcePoints:3}],sitOutId:"P001",outcome:"win",winnerId:"P004",method:"discard",discarderId:"P005",pattern:"清一色"});
+ assert.deepEqual(archive.hands[13],{number:14,raw:"阿鬼明杠，升哥点韬骏大清，老罗场外；阿鬼+3，升哥+6",confirmedMelds:[{playerId:"P003",type:"明杠",sourcePoints:3}],sitOutId:"P001",outcome:"win",winnerId:"P005",method:"discard",discarderId:"P004",pattern:"清一色"});
  assert.deepEqual(HAND_PLAYER_ALIASES,{"阿鬼":"P003","老罗":"P001","升哥":"P005"});
  assert.equal(archive.hands[3].pattern,"混一色");
+ assert.equal(archive.hands[3].winnerId,"P003");
+ assert.equal(archive.hands[3].discarderId,"P001");
+ assert.deepEqual(archive.hands.filter(h=>h.method==="discard").map(h=>[h.number,h.winnerId,h.discarderId]),[[4,"P003","P001"],[8,"P004","P005"],[9,"P005","P003"],[13,"P001","P005"],[14,"P005","P004"],[20,"P005","P004"],[21,"P002","P003"],[23,"P001","P002"],[26,"P001","P002"]]);
  assert.equal(archive.hands[12].pattern,"一色四步高、清一色");
  assert.equal(archive.hands[21].pattern,"混一色、碰碰胡");
  assert.ok(archive.hands.every(h=>!/大清|小清/.test(h.pattern)));

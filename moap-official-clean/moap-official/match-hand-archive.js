@@ -8,7 +8,7 @@ export const HAND_ARCHIVES = Object.freeze({
   "MOAP0066": {
     "matchId": "MOAP0066",
     "date": "2026-08-20",
-    "source": "用户提供的第66场原始逐手截图、两张正式对位截图、第14手及屁胡即自摸规则补充确认",
+    "source": "用户提供的第66场原始逐手截图、两张正式对位截图、第14手、屁胡即自摸及原表单点收支补充确认",
     "rulesVersion": "老铁门国标麻将番种特供版",
     "pointsPerFan": 1,
     "officialScores": {
@@ -156,9 +156,9 @@ export const HAND_ARCHIVES = Object.freeze({
         "raw": "阿鬼点老罗小清，陈丰场外；阿鬼+3",
         "sitOutId": "P002",
         "outcome": "win",
-        "winnerId": "P001",
+        "winnerId": "P003",
         "method": "discard",
-        "discarderId": "P003",
+        "discarderId": "P001",
         "pattern": "混一色"
       },
       {
@@ -196,9 +196,9 @@ export const HAND_ARCHIVES = Object.freeze({
         "raw": "阿鬼两个明杠，陈丰明杠，韬骏点升哥小清，老罗场外；阿鬼+6，陈丰+3，韬骏+3",
         "sitOutId": "P001",
         "outcome": "win",
-        "winnerId": "P005",
+        "winnerId": "P004",
         "method": "discard",
-        "discarderId": "P004",
+        "discarderId": "P005",
         "pattern": "混一色"
       },
       {
@@ -206,9 +206,9 @@ export const HAND_ARCHIVES = Object.freeze({
         "raw": "老罗明杠，升哥点阿鬼小清，韬骏场外；老罗+3，升哥+3",
         "sitOutId": "P004",
         "outcome": "win",
-        "winnerId": "P003",
+        "winnerId": "P005",
         "method": "discard",
-        "discarderId": "P005",
+        "discarderId": "P003",
         "pattern": "混一色"
       },
       {
@@ -246,9 +246,9 @@ export const HAND_ARCHIVES = Object.freeze({
         "raw": "陈丰明杠，老罗四朵花，老罗点升哥一色四步高大清，韬骏场外；陈丰+3，老罗+12",
         "sitOutId": "P004",
         "outcome": "win",
-        "winnerId": "P005",
+        "winnerId": "P001",
         "method": "discard",
-        "discarderId": "P001",
+        "discarderId": "P005",
         "pattern": "一色四步高、清一色"
       },
       {
@@ -257,9 +257,9 @@ export const HAND_ARCHIVES = Object.freeze({
         "confirmedMelds": [{"playerId":"P003","type":"明杠","sourcePoints":3}],
         "sitOutId": "P001",
         "outcome": "win",
-        "winnerId": "P004",
+        "winnerId": "P005",
         "method": "discard",
-        "discarderId": "P005",
+        "discarderId": "P004",
         "pattern": "清一色"
       },
       {
@@ -317,9 +317,9 @@ export const HAND_ARCHIVES = Object.freeze({
         "raw": "陈丰四朵花，升哥点韬骏小清，老罗场外；陈丰+3，升哥+3",
         "sitOutId": "P001",
         "outcome": "win",
-        "winnerId": "P004",
+        "winnerId": "P005",
         "method": "discard",
-        "discarderId": "P005",
+        "discarderId": "P004",
         "pattern": "混一色"
       },
       {
@@ -327,9 +327,9 @@ export const HAND_ARCHIVES = Object.freeze({
         "raw": "韬骏明杠，陈丰单点阿鬼小清，升哥场外；韬骏+3，陈丰+3",
         "sitOutId": "P005",
         "outcome": "win",
-        "winnerId": "P003",
+        "winnerId": "P002",
         "method": "discard",
-        "discarderId": "P002",
+        "discarderId": "P003",
         "pattern": "混一色"
       },
       {
@@ -347,9 +347,9 @@ export const HAND_ARCHIVES = Object.freeze({
         "raw": "老罗点陈丰七小对，阿鬼场外；老罗+8",
         "sitOutId": "P003",
         "outcome": "win",
-        "winnerId": "P002",
+        "winnerId": "P001",
         "method": "discard",
-        "discarderId": "P001",
+        "discarderId": "P002",
         "pattern": "七小对"
       },
       {
@@ -377,9 +377,9 @@ export const HAND_ARCHIVES = Object.freeze({
         "raw": "老罗四朵花，老罗点陈丰七小对，阿鬼场外；老罗+11",
         "sitOutId": "P003",
         "outcome": "win",
-        "winnerId": "P002",
+        "winnerId": "P001",
         "method": "discard",
-        "discarderId": "P001",
+        "discarderId": "P002",
         "pattern": "七小对"
       },
       {
