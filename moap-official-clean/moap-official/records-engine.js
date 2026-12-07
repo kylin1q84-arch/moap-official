@@ -312,15 +312,13 @@ function directionRecords(players,matches,index){
       const name=names.get(r.playerId)||r.player||r.playerId;
       const base={playerId:r.playerId,player:name,season:match.season,createdAt:match.date,matchId:match.matchId,matchType:match.matchType};
       const evidence=(value,opponent=null)=>[matchEvidence(match,{...r,player:name},{recordValue:value,recordOpponent:opponent,recordDirection:true,directionCells:row.map(x=>({opponent:names.get(x.toPlayerId)||x.toPlayerId,points:x.points}))})];
-      const eat=row.filter(x=>x.points>0).reduce((n,x)=>n+x.points,0);
-      const eaten=row.filter(x=>x.points<0).reduce((n,x)=>n-x.points,0);
+      const eat=row.reduce((n,x)=>n+(x.eatPoints??Math.max(0,x.points)),0);
+      const eaten=row.reduce((n,x)=>n+(x.eatenPoints??Math.max(0,-x.points)),0);
       if(eat>0)candidates.eat.push({...base,value:eat,evidence:evidence(eat)});
       if(eaten>0)candidates.eaten.push({...base,value:eaten,evidence:evidence(eaten)});
       for(const cell of row){
-        if(!cell.points)continue;
         const opponent=names.get(cell.toPlayerId)||cell.toPlayerId;
-        const key=cell.points>0?"singleEat":"singleEaten",value=Math.abs(cell.points);
-        candidates[key].push({...base,value,opponent,evidence:evidence(value,opponent)});
+        for(const [key,value] of [["singleEat",cell.eatPoints??Math.max(0,cell.points)],["singleEaten",cell.eatenPoints??Math.max(0,-cell.points)]])if(value>0)candidates[key].push({...base,value,opponent,evidence:evidence(value,opponent)});
       }
     }
   }
