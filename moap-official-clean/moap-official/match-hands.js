@@ -5,9 +5,20 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const names=Object.freeze({P001:"罗海泓",P002:"陈丰",P003:"陈毓圣",P004:"吴韬骏",P005:"陈荣升"});
 const methodLabels=Object.freeze({self:"自摸",discard:"点炮胡",inferred_self:"自摸（推定）"});
 const name=id=>names[id]||"—";
-export function getHandArchive(match){
- const archive=HAND_ARCHIVES[match?.matchId];
- return archive&&match.date===archive.date?archive:null;
+function archiveScoreMatches(match,archive){
+ const actual=new Map((match?.results||[]).filter(r=>!r.isAbsent&&Number.isFinite(r.score)).map(r=>[r.playerId,r.score]));
+ return actual.size===Object.keys(archive.officialScores).length&&Object.entries(archive.officialScores).every(([id,v])=>actual.get(id)===v);
+}
+// Official numbers can shift after split sessions are merged. An archive is
+// attached by date and exact five-player score identity, never by ordinal alone.
+export function getHandArchive(match,allMatches){
+ if(!match||match.status==="void"||match.status==="draft")return null;
+ const sameMatch=(candidate,archive)=>candidate?.status!=="void"&&candidate?.status!=="draft"&&String(candidate?.date||"").slice(0,10)===archive.date&&archiveScoreMatches(candidate,archive);
+ const candidates=Object.values(HAND_ARCHIVES).filter(archive=>sameMatch(match,archive));
+ if(candidates.length!==1)return null;
+ const archive=candidates[0];
+ if(Array.isArray(allMatches)&&allMatches.filter(candidate=>sameMatch(candidate,archive)).length!==1)return null;
+ return archive;
 }
 export function summarizeHands(archive){
  const counts={total:archive.hands.length,draw:0,win:0,pending:0,self:0,inferredSelf:0,discard:0};
@@ -41,11 +52,11 @@ function rowHtml(h){
  const [events,annotation=""]=h.raw.split("；");
  return `<tr class="${h.outcome==="pending"?"hand-pending":""}"><td><b>${String(h.number).padStart(2,"0")}</b></td><td><span class="hand-method ${esc(h.outcome)}">${esc(status)}</span></td><td>${esc(name(h.winnerId))}</td><td>${esc(name(h.discarderId))}</td><td>${esc(name(h.sitOutId))}</td><td>${esc(h.pattern||"—")}</td><td class="hand-raw">${esc(events)}${annotation?`<small>原表分值标注：${esc(annotation)}</small>`:""}</td></tr>`;
 }
-export function matchHandArchiveHtml(match,rows=[]){
- const archive=getHandArchive(match);if(!archive)return "";
+export function matchHandArchiveHtml(match,rows=[],allMatches){
+ const archive=getHandArchive(match,allMatches);if(!archive)return "";
  const {counts,players}=summarizeHands(archive),check=verifyHandArchive(match,rows,archive);
  const verification=(check.scoreMatches?"正式成绩与截图一致":"正式成绩需核对")+" · "+(check.complete?`方向格与截图一致 ${check.matchedCells}/${check.totalCells}`:"当前无完整方向格可核对");
- return `<section class="match-detail-focus match-hand-archive" aria-label="逐手胡牌记录"><div class="match-detail-section-heading"><div><span>HAND LOG / 逐手档案</span><h3>逐手胡牌记录</h3></div><small>${esc(archive.matchId)} · ${counts.total}手 · 1番=1积分</small></div>
+ return `<section id="matchHandArchiveSection" class="match-detail-focus match-hand-archive" tabindex="-1" aria-label="逐手胡牌记录"><div class="match-detail-section-heading"><div><span>HAND LOG / 逐手档案</span><h3>逐手胡牌记录</h3></div><small>${esc(match.matchId)} · ${counts.total}手 · 1番=1积分</small></div>
  <div class="hand-archive-status ${check.scoreMatches&&check.complete&&check.matchedCells===check.totalCells?"is-matched":"is-pending"}">${esc(verification)}<small>此处仅核对正式截图；逐手结算规则未完全确认，不反算或覆盖现有积分、对位矩阵。</small></div>
  <div class="hand-archive-kpis"><div><span>总手数</span><b>${counts.total}</b></div><div><span>已识别胡牌</span><b>${counts.win}</b></div><div><span>流局</span><b>${counts.draw}</b></div><div><span>待核对</span><b>${counts.pending}</b></div></div>
  <p class="hand-note">明确自摸 ${counts.self}手 · 屁胡／杠上屁胡推定自摸 ${counts.inferredSelf}手 · 明确点炮胡 ${counts.discard}手。第14手已由用户补充确认（含陈毓圣明杠，原表+3），纳入胡牌和点炮统计；轮空按原图记录。大清统一为清一色，小清统一为混一色；原始记录保留简称，其他牌型及分值不擅自换算。</p>
