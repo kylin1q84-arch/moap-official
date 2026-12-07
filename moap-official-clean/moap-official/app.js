@@ -120,12 +120,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.8.1",
+  version:"v5.8.2",
   releaseStage:"逐手档案补充确认",
   releaseDate:"2026-12-07",
-  currentStatus:"第66场 · 第14手结算确认",
+  currentStatus:"第66场 · 六朵花结算确认",
   certification:"LIVE DATA VERIFIED",
-  note:"确认原表标注者收分与第14手公共明杠结算；按同类单点记法修正九手胡牌/点炮人，保留独立复算差异，正式成绩和对位不变。"
+  note:"确认第10手六朵花+9由在场三名对手各付3分，保留第14手及单点方向确认。独立复算仍3/5成绩、15/20方向格，正式数据不变。"
 });
 
 
