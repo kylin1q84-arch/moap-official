@@ -120,12 +120,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.7.4",
+  version:"v5.7.5",
   releaseStage:"逐手档案补充确认",
   releaseDate:"2026-12-07",
-  currentStatus:"第66场牌局详情 · 30手直接展示",
+  currentStatus:"第66场 · 16手自摸确认",
   certification:"LIVE DATA VERIFIED",
-  note:"按用户指定直接关联正式编号MOAP0066，30手逐手档案在牌局详情全场成绩下直接展示。日期、成绩、方向格核验仅提示，不再隐藏档案。正式数据及评分不变。"
+  note:"按用户确认，屁胡及杠上屁胡直接计为自摸，第66场16手自摸、9手点炮胡、5手流局，取消推定自摸分类；正式成绩及精准对位不变。"
 });
 
 
