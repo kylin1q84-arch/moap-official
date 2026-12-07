@@ -102,3 +102,25 @@ test("hand 28 confirmed missing public kong is separate from eight-fan self draw
  assert.equal(h.transfers.filter(e=>e.kind==="明杠（补录确认）").reduce((n,e)=>n+e.points,0),3);
  assert.equal(h.transfers.filter(e=>e.kind==="清一色自摸杠上开花（已确认）").reduce((n,e)=>n+e.points,0),24);
 });
+
+test("all thirty structured scoring breakdowns reproduce each player's signed score and original gross annotations",()=>{
+ const c=calculateHandSettlement(archive);
+ assert.equal(c.complete,true);
+ assert.equal(c.hands.filter(h=>h.breakdown.some(e=>e.kind==="胡牌")).length,25);
+ for(const h of c.hands){
+  for(const id of c.ids){
+   const total=h.breakdown.reduce((n,e)=>n+(e.recipient===id?e.points:0)-(e.payers.includes(id)?e.unit:0),0);
+   assert.equal(total,h.scores[id]);
+  }
+  for(const e of h.breakdown){
+   assert.equal(e.points,e.unit*e.payers.length);
+   assert.ok(!e.payers.includes(h.sitOutId)&&e.recipient!==h.sitOutId);
+   if(e.kind==="胡牌")assert.equal(e.totalFans,e.fans.reduce((n,f)=>n+f.fans,0));
+  }
+ }
+ assert.deepEqual(c.hands[27].breakdown.map(e=>[e.kind,e.points]),[["胡牌",24],["明杠",3]]);
+ assert.deepEqual(c.hands[1].breakdown.map(e=>[e.kind,e.points]),[["胡牌",6],["明杠",3],["暗杠",6]]);
+ const altered={...archive,hands:archive.hands.map(h=>h.number===28?{...h,raw:h.raw.replace("+27","+30")}:h)};
+ assert.equal(calculateHandSettlement(altered).complete,false);
+ assert.deepEqual(calculateHandSettlement(altered).totals,c.totals);
+});

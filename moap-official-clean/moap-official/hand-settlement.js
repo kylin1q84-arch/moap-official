@@ -2,25 +2,50 @@
 // the original annotations, NEVER from the target matrix. The named-credit direction and public ming-gang example are confirmed.
 // Remaining flower / mixed-event rules and exact matrix accounting need confirmation.
 const L="P001", C="P002", G="P003", W="P004", S="P005";
-// Each pair is [named recipient, total public points]. For mixed annotations
-// on hand 13, four flowers are confirmed as 3 public points; hand 26 uses the same split provisionally.
-const PUBLIC_TOTALS=[
- [W,6],[W,9,G,6],[S,9],[],[],[],[L,6],[G,6,C,3],[L,3],
- [W,9,L,15],[W,3,C,6],[W,6],[C,3,L,3],[G,3],[W,3],
- [G,6],[L,3,C,18],[W,6],[S,6,L,27],[C,3],[W,3],
- [G,15,L,9],[],[C,12],[G,21],[L,3],[W,6],[S,27],[G,6],[L,3,S,21]
+// Structured events transcribed from the archived hand notes and user confirmations.
+// Each win consists of credited (effective) fans; flower/kong awards are separate.
+const win=(...fans)=>({kind:"胡牌",fans:fans.map(([name,fans,inferred=false])=>({name,fans,inferred}))});
+const kong=(recipient,count=1)=>({kind:"明杠",recipient,count});
+const concealed=(recipient,count=1)=>({kind:"暗杠",recipient,count});
+const flowers=(recipient,count)=>({kind:"花牌",recipient,count});
+const directKong=(recipient,payer)=>({kind:"单点杠",recipient,payer});
+const fart=()=>win(["屁胡",1],["自摸",1]);
+const EVENTS=[
+ [concealed(W)],
+ [fart(),kong(W),concealed(G)],
+ [win(["屁胡",1,true],["门前清",1],["自摸",1])],
+ [win(["混一色",3])],
+ [],[],
+ [fart()],
+ [kong(G,2),kong(C),win(["混一色",3])],
+ [kong(L),win(["混一色",3])],
+ [flowers(W,6),win(["清龙",4],["自摸",1])],
+ [kong(W),kong(C),flowers(C,4)],
+ [fart()],
+ [kong(C),flowers(L,4),win(["一色四步高",8],["清一色（副番）",1])],
+ [kong(G),win(["清一色",6])],
+ [kong(W),directKong(L,C)],
+ [fart()],
+ [kong(L),concealed(C),win(["混一色",3],["自摸",1])],
+ [fart()],
+ [flowers(S,5),win(["七小对",8],["自摸",1])],
+ [flowers(C,4),win(["混一色",3])],
+ [kong(W),win(["混一色",3])],
+ [win(["混一色",3],["碰碰胡（副番）",1],["自摸",1]),flowers(L,4),concealed(L)],
+ [win(["七小对",8])],
+ [win(["碰碰胡",2],["自摸",1]),kong(C)],
+ [win(["清一色",6],["自摸",1])],
+ [flowers(L,4),win(["七小对",8])],
+ [fart()],
+ [win(["清一色",6],["自摸",1],["杠上开花",1]),kong(S)],
+ [fart()],
+ [kong(L),win(["屁胡",1],["自摸",1],["杠上开花",1]),concealed(S,2)]
 ];
-// [named + annotation player, paying player, magnitude]. User confirmed hand 14;
-// apply the same original "A点B" convention consistently to other discard hands.
-const DIRECT={
- 4:[G,L,3],8:[W,S,3],9:[S,G,3],13:[L,S,9],14:[S,W,6],
- 15:[L,C,1],20:[S,W,3],21:[C,G,3],23:[L,C,8],26:[L,C,8]
-};
 export const SETTLEMENT_ASSUMPTIONS=Object.freeze([
  "已确认：原表+分为标注者得分；第14手升哥收6、韬骏付6，阿鬼明杠收3，其余三名在场牌手各付1。",
  "同类A点B胡牌记录按A胡牌、B支付统一识别；第15手单点杠已确认：老罗+1、陈丰-1。公共分仍按在场三人均付。",
- "已确认：第10手吴韬骏六朵花+9，其余三名在场牌手各付3分；罗海泓清龙自摸+15，其余三名在场牌手各付5分；陈荣升轮空。自摸按在场三名对手均付，其他混合花牌总额仍按原表试算。",
- "已确认：第13手老罗四朵花公共+3，点升哥+9；陈丰明杠+3按已确认的公共明杠规则结算。第26手同为四朵花，暂沿用公共+3、单点+8；其他公共总额按原表，不推算缺失番数。",
+ "已确认：第10手吴韬骏六朵花+9，其余三名在场牌手各付3分；罗海泓清龙自摸+15，其余三名在场牌手各付5分；陈荣升轮空。自摸按在场三名对手均付，四朵花、五朵花、六朵花分别由其余三人各付1、2、3分。",
+ "已确认：第13手老罗四朵花公共+3，点升哥+9；陈丰明杠+3按已确认的公共明杠规则结算。第26手同为四朵花，暂沿用公共+3、单点+8；各手独立按番种和杠花事件计算，原表收益仅用于交叉核验。第3手基础屁胡1番由9分收益及门前清自摸推断。",
  "已确认：暗杠每次+6，其余三名在场牌手各-2；即使流局也结算。第1手吴韬骏+6、罗海泓/陈毓圣/陈荣升各-2，陈丰轮空。",
  "流局也保留已标注的杠、花牌结算；轮空者不参与当手收支。",
  "用户确认花上胡、杠上开花在自摸基础上各加1番；第28手漏记升哥明杠，清一色6+自摸1+杠上开花1=8番，三家各付8，另明杠各付1，合计+27。",
@@ -60,33 +85,47 @@ export function calculateHandSettlement(archive){
  const seen=new Set(),hands=[],issues=[];
  for(const h of archive.hands){
   const scores=Object.fromEntries(ids.map(id=>[id,0])),transfers=[],handIssues=[];
-  const n=h.number,publicRow=PUBLIC_TOTALS[n-1],active=ids.filter(id=>id!==h.sitOutId);
-  if(seen.has(n)||!Number.isInteger(n)||n<1||n>30||!publicRow||active.length!==4)handIssues.push("手数、轮空或试算来源无效");
+  const n=h.number,events=EVENTS[n-1],active=ids.filter(id=>id!==h.sitOutId),breakdown=[];
+  if(seen.has(n)||!Number.isInteger(n)||n<1||n>30||!events||active.length!==4)handIssues.push("手数、轮空或试算来源无效");
   seen.add(n);
   function post(payer,recipient,points,kind){
    if(payer===recipient||!active.includes(payer)||!active.includes(recipient)||!Number.isInteger(points)||points<=0){handIssues.push("无效收支");return;}
    transfers.push({payer,recipient,points,kind});
    scores[payer]-=points;scores[recipient]+=points;
   }
-  if(publicRow&&active.length===4)for(let i=0;i<publicRow.length;i+=2){
-   const recipient=publicRow[i],total=publicRow[i+1];
-   if(!active.includes(recipient)||!Number.isInteger(total)||total<=0||total%3!==0){handIssues.push("公共分无法均分");continue;}
-   if(n===28&&recipient===S){
-    const fans=h.confirmedWinFans?.reduce((sum,f)=>sum+f.fans,0);
-    const meld=h.confirmedMelds?.find(m=>m.playerId===S&&m.type==="明杠"&&m.supplemental);
-    if(fans!==8||meld?.sourcePoints!==3||fans*3+meld.sourcePoints!==total){handIssues.push("第28手番种或补录明杠与原表不符");continue;}
-    for(const payer of active.filter(id=>id!==recipient)){post(payer,recipient,fans,"清一色自摸杠上开花（已确认）");post(payer,recipient,meld.sourcePoints/3,"明杠（补录确认）");}
-    continue;
-   }
-   for(const payer of active.filter(id=>id!==recipient))post(payer,recipient,total/3,n===1&&recipient===W?"暗杠（已确认）":n===10&&recipient===W?"花牌（已确认）":n===10&&recipient===L?"自摸（已确认）":n===13&&recipient===L?"花牌（已确认）":((n===14&&recipient===G)||(n===13&&recipient===C)||(n===15&&recipient===W))?"明杠（已确认）":"公共分");
+  if(events&&active.length===4)for(const event of events){
+   const isWin=event.kind==="胡牌",recipient=isWin?h.winnerId:event.recipient;
+   const fans=isWin?event.fans.reduce((sum,f)=>sum+f.fans,0):null;
+   const unit=isWin?fans:event.kind==="明杠"?event.count:event.kind==="暗杠"?2*event.count:event.kind==="花牌"?event.count-3:1;
+   const payers=isWin&&h.method==="discard"?[h.discarderId]:event.kind==="单点杠"?[event.payer]:active.filter(id=>id!==recipient);
+   const label=isWin?(h.method==="self"?"自摸":"点炮胡"):event.kind==="花牌"?event.count+"朵花":event.kind==="单点杠"?"单点杠":event.count+"个"+event.kind;
+   let transferKind=label;
+   // Preserve established audit labels for the individually confirmed events.
+   if(n===1)transferKind="暗杠（已确认）";
+   if(n===10)transferKind=isWin?"自摸（已确认）":"花牌（已确认）";
+   if(n===13)transferKind=isWin?"单点胡（已确认）":event.kind==="花牌"?"花牌（已确认）":"明杠（已确认）";
+   if(n===14)transferKind=isWin?"单点胡（已确认）":"明杠（已确认）";
+   if(n===15)transferKind=event.kind==="单点杠"?"单点杠（已确认）":"明杠（已确认）";
+   if(n===28)transferKind=isWin?"清一色自摸杠上开花（已确认）":"明杠（补录确认）";
+   if(!Number.isInteger(unit)||unit<=0||!active.includes(recipient)||payers.some(p=>!active.includes(p)||p===recipient)){handIssues.push("无效番种或付款人");continue;}
+   for(const payer of payers)post(payer,recipient,unit,transferKind);
+   breakdown.push({...event,recipient,payers,unit,label,points:unit*payers.length,totalFans:fans});
   }
-  if(DIRECT[n]){const [named,other,points]=DIRECT[n];post(other,named,points,n===15?"单点杠（已确认）":n===13||n===14?"单点胡（已确认）":"单点分");}
+  // The raw positive annotations are an independent per-player gross-credit check,
+  // not the input to any scoring formula.
+  const aliases={"老罗":L,"陈丰":C,"阿鬼":G,"韬骏":W,"升哥":S};
+  const annotations=h.raw.split("；")[1]||"";
+  const recorded=Object.fromEntries(ids.map(id=>[id,0]));
+  for(const match of annotations.matchAll(/(老罗|陈丰|阿鬼|韬骏|升哥)\+(\d+)/g))recorded[aliases[match[1]]]+=Number(match[2]);
+  const credited=Object.fromEntries(ids.map(id=>[id,0]));
+  for(const e of breakdown)credited[e.recipient]+=e.points;
+  if(ids.some(id=>credited[id]!==recorded[id]))handIssues.push("番种拆解与原始收益不一致");
   const balance=Object.values(scores).reduce((a,b)=>a+b,0);
   if(balance!==0)handIssues.push("单手不平衡");
   for(const e of transfers){matrix.set(key(e.recipient,e.payer),matrix.get(key(e.recipient,e.payer))+e.points);matrix.set(key(e.payer,e.recipient),matrix.get(key(e.payer,e.recipient))-e.points);}
   for(const id of ids)totals[id]+=scores[id];
   issues.push(...handIssues.map(issue=>"第"+n+"手："+issue));
-  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,scores,balance,issues:handIssues,confirmed:[1,10,13,14,15,28].includes(n)});
+  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,breakdown,scores,balance,issues:handIssues,confirmed:[1,10,13,14,15,28].includes(n)});
  }
  const complete=seen.size===30&&hands.length===30&&ids.length===5&&hands.every(h=>h.issues.length===0);
  const directions=accumulateHandDirections(ids,hands);

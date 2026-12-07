@@ -20,6 +20,20 @@ test("approved correction applies to exact official match only and preserves raw
  assert.deepEqual(verifyHandArchive(match,rows),{scoreMatches:true,matchedCells:20,totalCells:20,complete:true,settlementVerified:true});
  const html=matchHandArchiveHtml(match,rows);
  assert.equal((html.match(/本手净积分/g)||[]).length,30);
+ assert.equal((html.match(/番种与结算/g)||[]).length,30);
+ assert.equal((html.match(/class="hand-player-settlement(?: is-out)?"/g)||[]).length,150);
+ assert.equal((html.match(/class="hand-player-settlement is-out"/g)||[]).length,30);
+ assert.ok(!html.includes("原表分值标注"));
+ assert.ok(!html.includes("hand-log-source"));
+ // Verify a mixed hand exposes both awards, fan values, actual payers and sit-out.
+ const hand10=html.split('data-hand-number="10"')[1].split('data-hand-number="11"')[0];
+ assert.match(hand10,/吴韬骏 · 6朵花/);
+ assert.match(hand10,/罗海泓 · 自摸/);
+ assert.match(hand10,/陈丰、陈毓圣、吴韬骏 各付 5分/);
+ assert.match(hand10,/清龙 4番 ＋ 自摸 1番/);
+ assert.match(hand10,/场外 · 不计分/);
+ assert.match(html,/清一色 6番 ＋ 自摸 1番 ＋ 杠上开花 1番/);
+ assert.match(html,/屁胡 1番（推断）/);
  assert.equal((html.match(/data-hand-number=/g)||[]).length,30);
  assert.ok(!html.includes("逐手积分尚未通过正式核验"));
  assert.ok(!html.includes("历史方向格"));
