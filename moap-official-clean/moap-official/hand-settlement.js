@@ -1,6 +1,6 @@
 // Match 66 provisional settlement worksheet. It is independently derived from
-// the original annotations, NEVER from the target matrix. The meaning of "+"
- // and point-discard / flower / gong conventions still needs user confirmation.
+// the original annotations, NEVER from the target matrix. The named-credit direction and public ming-gang example are confirmed.
+// Remaining flower / mixed-event rules and exact matrix accounting need confirmation.
 const L="P001", C="P002", G="P003", W="P004", S="P005";
 // Each pair is [named recipient, total public points]. For mixed annotations
 // on hands 13 and 26, four flowers provisionally account for 3 public points.
@@ -10,21 +10,21 @@ const PUBLIC_TOTALS=[
  [G,6],[L,3,C,18],[W,6],[S,6,L,27],[C,3],[W,3],
  [G,15,L,9],[],[C,12],[G,21],[L,3],[W,6],[S,27],[G,6],[L,3,S,21]
 ];
-// [named + annotation player, other player, magnitude]. Keep the original
-// structured winner/discarder fields untouched until "点" is clarified.
+// [named + annotation player, paying player, magnitude]. User confirmed hand 14;
+// apply the same original "A点B" convention consistently to other discard hands.
 const DIRECT={
  4:[G,L,3],8:[W,S,3],9:[S,G,3],13:[L,S,9],14:[S,W,6],
  15:[L,C,1],20:[S,W,3],21:[C,G,3],23:[L,C,8],26:[L,C,8]
 };
 export const SETTLEMENT_ASSUMPTIONS=Object.freeze([
- "暂按原表+分为标注者得分，公共分由其余三名在场牌手均付。",
- "点炮及单点杠仅在原表涉及的两人之间结算；这里是分值方向试算，不修改已录入的胡牌人。",
+ "已确认：原表+分为标注者得分；第14手升哥收6、韬骏付6，阿鬼明杠收3，其余三名在场牌手各付1。",
+ "同类A点B胡牌记录按A胡牌、B支付统一识别；单点杠暂按两人结算。其他公共分仍按在场三人均付试算。",
  "第13、26手的老罗四朵花暂按公共+3拆分，剩余9、8为两人结算；其他公共总额直接采用原表，不推算缺失番数。",
  "流局也保留已标注的杠、花牌结算；轮空者不参与当手收支。",
  "每笔试算为真实双方收支模型。正式对位方向格独立记录，其分配口径尚待确认。"
 ]);
 const key=(a,b)=>a+"|"+b;
-export function calculateHandSettlement(archive,{namedCredit=true}={}){
+export function calculateHandSettlement(archive){
  const ids=Object.keys(archive.officialScores);
  if(archive.matchId!=="MOAP0066")return null;
  const matrix=new Map(ids.flatMap(a=>ids.filter(b=>b!==a).map(b=>[key(a,b),0])));
@@ -45,13 +45,13 @@ export function calculateHandSettlement(archive,{namedCredit=true}={}){
    if(!active.includes(recipient)||!Number.isInteger(total)||total<=0||total%3!==0){handIssues.push("公共分无法均分");continue;}
    for(const payer of active.filter(id=>id!==recipient))post(payer,recipient,total/3,"公共分");
   }
-  if(DIRECT[n]){const [named,other,points]=DIRECT[n];post(namedCredit?other:named,namedCredit?named:other,points,n===15?"单点杠":"单点分");}
+  if(DIRECT[n]){const [named,other,points]=DIRECT[n];post(other,named,points,n===15?"单点杠":"单点分");}
   const balance=Object.values(scores).reduce((a,b)=>a+b,0);
   if(balance!==0)handIssues.push("单手不平衡");
   for(const e of transfers){matrix.set(key(e.recipient,e.payer),matrix.get(key(e.recipient,e.payer))+e.points);matrix.set(key(e.payer,e.recipient),matrix.get(key(e.payer,e.recipient))-e.points);}
   for(const id of ids)totals[id]+=scores[id];
   issues.push(...handIssues.map(issue=>"第"+n+"手："+issue));
-  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,scores,balance,issues:handIssues});
+  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,scores,balance,issues:handIssues,confirmed:n===14});
  }
  const complete=seen.size===30&&hands.length===30&&ids.length===5&&hands.every(h=>h.issues.length===0);
  return {ids,hands,totals,matrix,complete,issues,balance:Object.values(totals).reduce((a,b)=>a+b,0),balancedHands:hands.filter(h=>h.balance===0&&!h.issues.length).length,assumptionsConfirmed:false};
