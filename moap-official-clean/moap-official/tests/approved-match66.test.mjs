@@ -1,0 +1,26 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { HAND_ARCHIVES } from "../match-hand-archive.js";
+import { approvedMatch66, applyApprovedMatch66 } from "../approved-match66.js";
+import { verifyHandArchive, matchHandArchiveHtml } from "../match-hands.js";
+test("approved correction applies to exact official match only and preserves raw evidence",()=>{
+ const a=HAND_ARCHIVES.MOAP0066, id=a.matchId;
+ const db={matches:[{id,status:"official",match_date:a.date},{id:"MOAP0067",status:"official"}],results:[...Object.entries(a.officialScores).map(([player_id,score])=>({id:player_id,match_id:id,player_id,score,is_absent:false})),{id:"unrelated",match_id:"MOAP0067",player_id:"P001",score:9}],matchups:a.officialDirections.map(r=>({match_id:id,from_player_id:r.fromPlayerId,to_player_id:r.toPlayerId,points:r.points}))};
+ const before=JSON.stringify(db),fixed=applyApprovedMatch66(db),approval=approvedMatch66();
+ assert.equal(JSON.stringify(db),before);
+ assert.equal(fixed.matches[0].approvedHandSettlement,true);
+ assert.deepEqual(fixed.results.slice(0,5).map(r=>r.score),[37,-25,1,-13,0]);
+ assert.equal(fixed.results.at(-1).score,9);
+ assert.equal(fixed.matchups.length,20);
+ assert.equal(fixed.matchups.reduce((s,r)=>s+r.eat_points,0),311);
+ assert.equal(fixed.matchups.reduce((s,r)=>s+r.eaten_points,0),311);
+ assert.deepEqual(applyApprovedMatch66(fixed),fixed);
+ const match={matchId:id,date:a.date,matchType:"五人局",approvedHandSettlement:true,results:fixed.results.slice(0,5).map(r=>({playerId:r.player_id,score:r.score,isAbsent:false}))};
+ const rows=approval.netDirections.map(r=>({...r,matchId:id}));
+ assert.deepEqual(verifyHandArchive(match,rows),{scoreMatches:true,matchedCells:20,totalCells:20,complete:true,settlementVerified:true});
+ assert.match(matchHandArchiveHtml(match,rows),/正式结算已批准/);
+ assert.match(matchHandArchiveHtml(match,rows),/正式成绩及净对位、吃分与逐手复算一致 20\/20/);
+ assert.equal(verifyHandArchive(match,rows.map((r,i)=>i===0?{...r,eatPoints:r.eatPoints+1}:r)).settlementVerified,false);
+ const wrong={...db,results:db.results.map((r,i)=>i===0?{...r,score:999}:r)};
+ assert.equal(applyApprovedMatch66(wrong),wrong);
+});

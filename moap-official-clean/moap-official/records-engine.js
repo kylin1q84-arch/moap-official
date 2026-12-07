@@ -312,25 +312,23 @@ function directionRecords(players,matches,index){
       const name=names.get(r.playerId)||r.player||r.playerId;
       const base={playerId:r.playerId,player:name,season:match.season,createdAt:match.date,matchId:match.matchId,matchType:match.matchType};
       const evidence=(value,opponent=null)=>[matchEvidence(match,{...r,player:name},{recordValue:value,recordOpponent:opponent,recordDirection:true,directionCells:row.map(x=>({opponent:names.get(x.toPlayerId)||x.toPlayerId,points:x.points}))})];
-      const eat=row.filter(x=>x.points>0).reduce((n,x)=>n+x.points,0);
-      const eaten=row.filter(x=>x.points<0).reduce((n,x)=>n-x.points,0);
+      const eat=row.reduce((n,x)=>n+(x.eatPoints??Math.max(0,x.points)),0);
+      const eaten=row.reduce((n,x)=>n+(x.eatenPoints??Math.max(0,-x.points)),0);
       if(eat>0)candidates.eat.push({...base,value:eat,evidence:evidence(eat)});
       if(eaten>0)candidates.eaten.push({...base,value:eaten,evidence:evidence(eaten)});
       for(const cell of row){
-        if(!cell.points)continue;
         const opponent=names.get(cell.toPlayerId)||cell.toPlayerId;
-        const key=cell.points>0?"singleEat":"singleEaten",value=Math.abs(cell.points);
-        candidates[key].push({...base,value,opponent,evidence:evidence(value,opponent)});
+        for(const [key,value] of [["singleEat",cell.eatPoints??Math.max(0,cell.points)],["singleEaten",cell.eatenPoints??Math.max(0,-cell.points)]])if(value>0)candidates[key].push({...base,value,opponent,evidence:evidence(value,opponent)});
       }
     }
   }
   const first=validMatches[0];
   const coverage=first?`当前筛选范围：完整核验 ${validMatches.length} 场，始于 ${first.date}（${first.matchId}）。`:"当前筛选范围暂无完整核验的精准对位牌局。";
   return [
-    ["EXT_MAX_EAT","单场最大吃分","本人所有正向方向格的合计最高值。","eat"],
-    ["EXT_MAX_EATEN","单场最大被吃分","本人所有负向方向格绝对值的合计最高值。","eaten"],
-    ["EXT_MAX_SINGLE_EAT","单场最大单向吃分","本人对单一对手的最大正向方向格。","singleEat"],
-    ["EXT_MAX_SINGLE_EATEN","单场最大单向被吃分","本人对单一对手的最大负向方向格绝对值。","singleEaten"]
+    ["EXT_MAX_EAT","单场最大吃分","本人所有吃分合计最高值；有逐手复算的场次按累计吃分，历史场次按原始正向格。","eat"],
+    ["EXT_MAX_EATEN","单场最大被吃分","本人所有被吃分合计最高值；有逐手复算的场次按累计被吃分，历史场次按原始负向格绝对值。","eaten"],
+    ["EXT_MAX_SINGLE_EAT","单场最大单向吃分","本人对单一对手最大累计吃分；历史场次按原始正向格。","singleEat"],
+    ["EXT_MAX_SINGLE_EATEN","单场最大单向被吃分","本人对单一对手最大累计被吃分；历史场次按原始负向格绝对值。","singleEaten"]
   ].map(([id,name,rule,key])=>extensionRecord({id,section:"single",name,rule:rule+"仅统计完整精准对位且逐行核验一致的牌局；"+coverage,unit:"分",candidates:candidates[key]}));
 }
 export function buildExtendedRecordView(players,matches,{season="all",type="all",matchups=[],index}={}){
