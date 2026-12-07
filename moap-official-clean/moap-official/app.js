@@ -120,12 +120,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.8.0",
+  version:"v5.8.1",
   releaseStage:"逐手档案补充确认",
   releaseDate:"2026-12-07",
-  currentStatus:"第66场 · 逐手结算独立试算",
+  currentStatus:"第66场 · 第14手结算确认",
   certification:"LIVE DATA VERIFIED",
-  note:"第66场独立逐手收支试算、5人成绩和20方向格差异、结算口径说明；未确认规则不计正式成绩，不强行补分。正式积分和对位不变。"
+  note:"确认原表标注者收分与第14手公共明杠结算；按同类单点记法修正九手胡牌/点炮人，保留独立复算差异，正式成绩和对位不变。"
 });
 
 
