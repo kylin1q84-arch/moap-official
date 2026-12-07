@@ -18,7 +18,8 @@ const DIRECT={
 };
 export const SETTLEMENT_ASSUMPTIONS=Object.freeze([
  "已确认：原表+分为标注者得分；第14手升哥收6、韬骏付6，阿鬼明杠收3，其余三名在场牌手各付1。",
- "同类A点B胡牌记录按A胡牌、B支付统一识别；单点杠暂按两人结算。其他公共分仍按在场三人均付试算。",
+ "同类A点B胡牌记录按A胡牌、B支付统一识别；单点杠暂按两人结算。公共分仍按在场三人均付。",
+ "已确认：第10手吴韬骏六朵花+9，其余三名在场牌手各付3分，陈荣升轮空；其他花牌总额按原表试算。",
  "第13、26手的老罗四朵花暂按公共+3拆分，剩余9、8为两人结算；其他公共总额直接采用原表，不推算缺失番数。",
  "流局也保留已标注的杠、花牌结算；轮空者不参与当手收支。",
  "每笔试算为真实双方收支模型。正式对位方向格独立记录，其分配口径尚待确认。"
@@ -43,7 +44,7 @@ export function calculateHandSettlement(archive){
   if(publicRow&&active.length===4)for(let i=0;i<publicRow.length;i+=2){
    const recipient=publicRow[i],total=publicRow[i+1];
    if(!active.includes(recipient)||!Number.isInteger(total)||total<=0||total%3!==0){handIssues.push("公共分无法均分");continue;}
-   for(const payer of active.filter(id=>id!==recipient))post(payer,recipient,total/3,"公共分");
+   for(const payer of active.filter(id=>id!==recipient))post(payer,recipient,total/3,n===10&&recipient===W?"花牌（已确认）":n===14&&recipient===G?"明杠（已确认）":"公共分");
   }
   if(DIRECT[n]){const [named,other,points]=DIRECT[n];post(other,named,points,n===15?"单点杠":"单点分");}
   const balance=Object.values(scores).reduce((a,b)=>a+b,0);
