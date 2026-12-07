@@ -4,7 +4,7 @@ export const HAND_ARCHIVES = Object.freeze({
   "MOAP0066": {
     "matchId": "MOAP0066",
     "date": "2026-08-20",
-    "source": "用户提供的第66场原始逐手截图及两张正式对位截图",
+    "source": "用户提供的第66场原始逐手截图、两张正式对位截图及第14手补充确认",
     "rulesVersion": "老铁门国标麻将番种特供版",
     "pointsPerFan": 1,
     "officialScores": {
@@ -155,7 +155,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "winnerId": "P001",
         "method": "discard",
         "discarderId": "P003",
-        "pattern": "小清"
+        "pattern": "混一色"
       },
       {
         "number": 5,
@@ -195,7 +195,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "winnerId": "P005",
         "method": "discard",
         "discarderId": "P004",
-        "pattern": "小清"
+        "pattern": "混一色"
       },
       {
         "number": 9,
@@ -205,7 +205,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "winnerId": "P003",
         "method": "discard",
         "discarderId": "P005",
-        "pattern": "小清"
+        "pattern": "混一色"
       },
       {
         "number": 10,
@@ -245,17 +245,17 @@ export const HAND_ARCHIVES = Object.freeze({
         "winnerId": "P005",
         "method": "discard",
         "discarderId": "P001",
-        "pattern": "一色四步高、大清"
+        "pattern": "一色四步高、清一色"
       },
       {
         "number": 14,
-        "raw": "阿鬼明杠，升哥点韬骏大清，老罗场外；阿鬼+3，升哥+6〔红线遮挡，暂录待核〕",
+        "raw": "升哥点韬骏大清，老罗场外；升哥+6",
         "sitOutId": "P001",
-        "outcome": "pending",
-        "winnerId": null,
-        "method": null,
-        "discarderId": null,
-        "pattern": "疑似大清"
+        "outcome": "win",
+        "winnerId": "P004",
+        "method": "discard",
+        "discarderId": "P005",
+        "pattern": "清一色"
       },
       {
         "number": 15,
@@ -285,7 +285,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "winnerId": "P002",
         "method": "self",
         "discarderId": null,
-        "pattern": "小清"
+        "pattern": "混一色"
       },
       {
         "number": 18,
@@ -315,7 +315,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "winnerId": "P004",
         "method": "discard",
         "discarderId": "P005",
-        "pattern": "小清"
+        "pattern": "混一色"
       },
       {
         "number": 21,
@@ -325,7 +325,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "winnerId": "P003",
         "method": "discard",
         "discarderId": "P002",
-        "pattern": "小清"
+        "pattern": "混一色"
       },
       {
         "number": 22,
@@ -335,7 +335,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "winnerId": "P003",
         "method": "self",
         "discarderId": null,
-        "pattern": "小清、碰碰胡"
+        "pattern": "混一色、碰碰胡"
       },
       {
         "number": 23,
@@ -365,7 +365,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "winnerId": "P003",
         "method": "self",
         "discarderId": null,
-        "pattern": "大清"
+        "pattern": "清一色"
       },
       {
         "number": 26,
@@ -395,7 +395,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "winnerId": "P005",
         "method": "self",
         "discarderId": null,
-        "pattern": "杠上胡、大清"
+        "pattern": "杠上胡、清一色"
       },
       {
         "number": 29,
