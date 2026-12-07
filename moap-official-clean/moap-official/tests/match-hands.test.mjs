@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {HAND_ARCHIVES} from "../match-hand-archive.js";
+import {getHandArchive,summarizeHands,verifyHandArchive,matchHandArchiveHtml} from "../match-hands.js";
+const archive=HAND_ARCHIVES.MOAP0066;
+const match={matchId:archive.matchId,date:archive.date,matchType:"五人局",season:"S3",round:19,results:Object.entries(archive.officialScores).map(([playerId,score])=>({playerId,score,isAbsent:false,isMvp:playerId==="P001"}))};
+const rows=archive.officialDirections.map(row=>({...row,matchId:match.matchId}));
+test("all thirty source hands retain sequence, distinct sit-out, and original events",()=>{
+ assert.deepEqual(archive.hands.map(h=>h.number),Array.from({length:30},(_,i)=>i+1));
+ assert.equal(archive.pointsPerFan,1);
+ for(const h of archive.hands){
+  assert.ok(h.raw.length>0);
+  assert.ok(Object.hasOwn(archive.officialScores,h.sitOutId));
+  if(h.outcome==="win"){assert.ok(Object.hasOwn(archive.officialScores,h.winnerId));assert.notEqual(h.winnerId,h.sitOutId);}
+  if(h.method==="discard"){assert.ok(Object.hasOwn(archive.officialScores,h.discarderId));assert.notEqual(h.discarderId,h.winnerId);assert.notEqual(h.discarderId,h.sitOutId);}
+ }
+ assert.match(archive.hands[13].raw,/遮挡/);
+ assert.equal(archive.hands[13].outcome,"pending");
+ assert.match(archive.hands[12].raw,/老罗点升哥一色四步高大清/);
+ assert.match(archive.hands[25].raw,/老罗\+11/);
+ assert.match(archive.hands[29].raw,/两个暗杠/);
+});
+test("summary distinguishes confirmed and inferred outcomes; one obscured hand not counted as a win",()=>{
+ const {counts,players}=summarizeHands(archive);
+ assert.deepEqual(counts,{total:30,draw:5,win:24,pending:1,self:8,inferredSelf:8,discard:8});
+ assert.equal(players.reduce((s,p)=>s+p.hands,0),120);
+ assert.equal(players.reduce((s,p)=>s+p.sitOut,0),30);
+ assert.equal(players.reduce((s,p)=>s+p.wins,0),24);
+ assert.equal(players.reduce((s,p)=>s+p.discards,0),8);
+ assert.ok(players.every(p=>p.hands+p.sitOut===30));
+});
+test("official match and independent screenshot cells match without claiming reconstructed settlement",()=>{
+ assert.equal(getHandArchive(match),archive);
+ assert.equal(getHandArchive({...match,matchId:"MOAP0067"}),null);
+ assert.equal(getHandArchive({...match,date:"2026-08-21"}),null);
+ assert.deepEqual(Object.values(archive.officialScores),[36,-25,1,-13,1]);
+ assert.equal(rows.length,20);
+ assert.equal(rows.find(r=>r.fromPlayerId==="P004"&&r.toPlayerId==="P001").points,2);
+ assert.equal(rows.find(r=>r.fromPlayerId==="P001"&&r.toPlayerId==="P004").points,1);
+ const before=JSON.stringify({match,rows,archive});
+ assert.deepEqual(verifyHandArchive(match,rows),{scoreMatches:true,matchedCells:20,totalCells:20,complete:true,settlementVerified:false});
+ assert.equal(verifyHandArchive(match,rows.slice(1)).complete,false);
+ assert.equal(verifyHandArchive({...match,results:match.results.map((r,i)=>i===0?{...r,score:37}:r)},rows).scoreMatches,false);
+ assert.equal(JSON.stringify({match,rows,archive}),before);
+});
+test("only the matching full match displays archive and explicit source caveats",()=>{
+ const html=matchHandArchiveHtml(match,rows);
+ assert.match(html,/逐手胡牌记录/);
+ assert.match(html,/方向格与截图一致 20\/20/);
+ assert.match(html,/逐手结算规则未完全确认/);
+ assert.match(html,/原表分值标注/);
+ assert.match(html,/第14手/);
+ assert.match(html,/30手完整记录/);
+ assert.equal((html.match(/class="hand-method /g)||[]).length,30);
+ assert.equal(matchHandArchiveHtml({...match,matchId:"MOAP0065"},rows),"");
+ const app=readFileSync(new URL("../app.js",import.meta.url),"utf8");
+ const build=readFileSync(new URL("../build.mjs",import.meta.url),"utf8");
+ assert.match(app,/\$\{precise\}\$\{matchHandArchiveHtml\(match,/);
+ assert.match(app,/view==="full"\?matchHandArchiveHtml\(match,/);
+ assert.match(build,/'match-hand-archive\.js'/);
+ assert.match(build,/'match-hands\.js'/);
+});
