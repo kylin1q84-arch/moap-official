@@ -123,9 +123,9 @@ const MOAP_RELEASE = Object.freeze({
   version:"v5.8.4",
   releaseStage:"逐手档案补充确认",
   releaseDate:"2026-12-07",
-  currentStatus:"第66场 · 暗杠结算确认",
+  currentStatus:"第66场 · 单点杠及混合结算确认",
   certification:"LIVE DATA VERIFIED",
-  note:"确认暗杠每次+6，其余在场牌手各-2，流局照常结算；第1、10、14手完整确认。独立复算仍3/5成绩、15/20方向格，正式数据不变。"
+  note:"确认暗杠每次+6，其余在场牌手各-2，流局照常结算；第1、10、13、14、15手完整确认，第13手花牌+3、单点+9，第15手单点杠+1。独立复算仍3/5成绩、15/20方向格，正式数据不变。"
 });
 
 
