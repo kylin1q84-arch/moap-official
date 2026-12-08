@@ -1453,7 +1453,7 @@ function splitSessionPanelHtml(match,view,{hasSegments=true}={}){
     ?(hasPreciseMatchup(match)?singleMatchMatrixHtml(match):`<div class="match-detail-segment-empty">${hasSegments?"本段":"本场"}未记录精准对位数据</div>`)
     :(segment?matchSegmentMatrixHtml(segment):'<div class="match-detail-segment-empty">本段未记录精准对位数据</div>');
   const label=view==="full"?"全场成绩":view==="first_half"?"上半场成绩":"下半场成绩";
-  return `${splitSessionResultsHtml(rows,{showMvp:view==="full",label})}${matchHandArchiveHtml(match,state.recordMatchups??state.matchups??[],view)}${view==="full"?fullMatchInsightsHtml(match):""}<section class="record-modal-section match-detail-focus match-detail-matrix-section"><div class="match-detail-section-heading"><div><span>HEAD-TO-HEAD</span><h3>精准对位</h3></div></div>${matrix}</section>`;
+  return `${splitSessionResultsHtml(rows,{showMvp:view==="full",label})}${view==="full"?matchHandArchiveHtml(match,state.recordMatchups??state.matchups??[]):matchHandArchiveHtml(match,state.recordMatchups??state.matchups??[],view)}${view==="full"?fullMatchInsightsHtml(match):""}<section class="record-modal-section match-detail-focus match-detail-matrix-section"><div class="match-detail-section-heading"><div><span>HEAD-TO-HEAD</span><h3>精准对位</h3></div></div>${matrix}</section>`;
 }
 function setMatchDetailSegmentView(view){
   if(!MATCH_DETAIL_SEGMENT_TABS.some(([key])=>key===view)||!matchDetailSegmentMatchId)return;
