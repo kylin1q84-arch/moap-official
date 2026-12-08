@@ -121,12 +121,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.9.2",
-  releaseStage:"第69场逐手记录与正式结算",
+  version:"v5.9.3",
+  releaseStage:"第69场逐手档案展示修复",
   releaseDate:"2026-12-08",
-  currentStatus:"第69场 · 31手完整档案",
+  currentStatus:"第69场 · 31手结算明细恢复",
   certification:"LIVE DATA VERIFIED",
-  note:"新增第69场31手胡牌记录；第10、25手确认一色三节高，修正两格净对位及累计吃分；正式积分和第66至68场保持不变。"
+  note:"第69场已确认的逐手档案独立于云端同步状态展示；保留成绩及对位核验提示，不修改任何比赛成绩或历史记录。"
 });
 
 
