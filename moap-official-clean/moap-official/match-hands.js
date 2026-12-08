@@ -48,7 +48,13 @@ export function verifyHandArchive(match,rows,archive=getHandArchive(match)){
 const signed=v=>v>0?"+"+v:String(v);
 const rate=(n,d)=>d?(100*n/d).toFixed(1)+"%":"—";
 function playerCard(p){
- return `<article class="hand-player-card"><header><strong>${esc(p.name)}</strong><small>参与 ${p.hands} 手 · 场外 ${p.sitOut} 手</small></header><div class="hand-player-metrics"><div><span>胡牌</span><b>${p.wins}<small> 次</small></b><em>${rate(p.wins,p.hands)}</em></div><div><span>自摸</span><b>${p.self}<small> 次</small></b><em>${rate(p.self,p.wins)}</em></div><div><span>点炮</span><b>${p.discards}<small> 次</small></b><em>${rate(p.discards,p.hands)}</em></div></div><small class="hand-player-sub">点炮胡 ${p.discardWins} 次</small></article>`;
+ const metrics=[
+  ["wins","胡牌",p.wins,rate(p.wins,p.hands)],
+  ["self","自摸",p.self,rate(p.self,p.wins)],
+  ["discardWins","点炮胡",p.discardWins,rate(p.discardWins,p.wins)],
+  ["discards","点炮",p.discards,rate(p.discards,p.hands)]
+ ];
+ return `<article class="hand-player-card"><header><strong>${esc(p.name)}</strong><small>参与 ${p.hands} 手 · 场外 ${p.sitOut} 手</small></header><div class="hand-player-metrics">${metrics.map(([key,label,count,percentage])=>`<div class="hand-player-metric" data-metric="${key}"><span>${label}</span><b>${count}<small> 次</small></b><em>${percentage}</em></div>`).join("")}</div></article>`;
 }
 function handCard(h,settlement){
  const status=h.outcome==="draw"?"流局":h.outcome==="pending"?"待核对":methodLabels[h.method]||"胡牌";
