@@ -66,12 +66,22 @@ test("mobile hand archive shows only match overview, player performance and all 
  assert.match(html,/本场概况/);
  assert.match(html,/本场牌手表现/);
  assert.match(html,/30手完整记录/);
- assert.match(html,/胡牌率、点炮率按参与手数计算；自摸率按胡牌次数计算/);
+ assert.match(html,/胡牌率、点炮率按参与手数计算；自摸率、点炮胡率按胡牌次数计算/);
  assert.ok(!html.includes("原表分值标注"));
  assert.ok(!html.includes("hand-log-source"));
  assert.match(html,/逐手积分尚未通过正式核验/);
  assert.equal((html.match(/data-hand-number=/g)||[]).length,30);
  assert.equal((html.match(/class="hand-player-card"/g)||[]).length,5);
+ const performance=html.split('<h4>本场牌手表现</h4>')[1].split('<h4>30手完整记录</h4>')[0];
+ const cards=[...performance.matchAll(/<article class="hand-player-card">([\\s\\S]*?)<\\/article>/g)].map(([,card])=>card);
+ assert.equal(cards.length,5);
+ for(const card of cards){
+  const metricKeys=[...card.matchAll(/<div class="hand-player-metric" data-metric="([^"]+)">/g)].map(([,key])=>key);
+  assert.deepEqual(metricKeys,["wins","self","discardWins","discards"]);
+  assert.ok(!card.includes("hand-player-sub"));
+ }
+ assert.match(cards[0],/data-metric="discardWins"><span>点炮胡<\\/span><b>3<small> 次<\\/small><\\/b><em>50\\.0%<\\/em>/);
+ assert.match(cards[0],/data-metric="discards"><span>点炮<\\/span><b>1<small> 次<\\/small><\\/b><em>4\\.3%<\\/em>/);
  assert.ok(!html.includes("<table"));
  for(const removed of ["逐手累计吃分矩阵","逐手净对位矩阵","历史方向格","30手积分流水","已确认规则与待核对事项","逐手积分独立复算"])assert.ok(!html.includes(removed));
  assert.equal(matchHandArchiveHtml({...match,matchId:"MOAP0065"},rows),"");
