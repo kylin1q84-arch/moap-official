@@ -104,6 +104,7 @@ test("mobile hand archive shows only match overview, player performance and all 
  assert.ok(summaryAt>=0&&summaryAt<breakdownAt&&breakdownAt<resultAt);
  assert.match(secondHand,/番种与结算/);
  assert.match(secondHand,/本手净积分/);
+ assert.match(secondHand,/各付/);
  const styles=readFileSync(new URL("../style.css",import.meta.url),"utf8");
  assert.match(styles,/#matchModalBackdrop \.hand-log-list\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
  assert.match(styles,/grid-template-columns:minmax\(155px,\.72fr\) minmax\(0,1\.55fr\) minmax\(0,1\.7fr\)/);
