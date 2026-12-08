@@ -43,3 +43,25 @@ test("match 69: result rows remain identical, corrected directions and all 31 ca
  const wrong={...original,results:original.results.map((r,i)=>i===0?{...r,score:999}:r)};
  assert.equal(applyApprovedMatch69(wrong),wrong);
 });
+test("match 69: approved source cards remain complete when live reconciliation is absent or differs",()=>{
+ const a=HAND_ARCHIVES.MOAP0069,id=a.matchId;
+ const results=Object.entries(a.officialScores).map(([playerId,score])=>({playerId,score,isAbsent:false}));
+ const match={matchId:id,results,approvedHandSettlement:false};
+ const legacyRows=a.officialDirections.map(r=>({...r,matchId:id}));
+ const mismatched={...match,results:results.map(r=>r.playerId==="P005"?{...r,score:-35}:r)};
+ for(const [m,rows] of [[match,[]],[match,legacyRows],[mismatched,legacyRows],[{...match,approvedHandSettlement:true},[]]]){
+  const before=JSON.stringify({m,rows});
+  assert.equal(verifyHandArchive(m,rows).settlementVerified,false);
+  const html=matchHandArchiveHtml(m,rows);
+  assert.equal((html.match(/class="hand-log-card has-settlement"/g)||[]).length,31);
+  assert.equal((html.match(/class="hand-log-section hand-log-breakdown"/g)||[]).length,31);
+  assert.equal((html.match(/class="hand-log-section hand-log-result"/g)||[]).length,31);
+  assert.equal((html.match(/class="hand-player-settlement"/g)||[]).length,124);
+  assert.match(html,/逐手档案已复核/);
+  assert.match(html,/云端/);
+  const first=html.split('data-hand-number="1"')[1].split('data-hand-number="2"')[0];
+  assert.equal((first.match(/明杠×1<\/strong>/g)||[]).length,3);
+  assert.equal(JSON.stringify({m,rows}),before);
+ }
+ assert.match(matchHandArchiveHtml(mismatched,legacyRows),/云端成绩与档案不一致/);
+});
