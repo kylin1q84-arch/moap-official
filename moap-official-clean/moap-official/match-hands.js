@@ -20,7 +20,7 @@ export function getHandArchive(match){
 }
 export function summarizeHands(archive){
  const counts={total:archive.hands.length,draw:0,win:0,pending:0,self:0,discard:0};
- const players=Object.keys(archive.officialScores).map(playerId=>({playerId,name:name(playerId),fourPlayer:archive.matchId==="MOAP0067"||archive.matchId==="MOAP0068",hands:0,sitOut:0,wins:0,self:0,discardWins:0,discards:0}));
+ const players=Object.keys(archive.officialScores).map(playerId=>({playerId,name:name(playerId),fourPlayer:Object.keys(archive.officialScores).length===4,hands:0,sitOut:0,wins:0,self:0,discardWins:0,discards:0}));
  const byId=new Map(players.map(p=>[p.playerId,p]));
  for(const hand of archive.hands){
   counts[hand.outcome]++;
