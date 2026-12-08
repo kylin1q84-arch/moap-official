@@ -115,6 +115,39 @@ const EVENTS68=[
  [win(["清龙",4])],
  [win(["清龙",4],["自摸",1])]
 ];
+const EVENTS69=[
+ [kong(L),kong(G),kong(W)],
+ [win(["清龙",4],["混一色（副番）",1])],
+ [kong(W),win(["混一色",3])],
+ [flowers(W,4),concealed(W),win(["清龙",4],["自摸",1])],
+ [directKong(L,G),win(["清龙",4],["自摸",1])],
+ [win(["屁胡",1],["单钓将",1],["自摸",1])],
+ [],
+ [flowers(W,4),win(["混一色",3],["自摸",1])],
+ [kong(G),kong(S,2)],
+ [flowers(L,4),win(["一色三节高",6],["清一色（副番）",1],["碰碰胡（副番）",1])],
+ [win(["混一色",3])],
+ [kong(W),directKong(W,S),win(["清龙",4],["混一色（副番）",1])],
+ [kong(W,2),win(["七小对",8],["自摸",1])],
+ [win(["清一色",6])],
+ [kong(S),directKong(L,S),win(["混一色",3])],
+ [fart()],
+ [win(["七小对",8],["自摸",1])],
+ [kong(L),win(["清一色",6])],
+ [flowers(L,4),kong(W)],
+ [flowers(S,4),kong(S),kong(G),directKong(W,L),win(["混一色",3])],
+ [fart()],
+ [flowers(S,4),win(["混一色",3],["单钓将（副番）",1])],
+ [kong(L),win(["混一色",3])],
+ [win(["混一色",3],["碰碰胡（副番）",1],["自摸",1]),directKong(S,L)],
+ [flowers(L,4),win(["一色三节高",6],["碰碰胡（副番）",1],["混一色（副番）",1])],
+ [win(["混一色",3],["自摸",1])],
+ [win(["七小对",8])],
+ [fart()],
+ [win(["小三元",16],["碰碰胡（副番）",1],["混一色（副番）",1],["单钓将（副番）",1])],
+ [flowers(W,4),win(["清一色",6])],
+ [win(["一色四节高",12],["清一色（副番）",1],["碰碰胡（副番）",1])]
+];
 export const SETTLEMENT_ASSUMPTIONS=Object.freeze([
  "已确认：原表+分为标注者得分；第14手升哥收6、韬骏付6，阿鬼明杠收3，其余三名在场牌手各付1。",
  "同类A点B胡牌记录按A胡牌、B支付统一识别；第15手单点杠已确认：老罗+1、陈丰-1。公共分仍按在场三人均付。",
@@ -153,9 +186,9 @@ export function accumulateHandDirections(ids,hands){
 }
 export function calculateHandSettlement(archive){
  const ids=Object.keys(archive.officialScores);
- const is67=archive.matchId==="MOAP0067",is68=archive.matchId==="MOAP0068";
- if(!is67&&!is68&&archive.matchId!=="MOAP0066")return null;
- const eventTable=is68?EVENTS68:is67?EVENTS67:EVENTS, expectedHands=is68?33:is67?37:30, expectedIds=is68||is67?4:5;
+ const is67=archive.matchId==="MOAP0067",is68=archive.matchId==="MOAP0068",is69=archive.matchId==="MOAP0069";
+ if(!is67&&!is68&&!is69&&archive.matchId!=="MOAP0066")return null;
+ const eventTable=is69?EVENTS69:is68?EVENTS68:is67?EVENTS67:EVENTS, expectedHands=is69?31:is68?33:is67?37:30, expectedIds=is69||is68||is67?4:5;
  const matrix=new Map(ids.flatMap(a=>ids.filter(b=>b!==a).map(b=>[key(a,b),0])));
  const totals=Object.fromEntries(ids.map(id=>[id,0]));
  const seen=new Set(),hands=[],issues=[];
@@ -201,7 +234,7 @@ export function calculateHandSettlement(archive){
   for(const e of transfers){matrix.set(key(e.recipient,e.payer),matrix.get(key(e.recipient,e.payer))+e.points);matrix.set(key(e.payer,e.recipient),matrix.get(key(e.payer,e.recipient))-e.points);}
   for(const id of ids)totals[id]+=scores[id];
   issues.push(...handIssues.map(issue=>"第"+n+"手："+issue));
-  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,breakdown,scores,balance,issues:handIssues,confirmed:is67||is68||[1,3,10,13,14,15,28].includes(n)});
+  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,breakdown,scores,balance,issues:handIssues,confirmed:is67||is68||is69||[1,3,10,13,14,15,28].includes(n)});
  }
  const complete=seen.size===expectedHands&&hands.length===expectedHands&&ids.length===expectedIds&&hands.every(h=>h.issues.length===0);
  const directions=accumulateHandDirections(ids,hands);
