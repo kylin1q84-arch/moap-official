@@ -17,7 +17,7 @@ import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
 import { MOAP_CONFIG } from "./config.js";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
 import { correctSourceData } from "./source-data-corrections.js";
-import { applyApprovedMatch66, applyApprovedMatch67, applyApprovedMatch68, applyApprovedMatch69 } from "./approved-match66.js";
+import { applyApprovedMatch66, applyApprovedMatch67, applyApprovedMatch68, applyApprovedMatch69, applyApprovedMatch70 } from "./approved-match66.js";
 import { canonicalizeMatchIds } from "./match-id.js";
 import { matchFormatKey, matchFormatLabel, filterMatchesByFormat } from "./match-format.js?v=4.8.1-format-filters";
 let monthlyHonorSupport;
@@ -121,12 +121,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.9.3",
-  releaseStage:"第69场逐手档案展示修复",
+  version:"v5.9.4",
+  releaseStage:"第70场逐手记录与正式结算",
   releaseDate:"2026-12-08",
-  currentStatus:"第69场 · 31手结算明细恢复",
+  currentStatus:"第70场 · 33手完整档案",
   certification:"LIVE DATA VERIFIED",
-  note:"第69场已确认的逐手档案独立于云端同步状态展示；保留成绩及对位核验提示，不修改任何比赛成绩或历史记录。"
+  note:"新增第70场33手完整档案，原正式积分及12个净对位方向格一致；累计吃分与被吃分各351。复用第69场完整明细修复，保留云端核验提示。"
 });
 
 
@@ -337,7 +337,7 @@ function buildLiveState(db){
   const source = correctSourceData(canonicalizeMatchIds(db));
   const normalization=normalizeOfficialMatchArchive(source);
   normalization.issues.forEach(issue=>console.error("Official match normalization failed",issue));
-  db=applyApprovedMatch69(applyApprovedMatch68(applyApprovedMatch67(applyApprovedMatch66(normalization.db))));
+  db=applyApprovedMatch70(applyApprovedMatch69(applyApprovedMatch68(applyApprovedMatch67(applyApprovedMatch66(normalization.db)))));
   const players=db.players.map(p=>({playerId:p.id,name:p.name,joinSeason:p.join_season,status:p.active?"Active":"Inactive"}));
   const nameBy=Object.fromEntries(players.map(p=>[p.playerId,p.name]));
   const resultMap={};db.results.forEach(r=>(resultMap[r.match_id]??=[]).push(r));
