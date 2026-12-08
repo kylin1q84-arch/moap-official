@@ -121,12 +121,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.8.7",
-  releaseStage:"逐手档案补充确认",
+  version:"v5.8.8",
+  releaseStage:"单场牌手表现指标优化",
   releaseDate:"2026-12-08",
-  currentStatus:"第66场 · 逐手卡片信息精简",
+  currentStatus:"第66场 · 牌手表现指标统一",
   certification:"LIVE DATA VERIFIED",
-  note:"第3手确认屁胡；逐手卡片标题仅显示胡牌人、场外只在顶部出现；花牌及杠牌标签统一规范，结算数据不变。"
+  note:"牌手表现统一展示胡牌、自摸、点炮胡、点炮四项同级指标；点炮胡移至点炮之前，统计口径及正式数据不变。"
 });
 
 
