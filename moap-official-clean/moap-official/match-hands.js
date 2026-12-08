@@ -89,11 +89,17 @@ export function matchHandArchiveHtml(match,rows=[]){
  const archive=getHandArchive(match);if(!archive)return "";
  const {counts,players}=summarizeHands(archive),check=verifyHandArchive(match,rows,archive);
  const dateMatches=!archive.date||String(match.date||"").slice(0,10)===archive.date;
- // Keep full reconciliation available internally; only show approved per-hand scores.
- const calc=check.settlementVerified?calculateHandSettlement(archive):null;
+ // Match 69's source ledger is explicitly approved by the user. Keep its
+ // independently validated cards readable even when cloud metadata or directions
+ // have not reconciled. Never silently mark the cloud record as verified.
+ const isApprovedSource69=archive.matchId==="MOAP0069";
+ const sourceCalc=isApprovedSource69?calculateHandSettlement(archive):null;
+ const sourceVerified=!!sourceCalc&&sourceCalc.complete&&sourceCalc.conservation&&sourceCalc.balancedHands===31&&Object.entries(approvedHandMatch(archive.matchId).scores).every(([id,v])=>sourceCalc.totals[id]===v);
+ const calc=check.settlementVerified?(sourceCalc||calculateHandSettlement(archive)):sourceVerified?sourceCalc:null;
+ const syncNote=!check.settlementVerified?(sourceVerified?(check.scoreMatches?"逐手档案已复核；云端对位尚未完成同步核验，下方按已确认原始记录展示。":"逐手档案已复核；云端成绩与档案不一致，下方仅展示已确认原始记录，未修改云端成绩。"):"逐手积分尚未通过正式核验，仅展示胡牌信息。"):"";
  const byNumber=new Map((calc?.hands||[]).map(h=>[h.number,h]));
  return `<section id="matchHandArchiveSection" class="match-detail-focus match-hand-archive" tabindex="-1" aria-label="逐手胡牌记录"><div class="match-detail-section-heading"><div><span>HAND LOG / 比赛实录</span><h3>逐手胡牌记录</h3></div><small>${esc(match.matchId)} · ${counts.total}手</small></div>
- ${!dateMatches||!check.settlementVerified?`<p class="hand-note">${!dateMatches?"比赛日期与原档案待核对。":""}${!check.settlementVerified?"逐手积分尚未通过正式核验，仅展示胡牌信息。":""}</p>`:""}
+ ${!dateMatches||!check.settlementVerified?`<p class="hand-note">${!dateMatches?"比赛日期与原档案待核对。":""}${esc(syncNote)}</p>`:""}
  <h4>本场概况</h4><div class="hand-archive-kpis hand-overview-kpis"><div><span>总手数</span><b>${counts.total}</b></div><div><span>胡牌</span><b>${counts.win}</b></div><div><span>自摸</span><b>${counts.self}</b></div><div><span>点炮胡</span><b>${counts.discard}</b></div><div><span>流局</span><b>${counts.draw}</b></div>${counts.pending?`<div><span>待核对</span><b>${counts.pending}</b></div>`:""}</div>
  <h4>本场牌手表现</h4><p class="hand-note hand-rate-note">胡牌率、点炮率按参与手数计算；自摸率、点炮胡率按胡牌次数计算。</p><div class="hand-player-grid">${players.map(playerCard).join("")}</div>
  <h4>${counts.total}手完整记录</h4><div class="hand-log-list" aria-label="逐手胡牌明细">${archive.hands.map(h=>handCard(h,byNumber.get(h.number))).join("")}</div>
