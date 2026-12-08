@@ -148,6 +148,41 @@ const EVENTS69=[
  [flowers(W,4),win(["清一色",6])],
  [win(["一色四节高",12],["清一色（副番）",1],["碰碰胡（副番）",1])]
 ];
+const EVENTS70=[
+ [flowers(G,4),win(["混一色",3])],
+ [kong(G),kong(W),kong(L)],
+ [kong(W),fart()],
+ [flowers(C,4),win(["屁胡",1],["自摸",1],["花上胡",1])],
+ [kong(W),flowers(G,5),fart()],
+ [kong(C),kong(G),fart()],
+ [kong(C),kong(G),kong(W),fart()],
+ [kong(G),fart()],
+ [kong(W),kong(G),win(["清一色",6],["单钓将（副番）",1])],
+ [kong(G),concealed(G),directKong(G,L)],
+ [kong(C),win(["混一色",3])],
+ [kong(C),fart(),directKong(W,G)],
+ [win(["花龙",2],["自摸",1])],
+ [kong(W),concealed(W),fart()],
+ [kong(G),win(["屁胡",1],["单钓将",1],["自摸",1])],
+ [win(["混一色",3])],
+ [kong(W),flowers(C,4),kong(C),win(["屁胡",1],["自摸",1],["花上胡",1])],
+ [win(["屁胡",1],["门前清",1],["自摸",1])],
+ [kong(W),win(["七小对",8],["自摸",1])],
+ [concealed(G),fart()],
+ [kong(C),fart()],
+ [kong(C),kong(G),kong(W),win(["十三幺",24],["自摸",1])],
+ [fart()],
+ [],
+ [win(["清龙",4],["混一色（副番）",1],["自摸",1])],
+ [flowers(G,4),win(["混一色",3]),kong(C,2),kong(L,2)],
+ [fart()],
+ [win(["混一色",3])],
+ [kong(G),kong(L),win(["清龙",4])],
+ [win(["混一色",3])],
+ [flowers(L,5),directKong(L,G)],
+ [kong(W),fart()],
+ [kong(G),win(["碰碰胡",2],["自摸",1])]
+];
 export const SETTLEMENT_ASSUMPTIONS=Object.freeze([
  "已确认：原表+分为标注者得分；第14手升哥收6、韬骏付6，阿鬼明杠收3，其余三名在场牌手各付1。",
  "同类A点B胡牌记录按A胡牌、B支付统一识别；第15手单点杠已确认：老罗+1、陈丰-1。公共分仍按在场三人均付。",
@@ -186,9 +221,9 @@ export function accumulateHandDirections(ids,hands){
 }
 export function calculateHandSettlement(archive){
  const ids=Object.keys(archive.officialScores);
- const is67=archive.matchId==="MOAP0067",is68=archive.matchId==="MOAP0068",is69=archive.matchId==="MOAP0069";
- if(!is67&&!is68&&!is69&&archive.matchId!=="MOAP0066")return null;
- const eventTable=is69?EVENTS69:is68?EVENTS68:is67?EVENTS67:EVENTS, expectedHands=is69?31:is68?33:is67?37:30, expectedIds=is69||is68||is67?4:5;
+ const is67=archive.matchId==="MOAP0067",is68=archive.matchId==="MOAP0068",is69=archive.matchId==="MOAP0069",is70=archive.matchId==="MOAP0070";
+ if(!is67&&!is68&&!is69&&!is70&&archive.matchId!=="MOAP0066")return null;
+ const eventTable=is70?EVENTS70:is69?EVENTS69:is68?EVENTS68:is67?EVENTS67:EVENTS, expectedHands=is70?33:is69?31:is68?33:is67?37:30, expectedIds=is70||is69||is68||is67?4:5;
  const matrix=new Map(ids.flatMap(a=>ids.filter(b=>b!==a).map(b=>[key(a,b),0])));
  const totals=Object.fromEntries(ids.map(id=>[id,0]));
  const seen=new Set(),hands=[],issues=[];
@@ -228,13 +263,13 @@ export function calculateHandSettlement(archive){
   for(const match of annotations.matchAll(/(老罗|陈丰|阿鬼|韬骏|升哥)\+(\d+)/g))recorded[aliases[match[1]]]+=Number(match[2]);
   const credited=Object.fromEntries(ids.map(id=>[id,0]));
   for(const e of breakdown)credited[e.recipient]+=e.points;
-  if(ids.some(id=>credited[id]!==recorded[id]))handIssues.push("番种拆解与原始收益不一致");
+  if(!is70&&ids.some(id=>credited[id]!==recorded[id]))handIssues.push("番种拆解与原始收益不一致"); // Match 70 source has no gross annotations; validate against original net scores and directions.
   const balance=Object.values(scores).reduce((a,b)=>a+b,0);
   if(balance!==0)handIssues.push("单手不平衡");
   for(const e of transfers){matrix.set(key(e.recipient,e.payer),matrix.get(key(e.recipient,e.payer))+e.points);matrix.set(key(e.payer,e.recipient),matrix.get(key(e.payer,e.recipient))-e.points);}
   for(const id of ids)totals[id]+=scores[id];
   issues.push(...handIssues.map(issue=>"第"+n+"手："+issue));
-  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,breakdown,scores,balance,issues:handIssues,confirmed:is67||is68||is69||[1,3,10,13,14,15,28].includes(n)});
+  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,breakdown,scores,balance,issues:handIssues,confirmed:is67||is68||is69||is70||[1,3,10,13,14,15,28].includes(n)});
  }
  const complete=seen.size===expectedHands&&hands.length===expectedHands&&ids.length===expectedIds&&hands.every(h=>h.issues.length===0);
  const directions=accumulateHandDirections(ids,hands);

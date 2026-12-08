@@ -30,7 +30,7 @@ export function approvedMatch67(){
  if(!calc.complete||!calc.conservation||calc.directions.totalEat!==372||!Object.entries(APPROVED_MATCH67_SCORES).every(([id,v])=>calc.totals[id]===v))throw Error("Match 67 approved ledger mismatch");
  return {scores:APPROVED_MATCH67_SCORES,netDirections:calc.ids.flatMap(from=>calc.ids.filter(to=>to!==from).map(to=>({fromPlayerId:from,toPlayerId:to,points:calc.directions.net.get(from+"|"+to),eatPoints:calc.directions.eat.get(from+"|"+to),eatenPoints:calc.directions.eat.get(to+"|"+from)})))};
 }
-export function approvedHandMatch(id){return id==="MOAP0066"?approvedMatch66():id==="MOAP0067"?approvedMatch67():id==="MOAP0068"?approvedMatch68():id==="MOAP0069"?approvedMatch69():null;}
+export function approvedHandMatch(id){return id==="MOAP0066"?approvedMatch66():id==="MOAP0067"?approvedMatch67():id==="MOAP0068"?approvedMatch68():id==="MOAP0069"?approvedMatch69():id==="MOAP0070"?approvedMatch70():null;}
 export function applyApprovedMatch67(db){
  const m=db.matches.find(r=>r.id==="MOAP0067");
  if(!m||m.status!=="official"||m.isSplitSession)return db;
@@ -80,6 +80,25 @@ export function applyApprovedMatch69(db){
  const approved=approvedMatch69();
  const rows=db.results.filter(r=>r.match_id===m.id),active=rows.filter(r=>!r.is_absent);
  const same=active.length===4&&Object.entries(approved.scores).every(([id,v])=>active.filter(r=>r.player_id===id&&r.score!=null&&String(r.score).trim()!==""&&Number(r.score)===v).length===1)&&rows.every(r=>!r.is_absent||r.player_id==="P002")&&rows.length<=5;
+ if(!same)return db;
+ const prev=new Map((db.matchups||[]).filter(r=>r.match_id===m.id).map(r=>[r.from_player_id+"|"+r.to_player_id,r]));
+ const corrected=approved.netDirections.map(r=>({...prev.get(r.fromPlayerId+"|"+r.toPlayerId),id:prev.get(r.fromPlayerId+"|"+r.toPlayerId)?.id||m.id+":approved:"+r.fromPlayerId+":"+r.toPlayerId,match_id:m.id,from_player_id:r.fromPlayerId,to_player_id:r.toPlayerId,points:r.points,eat_points:r.eatPoints,eaten_points:r.eatenPoints}));
+ return {...db,matches:db.matches.map(row=>row.id===m.id?{...row,approvedHandSettlement:true}:row),matchups:[...(db.matchups||[]).filter(r=>r.match_id!==m.id),...corrected]};
+}
+
+export const APPROVED_MATCH70_SCORES=Object.freeze({P001:44,P002:-27,P003:1,P004:-18});
+export function approvedMatch70(){
+ const archive=HAND_ARCHIVES.MOAP0070,calc=calculateHandSettlement(archive);
+ const expectedEat={P001:[129,85],P002:[68,95],P003:[84,83],P004:[70,88]};
+ if(!calc?.complete||!calc.conservation||calc.balancedHands!==33||calc.directions.totalEat!==351||calc.directions.totalEaten!==351||!calc.directions.players.every(p=>p.eat===expectedEat[p.id]?.[0]&&p.eaten===expectedEat[p.id]?.[1])||!Object.entries(APPROVED_MATCH70_SCORES).every(([id,v])=>calc.totals[id]===v)||!archive.officialDirections.every(r=>calc.directions.net.get(r.fromPlayerId+"|"+r.toPlayerId)===r.points))throw Error("Match 70 approved ledger mismatch");
+ return {scores:APPROVED_MATCH70_SCORES,netDirections:calc.ids.flatMap(from=>calc.ids.filter(to=>to!==from).map(to=>({fromPlayerId:from,toPlayerId:to,points:calc.directions.net.get(from+"|"+to),eatPoints:calc.directions.eat.get(from+"|"+to),eatenPoints:calc.directions.eat.get(to+"|"+from)})))};
+}
+export function applyApprovedMatch70(db){
+ const m=db.matches.find(r=>r.id==="MOAP0070");
+ if(!m||m.status!=="official"||m.isSplitSession)return db;
+ const approved=approvedMatch70();
+ const rows=db.results.filter(r=>r.match_id===m.id),active=rows.filter(r=>!r.is_absent);
+ const same=active.length===4&&Object.entries(approved.scores).every(([id,v])=>active.filter(r=>r.player_id===id&&r.score!=null&&String(r.score).trim()!==""&&Number(r.score)===v).length===1)&&rows.every(r=>!r.is_absent||r.player_id==="P005")&&rows.length<=5;
  if(!same)return db;
  const prev=new Map((db.matchups||[]).filter(r=>r.match_id===m.id).map(r=>[r.from_player_id+"|"+r.to_player_id,r]));
  const corrected=approved.netDirections.map(r=>({...prev.get(r.fromPlayerId+"|"+r.toPlayerId),id:prev.get(r.fromPlayerId+"|"+r.toPlayerId)?.id||m.id+":approved:"+r.fromPlayerId+":"+r.toPlayerId,match_id:m.id,from_player_id:r.fromPlayerId,to_player_id:r.toPlayerId,points:r.points,eat_points:r.eatPoints,eaten_points:r.eatenPoints}));
