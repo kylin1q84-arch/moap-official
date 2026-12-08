@@ -7235,3 +7235,13 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
   padding:8px 2px;
  }
 }
+
+#matchModalBackdrop .hand-log-card.is-unverified{
+ grid-template-columns:minmax(0,1fr);
+}
+#matchModalBackdrop .hand-log-summary>header{
+ flex-direction:row;
+ align-items:center;
+ justify-content:space-between;
+ flex-wrap:wrap;
+}
