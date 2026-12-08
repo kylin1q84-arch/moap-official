@@ -48,7 +48,13 @@ export function verifyHandArchive(match,rows,archive=getHandArchive(match)){
 const signed=v=>v>0?"+"+v:String(v);
 const rate=(n,d)=>d?(100*n/d).toFixed(1)+"%":"—";
 function playerCard(p){
- return `<article class="hand-player-card"><header><strong>${esc(p.name)}</strong><small>参与 ${p.hands} 手 · 场外 ${p.sitOut} 手</small></header><div class="hand-player-metrics"><div><span>胡牌</span><b>${p.wins}<small> 次</small></b><em>${rate(p.wins,p.hands)}</em></div><div><span>自摸</span><b>${p.self}<small> 次</small></b><em>${rate(p.self,p.wins)}</em></div><div><span>点炮</span><b>${p.discards}<small> 次</small></b><em>${rate(p.discards,p.hands)}</em></div></div><small class="hand-player-sub">点炮胡 ${p.discardWins} 次</small></article>`;
+ const metrics=[
+  ["wins","胡牌",p.wins,rate(p.wins,p.hands)],
+  ["self","自摸",p.self,rate(p.self,p.wins)],
+  ["discardWins","点炮胡",p.discardWins,rate(p.discardWins,p.wins)],
+  ["discards","点炮",p.discards,rate(p.discards,p.hands)]
+ ];
+ return `<article class="hand-player-card"><header><strong>${esc(p.name)}</strong><small>参与 ${p.hands} 手 · 场外 ${p.sitOut} 手</small></header><div class="hand-player-metrics">${metrics.map(([key,label,count,percentage])=>`<div class="hand-player-metric" data-metric="${key}"><span>${label}</span><b>${count}<small> 次</small></b><em>${percentage}</em></div>`).join("")}</div></article>`;
 }
 function handCard(h,settlement){
  const status=h.outcome==="draw"?"流局":h.outcome==="pending"?"待核对":methodLabels[h.method]||"胡牌";
@@ -75,7 +81,7 @@ export function matchHandArchiveHtml(match,rows=[]){
  return `<section id="matchHandArchiveSection" class="match-detail-focus match-hand-archive" tabindex="-1" aria-label="逐手胡牌记录"><div class="match-detail-section-heading"><div><span>HAND LOG / 比赛实录</span><h3>逐手胡牌记录</h3></div><small>${esc(match.matchId)} · ${counts.total}手</small></div>
  ${!dateMatches||!check.settlementVerified?`<p class="hand-note">${!dateMatches?"比赛日期与原档案待核对。":""}${!check.settlementVerified?"逐手积分尚未通过正式核验，仅展示胡牌信息。":""}</p>`:""}
  <h4>本场概况</h4><div class="hand-archive-kpis hand-overview-kpis"><div><span>总手数</span><b>${counts.total}</b></div><div><span>胡牌</span><b>${counts.win}</b></div><div><span>自摸</span><b>${counts.self}</b></div><div><span>点炮胡</span><b>${counts.discard}</b></div><div><span>流局</span><b>${counts.draw}</b></div>${counts.pending?`<div><span>待核对</span><b>${counts.pending}</b></div>`:""}</div>
- <h4>本场牌手表现</h4><p class="hand-note hand-rate-note">胡牌率、点炮率按参与手数计算；自摸率按胡牌次数计算。</p><div class="hand-player-grid">${players.map(playerCard).join("")}</div>
+ <h4>本场牌手表现</h4><p class="hand-note hand-rate-note">胡牌率、点炮率按参与手数计算；自摸率、点炮胡率按胡牌次数计算。</p><div class="hand-player-grid">${players.map(playerCard).join("")}</div>
  <h4>30手完整记录</h4><div class="hand-log-list" aria-label="逐手胡牌明细">${archive.hands.map(h=>handCard(h,byNumber.get(h.number))).join("")}</div>
  </section>`;
 }
