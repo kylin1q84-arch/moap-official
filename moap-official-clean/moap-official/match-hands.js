@@ -89,12 +89,12 @@ export function matchHandArchiveHtml(match,rows=[]){
  const archive=getHandArchive(match);if(!archive)return "";
  const {counts,players}=summarizeHands(archive),check=verifyHandArchive(match,rows,archive);
  const dateMatches=!archive.date||String(match.date||"").slice(0,10)===archive.date;
- // Match 69's source ledger is explicitly approved by the user. Keep its
+ // Match 69 and 70 source ledgers are explicitly approved by the user. Keep its
  // independently validated cards readable even when cloud metadata or directions
  // have not reconciled. Never silently mark the cloud record as verified.
- const isApprovedSource69=archive.matchId==="MOAP0069";
- const sourceCalc=isApprovedSource69?calculateHandSettlement(archive):null;
- const sourceVerified=!!sourceCalc&&sourceCalc.complete&&sourceCalc.conservation&&sourceCalc.balancedHands===31&&Object.entries(approvedHandMatch(archive.matchId).scores).every(([id,v])=>sourceCalc.totals[id]===v);
+ const approvedSourceHands={MOAP0069:31,MOAP0070:33}[archive.matchId];
+ const sourceCalc=approvedSourceHands?calculateHandSettlement(archive):null;
+ const sourceVerified=!!sourceCalc&&sourceCalc.complete&&sourceCalc.conservation&&sourceCalc.balancedHands===approvedSourceHands&&Object.entries(approvedHandMatch(archive.matchId).scores).every(([id,v])=>sourceCalc.totals[id]===v);
  const calc=check.settlementVerified?(sourceCalc||calculateHandSettlement(archive)):sourceVerified?sourceCalc:null;
  const syncNote=!check.settlementVerified?(sourceVerified?(check.scoreMatches?"逐手档案已复核；云端对位尚未完成同步核验，下方按已确认原始记录展示。":"逐手档案已复核；云端成绩与档案不一致，下方仅展示已确认原始记录，未修改云端成绩。"):"逐手积分尚未通过正式核验，仅展示胡牌信息。"):"";
  const byNumber=new Map((calc?.hands||[]).map(h=>[h.number,h]));
