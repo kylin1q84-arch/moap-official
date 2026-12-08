@@ -26,10 +26,12 @@ export function summarizeHands(archive){
   counts[hand.outcome]++;
   for(const player of players){if(player.playerId===hand.sitOutId)player.sitOut++;else player.hands++;}
   if(hand.outcome!=="win")continue;
-  const winner=byId.get(hand.winnerId);if(!winner)continue;
-  winner.wins++;
-  if(hand.method==="self"){winner.self++;counts.self++;}
-  if(hand.method==="discard"){winner.discardWins++;counts.discard++;const payer=byId.get(hand.discarderId);if(payer)payer.discards++;}
+  for(const w of hand.wins??[hand]){
+   const winner=byId.get(w.winnerId);if(!winner)continue;
+   winner.wins++;
+   if(w.method==="self"){winner.self++;counts.self++;}
+   if(w.method==="discard"){winner.discardWins++;counts.discard++;const payer=byId.get(w.discarderId);if(payer)payer.discards++;}
+  }
  }
  return {counts,players};
 }
@@ -57,8 +59,8 @@ function playerCard(p){
  return `<article class="hand-player-card"><header><strong>${esc(p.name)}</strong><small>参与 ${p.hands} 手${p.fourPlayer?"":" · 场外 "+p.sitOut+" 手"}</small></header><div class="hand-player-metrics">${metrics.map(([key,label,count,percentage])=>`<div class="hand-player-metric" data-metric="${key}"><span>${label}</span><b>${count}<small> 次</small></b><em>${percentage}</em></div>`).join("")}</div></article>`;
 }
 function handCard(h,settlement){
- const status=h.outcome==="draw"?"流局":h.outcome==="pending"?"待核对":methodLabels[h.method]||"胡牌";
- const summary=h.outcome==="win"?name(h.winnerId):h.outcome==="draw"?"本手无人胡牌":"待核对";
+ const status=h.outcome==="draw"?"流局":h.outcome==="pending"?"待核对":h.wins?.length>1?"一炮双响":methodLabels[h.method]||"胡牌";
+ const summary=h.outcome==="win"?(h.wins??[h]).map(w=>name(w.winnerId)).join("、"):h.outcome==="draw"?"本手无人胡牌":"待核对";
  const events=settlement?.breakdown||[];
  const eventHtml=events.map(e=>{
   const fanText=e.fans?.map(f=>f.name+" "+f.fans+"番"+(f.inferred?"（推断）":"")).join(" ＋ ");
@@ -71,7 +73,7 @@ function handCard(h,settlement){
  }).join(""):"";
  return `<article class="hand-log-card ${settlement?"has-settlement":"is-unverified"}" data-hand-number="${h.number}">
   <div class="hand-log-summary">
-   <header><span class="hand-log-index">第 ${String(h.number).padStart(2,"0")} 手</span><span class="hand-method ${esc(h.outcome)}">${esc(status)}</span></header>
+   <header><span class="hand-log-index">第 ${String(h.segmentNumber??h.number).padStart(2,"0")} 手</span><span class="hand-method ${esc(h.outcome)}">${esc(status)}</span></header>
    <h5>${esc(summary)}</h5>
    <div class="hand-log-meta">${h.method==="discard"?`<span>点炮 <b>${esc(name(h.discarderId))}</b></span>`:""}${h.sitOutId?`<span>场外 <b>${esc(name(h.sitOutId))}</b></span>`:""}</div>
   </div>
@@ -85,16 +87,17 @@ function handCard(h,settlement){
   </section>`:""}
  </article>`;
 }
-export function matchHandArchiveHtml(match,rows=[]){
- const archive=getHandArchive(match);if(!archive)return "";
- const {counts,players}=summarizeHands(archive),check=verifyHandArchive(match,rows,archive);
+export function matchHandArchiveHtml(match,rows=[],view="full"){
+ const full=getHandArchive(match);if(!full)return "";
+ const archive=view!=="full"?full.segments?.[view]:full;if(!archive)return "";
+ const {counts,players}=summarizeHands(archive),check=verifyHandArchive(match,rows,full);
  const dateMatches=!archive.date||String(match.date||"").slice(0,10)===archive.date;
  // Match 69 and 70 source ledgers are explicitly approved by the user. Keep its
  // independently validated cards readable even when cloud metadata or directions
  // have not reconciled. Never silently mark the cloud record as verified.
- const approvedSourceHands={MOAP0069:31,MOAP0070:33,MOAP0071:33}[archive.matchId];
+ const approvedSourceHands={MOAP0069:31,MOAP0070:33,MOAP0071:33,MOAP0072:33,MOAP0073:archive.hands.length}[archive.matchId];
  const sourceCalc=approvedSourceHands?calculateHandSettlement(archive):null;
- const sourceVerified=!!sourceCalc&&sourceCalc.complete&&sourceCalc.conservation&&sourceCalc.balancedHands===approvedSourceHands&&Object.entries(approvedHandMatch(archive.matchId).scores).every(([id,v])=>sourceCalc.totals[id]===v);
+ const sourceVerified=!!sourceCalc&&sourceCalc.complete&&sourceCalc.conservation&&sourceCalc.balancedHands===approvedSourceHands&&Object.entries(view==="full"?approvedHandMatch(archive.matchId).scores:archive.officialScores).every(([id,v])=>sourceCalc.totals[id]===v);
  const calc=check.settlementVerified?(sourceCalc||calculateHandSettlement(archive)):sourceVerified?sourceCalc:null;
  const syncNote=!check.settlementVerified?(sourceVerified?(check.scoreMatches?"逐手档案已复核；云端对位尚未完成同步核验，下方按已确认原始记录展示。":"逐手档案已复核；云端成绩与档案不一致，下方仅展示已确认原始记录，未修改云端成绩。"):"逐手积分尚未通过正式核验，仅展示胡牌信息。"):"";
  const byNumber=new Map((calc?.hands||[]).map(h=>[h.number,h]));
@@ -102,6 +105,6 @@ export function matchHandArchiveHtml(match,rows=[]){
  ${!dateMatches||!check.settlementVerified?`<p class="hand-note">${!dateMatches?"比赛日期与原档案待核对。":""}${esc(syncNote)}</p>`:""}
  <h4>本场概况</h4><div class="hand-archive-kpis hand-overview-kpis"><div><span>总手数</span><b>${counts.total}</b></div><div><span>胡牌</span><b>${counts.win}</b></div><div><span>自摸</span><b>${counts.self}</b></div><div><span>点炮胡</span><b>${counts.discard}</b></div><div><span>流局</span><b>${counts.draw}</b></div>${counts.pending?`<div><span>待核对</span><b>${counts.pending}</b></div>`:""}</div>
  <h4>本场牌手表现</h4><p class="hand-note hand-rate-note">胡牌率、点炮率按参与手数计算；自摸率、点炮胡率按胡牌次数计算。</p><div class="hand-player-grid">${players.map(playerCard).join("")}</div>
- <h4>${counts.total}手完整记录</h4><div class="hand-log-list" aria-label="逐手胡牌明细">${archive.hands.map(h=>handCard(h,byNumber.get(h.number))).join("")}</div>
+ <h4>${counts.total}手完整记录</h4><div class="hand-log-list" aria-label="逐手胡牌明细">${archive.hands.map(h=>(view==="full"&&full.segments&&(h.number===1||h.number===41)?`<h4>${h.number===1?"上半场 · 40手":"下半场 · 31手"}</h4>`:"")+handCard(h,byNumber.get(h.number))).join("")}</div>
  </section>`;
 }
