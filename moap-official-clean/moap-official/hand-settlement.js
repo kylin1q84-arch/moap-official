@@ -41,6 +41,45 @@ const EVENTS=[
  [fart()],
  [kong(L),win(["屁胡",1],["自摸",1],["杠上开花",1]),concealed(S,2)]
 ];
+const EVENTS67=[
+ [kong(L),fart()],
+ [flowers(W,4),win(["混一色",3])],
+ [kong(L),win(["清一色",6])],
+ [kong(L),fart()],
+ [fart()],
+ [flowers(W,4),win(["屁胡",1],["自摸",1],["花上胡",1])],
+ [win(["屁胡",1],["门前清",1],["自摸",1],["花上胡",1])],
+ [kong(S),win(["混一色",3])],
+ [kong(W),kong(L),win(["清一色",6])],
+ [win(["字一色",16],["碰碰胡（副番）",1]),kong(G)],
+ [kong(W),fart()],
+ [kong(W),fart()],
+ [kong(S),win(["混一色",3])],
+ [kong(W),concealed(W),kong(G),win(["清一色",6],["海底捞月",1],["自摸",1])],
+ [directKong(W,G),kong(G),win(["清一色",6])],
+ [flowers(W,4),win(["屁胡",1],["自摸",1],["花上胡",1])],
+ [win(["清一色",6])],
+ [concealed(L),kong(L),kong(W),directKong(W,S),concealed(W),win(["三杠",8],["混一色（副番）",1],["杠上开花",1],["自摸",1])],
+ [kong(G),concealed(S)],
+ [kong(L,2),concealed(G),kong(S)],
+ [kong(G),flowers(S,4),win(["屁胡",1],["自摸",1],["海底捞月",1])],
+ [win(["屁胡",1],["自摸",1],["门前清",1])],
+ [concealed(L),win(["花龙",2])],
+ [flowers(L,4),fart()],
+ [flowers(S,4),win(["清一色",6])],
+ [win(["屁胡",1],["门前清",1],["自摸",1])],
+ [flowers(L,4),kong(L),win(["七小对",8])],
+ [kong(L),directKong(G,L),kong(W),win(["混一色",3])],
+ [win(["清一色",6],["自摸",1])],
+ [kong(G),kong(S),win(["七小对",8])],
+ [flowers(G,4),kong(G),win(["混一色",3])],
+ [fart()],
+ [win(["混一色",3])],
+ [kong(S),kong(W),kong(G),flowers(G,4),win(["一色三步高",4],["混一色（副番）",1])],
+ [concealed(W),fart()],
+ [win(["屁胡",1],["门前清",1],["自摸",1])],
+ [flowers(L,5),directKong(G,S)]
+];
 export const SETTLEMENT_ASSUMPTIONS=Object.freeze([
  "已确认：原表+分为标注者得分；第14手升哥收6、韬骏付6，阿鬼明杠收3，其余三名在场牌手各付1。",
  "同类A点B胡牌记录按A胡牌、B支付统一识别；第15手单点杠已确认：老罗+1、陈丰-1。公共分仍按在场三人均付。",
@@ -79,14 +118,16 @@ export function accumulateHandDirections(ids,hands){
 }
 export function calculateHandSettlement(archive){
  const ids=Object.keys(archive.officialScores);
- if(archive.matchId!=="MOAP0066")return null;
+ const is67=archive.matchId==="MOAP0067";
+ if(!is67&&archive.matchId!=="MOAP0066")return null;
+ const eventTable=is67?EVENTS67:EVENTS, expectedHands=is67?37:30, expectedIds=is67?4:5;
  const matrix=new Map(ids.flatMap(a=>ids.filter(b=>b!==a).map(b=>[key(a,b),0])));
  const totals=Object.fromEntries(ids.map(id=>[id,0]));
  const seen=new Set(),hands=[],issues=[];
  for(const h of archive.hands){
   const scores=Object.fromEntries(ids.map(id=>[id,0])),transfers=[],handIssues=[];
-  const n=h.number,events=EVENTS[n-1],active=ids.filter(id=>id!==h.sitOutId),breakdown=[];
-  if(seen.has(n)||!Number.isInteger(n)||n<1||n>30||!events||active.length!==4)handIssues.push("手数、轮空或试算来源无效");
+  const n=h.number,events=eventTable[n-1],active=ids.filter(id=>id!==h.sitOutId),breakdown=[];
+  if(seen.has(n)||!Number.isInteger(n)||n<1||n>expectedHands||!events||active.length!==4)handIssues.push("手数、轮空或试算来源无效");
   seen.add(n);
   function post(payer,recipient,points,kind){
    if(payer===recipient||!active.includes(payer)||!active.includes(recipient)||!Number.isInteger(points)||points<=0){handIssues.push("无效收支");return;}
@@ -101,12 +142,12 @@ export function calculateHandSettlement(archive){
    const label=isWin?(h.method==="self"?"自摸":"点炮胡"):event.kind==="花牌"?event.count+"张花牌":event.kind==="单点杠"?"单点杠":event.kind+"×"+event.count;
    let transferKind=label;
    // Preserve established audit labels for the individually confirmed events.
-   if(n===1)transferKind="暗杠（已确认）";
-   if(n===10)transferKind=isWin?"自摸（已确认）":"花牌（已确认）";
-   if(n===13)transferKind=isWin?"单点胡（已确认）":event.kind==="花牌"?"花牌（已确认）":"明杠（已确认）";
-   if(n===14)transferKind=isWin?"单点胡（已确认）":"明杠（已确认）";
-   if(n===15)transferKind=event.kind==="单点杠"?"单点杠（已确认）":"明杠（已确认）";
-   if(n===28)transferKind=isWin?"清一色自摸杠上开花（已确认）":"明杠（补录确认）";
+   if(!is67&&n===1)transferKind="暗杠（已确认）";
+   if(!is67&&n===10)transferKind=isWin?"自摸（已确认）":"花牌（已确认）";
+   if(!is67&&n===13)transferKind=isWin?"单点胡（已确认）":event.kind==="花牌"?"花牌（已确认）":"明杠（已确认）";
+   if(!is67&&n===14)transferKind=isWin?"单点胡（已确认）":"明杠（已确认）";
+   if(!is67&&n===15)transferKind=event.kind==="单点杠"?"单点杠（已确认）":"明杠（已确认）";
+   if(!is67&&n===28)transferKind=isWin?"清一色自摸杠上开花（已确认）":"明杠（补录确认）";
    if(!Number.isInteger(unit)||unit<=0||!active.includes(recipient)||payers.some(p=>!active.includes(p)||p===recipient)){handIssues.push("无效番种或付款人");continue;}
    for(const payer of payers)post(payer,recipient,unit,transferKind);
    breakdown.push({...event,recipient,payers,unit,label,points:unit*payers.length,totalFans:fans});
@@ -125,9 +166,9 @@ export function calculateHandSettlement(archive){
   for(const e of transfers){matrix.set(key(e.recipient,e.payer),matrix.get(key(e.recipient,e.payer))+e.points);matrix.set(key(e.payer,e.recipient),matrix.get(key(e.payer,e.recipient))-e.points);}
   for(const id of ids)totals[id]+=scores[id];
   issues.push(...handIssues.map(issue=>"第"+n+"手："+issue));
-  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,breakdown,scores,balance,issues:handIssues,confirmed:[1,3,10,13,14,15,28].includes(n)});
+  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,breakdown,scores,balance,issues:handIssues,confirmed:is67||[1,3,10,13,14,15,28].includes(n)});
  }
- const complete=seen.size===30&&hands.length===30&&ids.length===5&&hands.every(h=>h.issues.length===0);
+ const complete=seen.size===expectedHands&&hands.length===expectedHands&&ids.length===expectedIds&&hands.every(h=>h.issues.length===0);
  const directions=accumulateHandDirections(ids,hands);
  const conservation=directions.totalEat===directions.totalEaten&&directions.players.every(p=>p.net===totals[p.id])&&[...matrix].every(([k,v])=>v===directions.net.get(k));
  return {ids,hands,totals,matrix,directions,conservation,complete,issues,balance:Object.values(totals).reduce((a,b)=>a+b,0),balancedHands:hands.filter(h=>h.balance===0&&!h.issues.length).length,assumptionsConfirmed:false};

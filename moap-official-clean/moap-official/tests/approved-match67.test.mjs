@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {HAND_ARCHIVES} from "../match-hand-archive.js";
+import {calculateHandSettlement} from "../hand-settlement.js";
+import {approvedMatch67,applyApprovedMatch67} from "../approved-match66.js";
+import {matchHandArchiveHtml,verifyHandArchive,summarizeHands} from "../match-hands.js";
+test("match 67: all 37 source hands balance and preserve gross evidence",()=>{
+ const a=HAND_ARCHIVES.MOAP0067,c=calculateHandSettlement(a);
+ assert.equal(c.complete,true);assert.equal(c.conservation,true);assert.equal(c.balancedHands,37);
+ assert.deepEqual(c.totals,{P001:13,P003:-11,P004:65,P005:-67});
+ assert.equal(c.directions.totalEat,372);assert.equal(c.directions.totalEaten,372);
+ assert.equal(c.hands.flatMap(h=>h.breakdown).reduce((s,e)=>s+e.points,0),446);
+ assert.deepEqual(c.hands[17].scores,{P001:-5,P003:-17,P004:40,P005:-18});
+ assert.equal(c.hands[17].breakdown.filter(e=>e.recipient==="P004").reduce((s,e)=>s+e.points,0),43);
+ const d=c.directions.net;
+ assert.deepEqual(c.ids.map(x=>c.ids.map(y=>x===y?0:d.get(x+"|"+y))),[[0,3,-8,18],[-3,0,-22,14],[8,22,0,35],[-18,-14,-35,0]]);
+ assert.equal(summarizeHands(a).counts.draw,3);
+ assert.equal(summarizeHands(a).counts.win,34);
+ assert.ok(summarizeHands(a).players.every(p=>p.hands===37&&p.sitOut===0));
+});
+test("match 67: only guarded official match corrected; all cards and absent player preserved",()=>{
+ const a=HAND_ARCHIVES.MOAP0067, id=a.matchId;
+ const original={matches:[{id,status:"official"},{id:"MOAP0068",status:"official"}],results:[...Object.entries(a.officialScores).map(([player_id,score])=>({match_id:id,player_id,score,is_absent:false})),{match_id:id,player_id:"P002",score:null,is_absent:true},{match_id:"MOAP0068",player_id:"P001",score:42}],matchups:[]};
+ const before=JSON.stringify(original),fixed=applyApprovedMatch67(original),approved=approvedMatch67();
+ assert.equal(JSON.stringify(original),before);
+ assert.equal(fixed.matches[0].approvedHandSettlement,true);assert.equal(fixed.results[4].score,null);assert.equal(fixed.results[5].score,42);
+ assert.equal(fixed.matchups.length,12);assert.deepEqual(applyApprovedMatch67(fixed),fixed);
+ const match={matchId:id,approvedHandSettlement:true,results:fixed.results.slice(0,5).map(r=>({playerId:r.player_id,score:r.score,isAbsent:r.is_absent}))};
+ const rows=approved.netDirections.map(r=>({...r,matchId:id}));
+ assert.equal(verifyHandArchive(match,rows).settlementVerified,true);
+ const html=matchHandArchiveHtml(match,rows);
+ assert.equal((html.match(/class="hand-log-card has-settlement"/g)||[]).length,37);
+ assert.equal((html.match(/class="hand-player-settlement"/g)||[]).length,148);
+ assert.equal((html.match(/class="hand-player-card"/g)||[]).length,4);
+ assert.ok(html.includes("37手完整记录"));assert.ok(!html.includes("场外"));assert.ok(!html.includes("待核对"));assert.ok(!html.includes("陈丰"));
+ const wrong={...original,results:original.results.map((r,i)=>i===0?{...r,score:999}:r)};
+ assert.equal(applyApprovedMatch67(wrong),wrong);
+});
