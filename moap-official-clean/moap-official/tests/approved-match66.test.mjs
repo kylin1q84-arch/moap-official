@@ -19,7 +19,6 @@ test("approved correction applies to exact official match only and preserves raw
  const rows=approval.netDirections.map(r=>({...r,matchId:id}));
  assert.deepEqual(verifyHandArchive(match,rows),{scoreMatches:true,matchedCells:20,totalCells:20,complete:true,settlementVerified:true});
  const html=matchHandArchiveHtml(match,rows);
- console.log("DEBUG hand rows", (html.match(/class="hand-player-settlement(?: is-out)?"/g)||[]).length, "first hand", (html.split('data-hand-number="1"')[1]||"").split('data-hand-number="2"')[0].match(/class="hand-player-settlement[^"]*"/g));
  assert.equal((html.match(/本手净积分/g)||[]).length,30);
  assert.equal((html.match(/番种与结算/g)||[]).length,30);
  assert.equal((html.match(/class="hand-player-settlement(?: is-out)?"/g)||[]).length,120);
