@@ -63,7 +63,7 @@ function handCard(h,settlement){
  const eventHtml=events.map(e=>{
   const fanText=e.fans?.map(f=>f.name+" "+f.fans+"番"+(f.inferred?"（推断）":"")).join(" ＋ ");
   const payerText=e.payers.map(name).join("、");
-  return `<div class="hand-event"><div class="hand-event-head"><strong>${esc(name(e.recipient))} · ${esc(e.label)}</strong><b class="score-pos">+${e.points}</b></div>${fanText?`<div class="hand-fan-line">${esc(fanText)}<strong>合计 ${e.totalFans}番</strong></div>`:""}<div class="hand-event-payment">${esc(payerText)} ${e.payers.length>1?"各":"付"} ${e.unit}分${e.payers.length>1?` × ${e.payers.length}人`:""}</div></div>`;
+  return `<div class="hand-event"><div class="hand-event-head"><strong>${esc(name(e.recipient))} · ${esc(e.label)}</strong><b class="score-pos">+${e.points}</b></div>${fanText?`<div class="hand-fan-line">${esc(fanText)}<strong>合计 ${e.totalFans}番</strong></div>`:""}<div class="hand-event-payment">${esc(payerText)} ${e.payers.length>1?"各":""}付 ${e.unit}分${e.payers.length>1?` × ${e.payers.length}人`:""}</div></div>`;
  }).join("");
  const scoreHtml=settlement?Object.entries(settlement.scores).filter(([id])=>id!==h.sitOutId).map(([id,v])=>{
   const entries=events.filter(e=>e.recipient===id||e.payers.includes(id)).map(e=>({label:e.recipient===id?e.label:(name(e.recipient)+"·"+e.label),value:e.recipient===id?e.points:-e.unit}));
