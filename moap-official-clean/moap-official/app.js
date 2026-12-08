@@ -121,12 +121,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.8.8",
-  releaseStage:"单场牌手表现指标优化",
+  version:"v5.8.9",
+  releaseStage:"逐手记录横向布局优化",
   releaseDate:"2026-12-08",
-  currentStatus:"第66场 · 牌手表现指标统一",
+  currentStatus:"第66场 · 逐手横向卡片",
   certification:"LIVE DATA VERIFIED",
-  note:"牌手表现统一展示胡牌、自摸、点炮胡、点炮四项同级指标；点炮胡移至点炮之前，统计口径及正式数据不变。"
+  note:"30手记录改为每手一张横向卡片，分为手牌摘要、番种与结算、本手净积分三栏；平板及手机自适应布局，比赛数据及计分不变。"
 });
 
 
