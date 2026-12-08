@@ -94,13 +94,13 @@ test("mobile hand archive shows only match overview, player performance and all 
  assert.match(html,/id="matchHandArchiveSection"/);
  const approvedHtml=matchHandArchiveHtml(approvedMatch,approvedRows);
  assert.equal((approvedHtml.match(/class="hand-log-card has-settlement"/g)||[]).length,30);
- assert.equal((approvedHtml.match(/class="hand-log-breakdown"/g)||[]).length,30);
- assert.equal((approvedHtml.match(/class="hand-log-result"/g)||[]).length,30);
+ assert.equal((approvedHtml.match(/class="hand-log-section hand-log-breakdown"/g)||[]).length,30);
+ assert.equal((approvedHtml.match(/class="hand-log-section hand-log-result"/g)||[]).length,30);
  const secondHand=approvedHtml.match(/<article class="hand-log-card has-settlement" data-hand-number="2">([\s\S]*?)<\/article>/)?.[1]||"";
  assert.ok(secondHand);
  const summaryAt=secondHand.indexOf('class="hand-log-summary"');
- const breakdownAt=secondHand.indexOf('class="hand-log-breakdown"');
- const resultAt=secondHand.indexOf('class="hand-log-result"');
+ const breakdownAt=secondHand.indexOf('class="hand-log-section hand-log-breakdown"');
+ const resultAt=secondHand.indexOf('class="hand-log-section hand-log-result"');
  assert.ok(summaryAt>=0&&summaryAt<breakdownAt&&breakdownAt<resultAt);
  assert.match(secondHand,/番种与结算/);
  assert.match(secondHand,/本手净积分/);
