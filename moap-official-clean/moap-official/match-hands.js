@@ -1,6 +1,6 @@
 import { HAND_ARCHIVES } from "./match-hand-archive.js";
 import { completeDirectionRows } from "./records-engine.js";
-import { approvedMatch66 } from "./approved-match66.js";
+import { approvedHandMatch } from "./approved-match66.js";
 import { calculateHandSettlement } from "./hand-settlement.js";
 
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -8,7 +8,7 @@ const names=Object.freeze({P001:"罗海泓",P002:"陈丰",P003:"陈毓圣",P004:
 const methodLabels=Object.freeze({self:"自摸",discard:"点炮胡"});
 const name=id=>names[id]||"—";
 function archiveScoreMatches(match,archive){
- const expected=match?.approvedHandSettlement?approvedMatch66().scores:archive.officialScores;
+ const expected=match?.approvedHandSettlement?approvedHandMatch(match.matchId).scores:archive.officialScores;
  const actual=new Map((match?.results||[]).filter(r=>!r.isAbsent&&Number.isFinite(r.score)).map(r=>[r.playerId,r.score]));
  return actual.size===Object.keys(expected).length&&Object.entries(expected).every(([id,v])=>actual.get(id)===v);
 }
@@ -20,7 +20,7 @@ export function getHandArchive(match){
 }
 export function summarizeHands(archive){
  const counts={total:archive.hands.length,draw:0,win:0,pending:0,self:0,discard:0};
- const players=Object.keys(archive.officialScores).map(playerId=>({playerId,name:name(playerId),hands:0,sitOut:0,wins:0,self:0,discardWins:0,discards:0}));
+ const players=Object.keys(archive.officialScores).map(playerId=>({playerId,name:name(playerId),fourPlayer:archive.matchId==="MOAP0067",hands:0,sitOut:0,wins:0,self:0,discardWins:0,discards:0}));
  const byId=new Map(players.map(p=>[p.playerId,p]));
  for(const hand of archive.hands){
   counts[hand.outcome]++;
@@ -40,7 +40,7 @@ export function verifyHandArchive(match,rows,archive=getHandArchive(match)){
  const scoreMatches=archiveScoreMatches(match,archive);
  const precise=completeDirectionRows(match,(rows||[]).filter(r=>r.matchId===match.matchId));
  const cells=new Map((precise||[]).map(r=>[JSON.stringify([r.fromPlayerId,r.toPlayerId]),r.points]));
- const target=match.approvedHandSettlement?approvedMatch66().netDirections:archive.officialDirections;
+ const target=match.approvedHandSettlement?approvedHandMatch(match.matchId).netDirections:archive.officialDirections;
  const matchedCells=target.filter(r=>cells.get(JSON.stringify([r.fromPlayerId,r.toPlayerId]))===r.points).length;
  const grossMatches=!!precise&&target.every(t=>precise.some(r=>r.fromPlayerId===t.fromPlayerId&&r.toPlayerId===t.toPlayerId&&r.eatPoints===t.eatPoints&&r.eatenPoints===t.eatenPoints));
  return {scoreMatches,matchedCells,totalCells:target.length,complete:!!precise,settlementVerified:!!match.approvedHandSettlement&&scoreMatches&&matchedCells===target.length&&grossMatches};
@@ -54,7 +54,7 @@ function playerCard(p){
   ["discardWins","点炮胡",p.discardWins,rate(p.discardWins,p.wins)],
   ["discards","点炮",p.discards,rate(p.discards,p.hands)]
  ];
- return `<article class="hand-player-card"><header><strong>${esc(p.name)}</strong><small>参与 ${p.hands} 手 · 场外 ${p.sitOut} 手</small></header><div class="hand-player-metrics">${metrics.map(([key,label,count,percentage])=>`<div class="hand-player-metric" data-metric="${key}"><span>${label}</span><b>${count}<small> 次</small></b><em>${percentage}</em></div>`).join("")}</div></article>`;
+ return `<article class="hand-player-card"><header><strong>${esc(p.name)}</strong><small>参与 ${p.hands} 手${p.fourPlayer?"":" · 场外 "+p.sitOut+" 手"}</small></header><div class="hand-player-metrics">${metrics.map(([key,label,count,percentage])=>`<div class="hand-player-metric" data-metric="${key}"><span>${label}</span><b>${count}<small> 次</small></b><em>${percentage}</em></div>`).join("")}</div></article>`;
 }
 function handCard(h,settlement){
  const status=h.outcome==="draw"?"流局":h.outcome==="pending"?"待核对":methodLabels[h.method]||"胡牌";
@@ -73,7 +73,7 @@ function handCard(h,settlement){
   <div class="hand-log-summary">
    <header><span class="hand-log-index">第 ${String(h.number).padStart(2,"0")} 手</span><span class="hand-method ${esc(h.outcome)}">${esc(status)}</span></header>
    <h5>${esc(summary)}</h5>
-   <div class="hand-log-meta">${h.method==="discard"?`<span>点炮 <b>${esc(name(h.discarderId))}</b></span>`:""}<span>场外 <b>${esc(name(h.sitOutId))}</b></span></div>
+   <div class="hand-log-meta">${h.method==="discard"?`<span>点炮 <b>${esc(name(h.discarderId))}</b></span>`:""}${h.sitOutId?`<span>场外 <b>${esc(name(h.sitOutId))}</b></span>`:""}</div>
   </div>
   ${settlement?`<section class="hand-log-section hand-log-breakdown">
    <div class="hand-log-score-title">番种与结算</div>
@@ -88,7 +88,7 @@ function handCard(h,settlement){
 export function matchHandArchiveHtml(match,rows=[]){
  const archive=getHandArchive(match);if(!archive)return "";
  const {counts,players}=summarizeHands(archive),check=verifyHandArchive(match,rows,archive);
- const dateMatches=String(match.date||"").slice(0,10)===archive.date;
+ const dateMatches=!archive.date||String(match.date||"").slice(0,10)===archive.date;
  // Keep full reconciliation available internally; only show approved per-hand scores.
  const calc=check.settlementVerified?calculateHandSettlement(archive):null;
  const byNumber=new Map((calc?.hands||[]).map(h=>[h.number,h]));
@@ -96,6 +96,6 @@ export function matchHandArchiveHtml(match,rows=[]){
  ${!dateMatches||!check.settlementVerified?`<p class="hand-note">${!dateMatches?"比赛日期与原档案待核对。":""}${!check.settlementVerified?"逐手积分尚未通过正式核验，仅展示胡牌信息。":""}</p>`:""}
  <h4>本场概况</h4><div class="hand-archive-kpis hand-overview-kpis"><div><span>总手数</span><b>${counts.total}</b></div><div><span>胡牌</span><b>${counts.win}</b></div><div><span>自摸</span><b>${counts.self}</b></div><div><span>点炮胡</span><b>${counts.discard}</b></div><div><span>流局</span><b>${counts.draw}</b></div>${counts.pending?`<div><span>待核对</span><b>${counts.pending}</b></div>`:""}</div>
  <h4>本场牌手表现</h4><p class="hand-note hand-rate-note">胡牌率、点炮率按参与手数计算；自摸率、点炮胡率按胡牌次数计算。</p><div class="hand-player-grid">${players.map(playerCard).join("")}</div>
- <h4>30手完整记录</h4><div class="hand-log-list" aria-label="逐手胡牌明细">${archive.hands.map(h=>handCard(h,byNumber.get(h.number))).join("")}</div>
+ <h4>${counts.total}手完整记录</h4><div class="hand-log-list" aria-label="逐手胡牌明细">${archive.hands.map(h=>handCard(h,byNumber.get(h.number))).join("")}</div>
  </section>`;
 }

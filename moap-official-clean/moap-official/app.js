@@ -17,7 +17,7 @@ import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
 import { MOAP_CONFIG } from "./config.js";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
 import { correctSourceData } from "./source-data-corrections.js";
-import { applyApprovedMatch66 } from "./approved-match66.js";
+import { applyApprovedMatch66, applyApprovedMatch67 } from "./approved-match66.js";
 import { canonicalizeMatchIds } from "./match-id.js";
 import { matchFormatKey, matchFormatLabel, filterMatchesByFormat } from "./match-format.js?v=4.8.1-format-filters";
 let monthlyHonorSupport;
@@ -121,12 +121,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.8.9",
-  releaseStage:"逐手记录横向布局优化",
+  version:"v5.9.0",
+  releaseStage:"第67场逐手记录与正式结算",
   releaseDate:"2026-12-08",
-  currentStatus:"第66场 · 逐手横向卡片",
+  currentStatus:"第67场 · 37手完整档案",
   certification:"LIVE DATA VERIFIED",
-  note:"30手记录改为每手一张横向卡片，分为手牌摘要、番种与结算、本手净积分三栏；平板及手机自适应布局，比赛数据及计分不变。"
+  note:"新增第67场37手胡牌记录，按已确认的逐手复算修正正式积分与精准对位，沿用横向布局；第66场及其他历史记录不变。"
 });
 
 
@@ -337,7 +337,7 @@ function buildLiveState(db){
   const source = correctSourceData(canonicalizeMatchIds(db));
   const normalization=normalizeOfficialMatchArchive(source);
   normalization.issues.forEach(issue=>console.error("Official match normalization failed",issue));
-  db=applyApprovedMatch66(normalization.db);
+  db=applyApprovedMatch67(applyApprovedMatch66(normalization.db));
   const players=db.players.map(p=>({playerId:p.id,name:p.name,joinSeason:p.join_season,status:p.active?"Active":"Inactive"}));
   const nameBy=Object.fromEntries(players.map(p=>[p.playerId,p.name]));
   const resultMap={};db.results.forEach(r=>(resultMap[r.match_id]??=[]).push(r));
@@ -1407,7 +1407,7 @@ function singleMatchMatrixHtml(match){
     const values=ids.filter(to=>to!==from).map(to=>cell.has(`${from}|${to}`)?cell.get(`${from}|${to}`):null),complete=values.every(v=>v!==null),eat=rows.filter(r=>r.fromPlayerId===from).reduce((sum,r)=>sum+(r.eatPoints??Math.max(0,r.points)),0),eaten=rows.filter(r=>r.fromPlayerId===from).reduce((sum,r)=>sum+(r.eatenPoints??Math.max(0,-r.points)),0),net=values.filter(v=>v!==null).reduce((a,b)=>a+b,0),score=Number(participants.find(r=>r.playerId===from)?.score||0),ok=complete&&Math.abs(net-score)<1e-9;
     html+=`<tr><td><div class="player-cell matchup-player-cell">${matchupPlayerNameHtml(nameBy[from])}</div></td>${ids.map(to=>{if(to===from)return '<td><span class="matrix-cell neutral diagonal" aria-label="不可比较">—</span></td>';const key=`${from}|${to}`;if(!cell.has(key))return '<td><span class="matrix-cell neutral empty" aria-label="暂无对位数据">—</span></td>';const v=cell.get(key),cls=v>0?"pos":v<0?"neg":"neutral";return `<td><span class="matrix-cell ${cls}">${fmtScore(v)}</span></td>`}).join("")}<td class="score-pos">${fmtScore(eat)}</td><td class="score-neg">${eaten?`-${eaten}`:"0"}</td><td class="${scoreClass(net)}">${fmtScore(net)}</td><td class="${scoreClass(score)}">${matchDetailVerifiedScoreHtml(score,complete,ok,"净积分")}</td></tr>`;
   });
-  return html+'</tbody></table></div><small class="match-detail-note">'+(match.approvedHandSettlement?'第66场：此处为净对位，吃分/被吃分采用同手抵消、跨手独立累计的实际吃分；详见逐手档案。':'方向格独立统计：A→B 与 B→A 不互相反推；吃分、被吃分与净积分均按本场原始方向格汇总。')+'</small>';
+  return html+'</tbody></table></div><small class="match-detail-note">'+(match.approvedHandSettlement?'已核验场次：此处为净对位，吃分/被吃分采用同手抵消、跨手独立累计的实际吃分；详见逐手档案。':'方向格独立统计：A→B 与 B→A 不互相反推；吃分、被吃分与净积分均按本场原始方向格汇总。')+'</small>';
 }
 function matchSegmentMatrixHtml(segment){
   const participants=(segment.results||[]).filter(row=>!row.isAbsent&&row.score!=null),ids=participants.map(row=>row.playerId);
@@ -1515,7 +1515,7 @@ function filteredMatches(){
       if(selected.length===1){if(!participantSet.has(selected[0]))return false;}
       else if(participantSet.size!==selected.length||!selected.every(playerId=>participantSet.has(playerId)))return false;
     }
-    if(q&&!`${m.matchId} ${m.date} ${m.venue} ${m.season} ${m.round} ${getHandArchive(m)?"第66场 逐手 胡牌 30手":""}`.toLowerCase().includes(q))return false;
+    if(q&&!`${m.matchId} ${m.date} ${m.venue} ${m.season} ${m.round} ${getHandArchive(m)?`第${Number(m.matchId.slice(4))}场 逐手 胡牌 ${getHandArchive(m).hands.length}手`:""}`.toLowerCase().includes(q))return false;
     return true;
   });
 }
@@ -1871,7 +1871,7 @@ function openRivalDetailModal(a,b){
       <article class="rival-modal-direction is-reverse"><header><span>反向</span><strong>${escapeHtml(b)} → ${escapeHtml(a)}</strong><small>${reverseHistory.length} 场</small></header><dl><div><dt>净积分</dt><dd class="${scoreClass(reverse)}">${fmtScore(reverse)}</dd></div><div><dt>吃分</dt><dd class="score-pos">${fmtScore(r.eat)}</dd></div><div><dt>被吃分</dt><dd class="score-neg">${r.eaten?`-${r.eaten}`:"0"}</dd></div></dl></article>
     </div>
     <section class="record-modal-section rival-history-section"><span class="rival-eyebrow">正向记录 · ${escapeHtml(a)} → ${escapeHtml(b)}</span><h3>${escapeHtml(a)} → ${escapeHtml(b)} 牌局明细</h3>${history.length?`<div class="table-scroll"><table class="rival-detail-table"><thead><tr><th>#</th><th>牌局</th><th>日期</th><th>场地</th><th>方向分</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">这个方向暂时没有对位记录。</div>'}</section>
-    <footer class="record-modal-footer">历史方向格沿用原始记录；有正式逐手数据的第66场以累计吃分和净对位分别统计。</footer>`;
+    <footer class="record-modal-footer">历史方向格沿用原始记录；有正式逐手数据的场次以累计吃分和净对位分别统计。</footer>`;
   $("#rivalDetailModalBackdrop").hidden=false;
   document.body.classList.add("modal-open");
 }
