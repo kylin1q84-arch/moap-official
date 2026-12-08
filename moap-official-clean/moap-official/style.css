@@ -7110,3 +7110,128 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
 #matchModalBackdrop .hand-score-components>span{padding:2px 4px;border-radius:4px;background:rgba(168,183,177,.06);overflow-wrap:anywhere}
 #matchModalBackdrop .hand-score-components b{font-weight:600;white-space:nowrap}
 @media(max-width:350px){#matchModalBackdrop .hand-player-settlement{grid-template-columns:52px minmax(0,1fr) 34px;gap:4px;padding:7px 2px}}
+
+
+/* 5.8.9: one full-width hand per row, with summary / settlement / net-score columns. */
+#matchModalBackdrop .hand-log-list{
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ gap:10px;
+}
+#matchModalBackdrop .hand-log-card{
+ display:grid;
+ grid-template-columns:minmax(155px,.72fr) minmax(0,1.55fr) minmax(0,1.7fr);
+ align-items:stretch;
+ gap:14px;
+ padding:14px;
+}
+#matchModalBackdrop .hand-log-summary{
+ min-width:0;
+ padding:2px 8px 2px 0;
+}
+#matchModalBackdrop .hand-log-summary>header{
+ display:flex;
+ flex-direction:column;
+ align-items:flex-start;
+ justify-content:flex-start;
+ gap:8px;
+}
+#matchModalBackdrop .hand-log-summary h5{
+ margin:12px 0 8px;
+ font-size:17px;
+ line-height:1.4;
+ color:var(--text);
+ overflow-wrap:anywhere;
+}
+#matchModalBackdrop .hand-log-summary .hand-log-meta{
+ display:grid;
+ gap:6px;
+}
+#matchModalBackdrop .hand-log-section{
+ min-width:0;
+ padding-left:14px;
+ border-left:1px solid rgba(168,183,177,.13);
+}
+#matchModalBackdrop .hand-log-section .hand-log-score-title{
+ margin:2px 0 9px;
+ padding:0;
+ border:0;
+ font-size:12px;
+}
+#matchModalBackdrop .hand-log-section .hand-event-list{
+ display:grid;
+ gap:7px;
+}
+#matchModalBackdrop .hand-log-section .hand-event{
+ padding:9px 10px;
+}
+#matchModalBackdrop .hand-log-section .hand-player-settlements{
+ display:grid;
+ gap:0;
+}
+#matchModalBackdrop .hand-log-section .hand-player-settlement{
+ grid-template-columns:minmax(58px,auto) minmax(0,1fr) 46px;
+ gap:9px;
+ padding:9px 3px;
+}
+#matchModalBackdrop .hand-log-section .hand-player-settlement>strong{
+ white-space:nowrap;
+}
+#matchModalBackdrop .hand-log-section .hand-score-components{
+ min-width:0;
+}
+@media(max-width:1050px) and (min-width:761px){
+ #matchModalBackdrop .hand-log-card{
+  grid-template-columns:minmax(140px,.58fr) minmax(0,1.42fr);
+  gap:12px;
+ }
+ #matchModalBackdrop .hand-log-summary{
+  grid-row:1 / span 2;
+  padding-right:12px;
+  border-right:1px solid rgba(168,183,177,.13);
+ }
+ #matchModalBackdrop .hand-log-section{
+  grid-column:2;
+  padding-left:0;
+  border-left:0;
+ }
+}
+@media(max-width:760px){
+ #matchModalBackdrop .hand-log-card{
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+  padding:11px;
+ }
+ #matchModalBackdrop .hand-log-summary{
+  padding:0;
+  border:0;
+ }
+ #matchModalBackdrop .hand-log-summary>header{
+  flex-direction:row;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+ }
+ #matchModalBackdrop .hand-log-summary h5{
+  margin:8px 0 6px;
+  font-size:16px;
+ }
+ #matchModalBackdrop .hand-log-summary .hand-log-meta{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px 12px;
+ }
+ #matchModalBackdrop .hand-log-section{
+  padding:10px 0 0;
+  border-left:0;
+  border-top:1px solid rgba(168,183,177,.13);
+ }
+ #matchModalBackdrop .hand-log-section .hand-log-score-title{
+  margin:0 0 8px;
+ }
+ #matchModalBackdrop .hand-log-section .hand-player-settlement{
+  grid-template-columns:minmax(52px,auto) minmax(0,1fr) 42px;
+  gap:6px;
+  padding:8px 2px;
+ }
+}
