@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - match-hand-horizontal-layout-5.8.9
+      - match68-approved-5.9.1
   pull_request:
     branches:
       - main

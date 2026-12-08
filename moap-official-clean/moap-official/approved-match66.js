@@ -30,7 +30,7 @@ export function approvedMatch67(){
  if(!calc.complete||!calc.conservation||calc.directions.totalEat!==372||!Object.entries(APPROVED_MATCH67_SCORES).every(([id,v])=>calc.totals[id]===v))throw Error("Match 67 approved ledger mismatch");
  return {scores:APPROVED_MATCH67_SCORES,netDirections:calc.ids.flatMap(from=>calc.ids.filter(to=>to!==from).map(to=>({fromPlayerId:from,toPlayerId:to,points:calc.directions.net.get(from+"|"+to),eatPoints:calc.directions.eat.get(from+"|"+to),eatenPoints:calc.directions.eat.get(to+"|"+from)})))};
 }
-export function approvedHandMatch(id){return id==="MOAP0066"?approvedMatch66():id==="MOAP0067"?approvedMatch67():null;}
+export function approvedHandMatch(id){return id==="MOAP0066"?approvedMatch66():id==="MOAP0067"?approvedMatch67():id==="MOAP0068"?approvedMatch68():null;}
 export function applyApprovedMatch67(db){
  const m=db.matches.find(r=>r.id==="MOAP0067");
  if(!m||m.status!=="official"||m.isSplitSession)return db;
@@ -41,4 +41,26 @@ export function applyApprovedMatch67(db){
  const prev=new Map((db.matchups||[]).filter(r=>r.match_id===m.id).map(r=>[r.from_player_id+"|"+r.to_player_id,r]));
  const corrected=approved.netDirections.map(r=>({...prev.get(r.fromPlayerId+"|"+r.toPlayerId),id:prev.get(r.fromPlayerId+"|"+r.toPlayerId)?.id||m.id+":approved:"+r.fromPlayerId+":"+r.toPlayerId,match_id:m.id,from_player_id:r.fromPlayerId,to_player_id:r.toPlayerId,points:r.points,eat_points:r.eatPoints,eaten_points:r.eatenPoints}));
  return {...db,matches:db.matches.map(row=>row.id===m.id?{...row,approvedHandSettlement:true}:row),results:db.results.map(row=>row.match_id===m.id&&Object.hasOwn(approved.scores,row.player_id)?{...row,score:approved.scores[row.player_id],is_mvp:row.player_id==="P004"}:row),matchups:[...(db.matchups||[]).filter(r=>r.match_id!==m.id),...corrected]};
+}
+
+// Match 68: user-approved 33-hand settlement, independently derived from the source notes.
+export const APPROVED_MATCH68_SCORES=Object.freeze({P001:18,P003:27,P004:7,P005:-52});
+export function approvedMatch68(){
+ const archive=HAND_ARCHIVES.MOAP0068,calc=calculateHandSettlement(archive);
+ const expectedEat={P001:[91,73],P003:[85,58],P004:[67,60],P005:[34,86]};
+ const directionsMatch=calc?.directions?.players?.every(p=>p.eat===expectedEat[p.id]?.[0]&&p.eaten===expectedEat[p.id]?.[1]);
+ if(!calc?.complete||!calc.conservation||calc.directions.totalEat!==277||calc.directions.totalEaten!==277||!directionsMatch||!Object.entries(APPROVED_MATCH68_SCORES).every(([id,v])=>calc.totals[id]===v))throw Error("Match 68 approved ledger mismatch");
+ return {scores:APPROVED_MATCH68_SCORES,netDirections:calc.ids.flatMap(from=>calc.ids.filter(to=>to!==from).map(to=>({fromPlayerId:from,toPlayerId:to,points:calc.directions.net.get(from+"|"+to),eatPoints:calc.directions.eat.get(from+"|"+to),eatenPoints:calc.directions.eat.get(to+"|"+from)})))};
+}
+
+export function applyApprovedMatch68(db){
+ const m=db.matches.find(r=>r.id==="MOAP0068");
+ if(!m||m.status!=="official"||m.isSplitSession)return db;
+ const approved=approvedMatch68(),old=HAND_ARCHIVES.MOAP0068.officialScores;
+ const rows=db.results.filter(r=>r.match_id===m.id),active=rows.filter(r=>!r.is_absent);
+ const same=target=>active.length===4&&Object.entries(target).every(([id,v])=>active.filter(r=>r.player_id===id&&r.score!=null&&String(r.score).trim()!==""&&Number(r.score)===v).length===1)&&rows.every(r=>!r.is_absent||r.player_id==="P002")&&rows.length<=5;
+ if(!same(old)&&!same(approved.scores))return db;
+ const prev=new Map((db.matchups||[]).filter(r=>r.match_id===m.id).map(r=>[r.from_player_id+"|"+r.to_player_id,r]));
+ const corrected=approved.netDirections.map(r=>({...prev.get(r.fromPlayerId+"|"+r.toPlayerId),id:prev.get(r.fromPlayerId+"|"+r.toPlayerId)?.id||m.id+":approved:"+r.fromPlayerId+":"+r.toPlayerId,match_id:m.id,from_player_id:r.fromPlayerId,to_player_id:r.toPlayerId,points:r.points,eat_points:r.eatPoints,eaten_points:r.eatenPoints}));
+ return {...db,matches:db.matches.map(row=>row.id===m.id?{...row,approvedHandSettlement:true}:row),results:db.results.map(row=>row.match_id===m.id&&Object.hasOwn(approved.scores,row.player_id)?{...row,score:approved.scores[row.player_id],is_mvp:row.player_id==="P003"}:row),matchups:[...(db.matchups||[]).filter(r=>r.match_id!==m.id),...corrected]};
 }

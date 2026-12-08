@@ -872,5 +872,434 @@ export const HAND_ARCHIVES = Object.freeze({
       "pattern": ""
     }
   ]
+},
+  "MOAP0068": {
+  "matchId": "MOAP0068",
+  "date": null,
+  "source": "用户提供第68场33手原始记录及官方成绩/精准对位截图；2026-12-08独立复核。用户明确确认第15手阿鬼小清碰碰胡为自摸。其余自摸手由原始逐手正向收益与三家支付规则交叉核验。",
+  "rulesVersion": "老铁门国标麻将番种特供版",
+  "pointsPerFan": 1,
+  "officialScores": {
+    "P001": 17,
+    "P003": 28,
+    "P004": 7,
+    "P005": -52
+  },
+  "officialEatSummary": {
+    "P001": {
+      "eat": 17,
+      "eaten": 0,
+      "net": 17
+    },
+    "P003": {
+      "eat": 30,
+      "eaten": 2,
+      "net": 28
+    },
+    "P004": {
+      "eat": 13,
+      "eaten": 6,
+      "net": 7
+    },
+    "P005": {
+      "eat": 0,
+      "eaten": 52,
+      "net": -52
+    }
+  },
+  "officialDirections": [
+    {
+      "fromPlayerId": "P001",
+      "toPlayerId": "P003",
+      "points": 2
+    },
+    {
+      "fromPlayerId": "P001",
+      "toPlayerId": "P004",
+      "points": 2
+    },
+    {
+      "fromPlayerId": "P001",
+      "toPlayerId": "P005",
+      "points": 13
+    },
+    {
+      "fromPlayerId": "P003",
+      "toPlayerId": "P001",
+      "points": -2
+    },
+    {
+      "fromPlayerId": "P003",
+      "toPlayerId": "P004",
+      "points": 4
+    },
+    {
+      "fromPlayerId": "P003",
+      "toPlayerId": "P005",
+      "points": 26
+    },
+    {
+      "fromPlayerId": "P004",
+      "toPlayerId": "P001",
+      "points": -2
+    },
+    {
+      "fromPlayerId": "P004",
+      "toPlayerId": "P003",
+      "points": -4
+    },
+    {
+      "fromPlayerId": "P004",
+      "toPlayerId": "P005",
+      "points": 13
+    },
+    {
+      "fromPlayerId": "P005",
+      "toPlayerId": "P001",
+      "points": -13
+    },
+    {
+      "fromPlayerId": "P005",
+      "toPlayerId": "P003",
+      "points": -26
+    },
+    {
+      "fromPlayerId": "P005",
+      "toPlayerId": "P004",
+      "points": -13
+    }
+  ],
+  "hands": [
+    {
+      "number": 1,
+      "raw": "老罗一个暗杠，升哥一个暗杠，阿鬼点老罗小清；老罗+6，升哥+6，阿鬼+3",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P003",
+      "method": "discard",
+      "discarderId": "P001",
+      "pattern": "混一色"
+    },
+    {
+      "number": 2,
+      "raw": "升哥两个全明杠，阿鬼点老罗一个明杠，阿鬼一个暗杠，阿鬼点升哥小清；升哥+6，阿鬼+10",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P003",
+      "method": "discard",
+      "discarderId": "P005",
+      "pattern": "混一色"
+    },
+    {
+      "number": 3,
+      "raw": "韬骏一个全明杠，阿鬼一个暗杠，阿鬼点升哥小清；韬骏+3，阿鬼+9",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P003",
+      "method": "discard",
+      "discarderId": "P005",
+      "pattern": "混一色"
+    },
+    {
+      "number": 4,
+      "raw": "老罗一个全明杠，韬骏一个全明杠，阿鬼点升哥小清对对胡；老罗+3，韬骏+3，阿鬼+4",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P003",
+      "method": "discard",
+      "discarderId": "P005",
+      "pattern": "混一色、碰碰胡"
+    },
+    {
+      "number": 5,
+      "raw": "老罗点升哥小清单钓将；老罗+4",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P001",
+      "method": "discard",
+      "discarderId": "P005",
+      "pattern": "混一色、单钓将"
+    },
+    {
+      "number": 6,
+      "raw": "升哥一个全明杠，阿鬼点升哥小清；升哥+3，阿鬼+3",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P003",
+      "method": "discard",
+      "discarderId": "P005",
+      "pattern": "混一色"
+    },
+    {
+      "number": 7,
+      "raw": "老罗一个暗杠，升哥点老罗一个明杠和点一个小清；老罗+6，升哥+4",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P005",
+      "method": "discard",
+      "discarderId": "P001",
+      "pattern": "混一色"
+    },
+    {
+      "number": 8,
+      "raw": "升哥一个全明杠，阿鬼四朵花，老罗一个全明杠，老罗点升哥小清；升哥+3，阿鬼+3，老罗+6",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P001",
+      "method": "discard",
+      "discarderId": "P005",
+      "pattern": "混一色"
+    },
+    {
+      "number": 9,
+      "raw": "韬骏四朵花，韬骏屁胡；韬骏+9",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P004",
+      "method": "self",
+      "discarderId": null,
+      "pattern": "屁胡"
+    },
+    {
+      "number": 10,
+      "raw": "阿鬼一个全明杠，升哥点阿鬼大清；阿鬼+3，升哥+6",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P005",
+      "method": "discard",
+      "discarderId": "P003",
+      "pattern": "清一色"
+    },
+    {
+      "number": 11,
+      "raw": "升哥四朵花，阿鬼屁胡；升哥+3，阿鬼+6",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P003",
+      "method": "self",
+      "discarderId": null,
+      "pattern": "屁胡"
+    },
+    {
+      "number": 12,
+      "raw": "韬骏点阿鬼小清；韬骏+3",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P004",
+      "method": "discard",
+      "discarderId": "P003",
+      "pattern": "混一色"
+    },
+    {
+      "number": 13,
+      "raw": "老罗一个全明杠，韬骏一色三节高小清碰碰胡点老罗；老罗+3，韬骏+8",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P004",
+      "method": "discard",
+      "discarderId": "P001",
+      "pattern": "一色三节高、混一色、碰碰胡"
+    },
+    {
+      "number": 14,
+      "raw": "升哥五朵花，韬骏一个全明杠，阿鬼一个全明杠，阿鬼小清自摸；升哥+6，韬骏+3，阿鬼+15",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P003",
+      "method": "self",
+      "discarderId": null,
+      "pattern": "混一色"
+    },
+    {
+      "number": 15,
+      "raw": "韬骏一个暗杠和一个全明杠，升哥一个暗杠和一个全明杠，老罗一个全明杠，阿鬼一个全明杠，阿鬼小清对对胡；韬骏+9，升哥+9，老罗+3，阿鬼+18",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P003",
+      "method": "self",
+      "discarderId": null,
+      "pattern": "混一色、碰碰胡"
+    },
+    {
+      "number": 16,
+      "raw": "阿鬼一个全明杠，阿鬼点升哥小清；阿鬼+6",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P003",
+      "method": "discard",
+      "discarderId": "P005",
+      "pattern": "混一色"
+    },
+    {
+      "number": 17,
+      "raw": "升哥点老罗小清；升哥+3",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P005",
+      "method": "discard",
+      "discarderId": "P001",
+      "pattern": "混一色"
+    },
+    {
+      "number": 18,
+      "raw": "老罗七小对自摸；老罗+27",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P001",
+      "method": "self",
+      "discarderId": null,
+      "pattern": "七小对"
+    },
+    {
+      "number": 19,
+      "raw": "韬骏屁胡；韬骏+6",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P004",
+      "method": "self",
+      "discarderId": null,
+      "pattern": "屁胡"
+    },
+    {
+      "number": 20,
+      "raw": "老罗门前清屁胡；老罗+9",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P001",
+      "method": "self",
+      "discarderId": null,
+      "pattern": "屁胡、门前清"
+    },
+    {
+      "number": 21,
+      "raw": "韬骏2屁胡；韬骏+6",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P004",
+      "method": "self",
+      "discarderId": null,
+      "pattern": "屁胡"
+    },
+    {
+      "number": 22,
+      "raw": "老罗六朵花，韬骏点阿鬼小清对对胡；老罗+9，韬骏+4",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P004",
+      "method": "discard",
+      "discarderId": "P003",
+      "pattern": "混一色、碰碰胡"
+    },
+    {
+      "number": 23,
+      "raw": "阿鬼小清自摸；阿鬼+12",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P003",
+      "method": "self",
+      "discarderId": null,
+      "pattern": "混一色"
+    },
+    {
+      "number": 24,
+      "raw": "老罗屁胡；老罗+6",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P001",
+      "method": "self",
+      "discarderId": null,
+      "pattern": "屁胡"
+    },
+    {
+      "number": 25,
+      "raw": "老罗点阿鬼清龙，阿鬼一个全明杠；老罗+4，阿鬼+3",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P001",
+      "method": "discard",
+      "discarderId": "P003",
+      "pattern": "清龙"
+    },
+    {
+      "number": 26,
+      "raw": "韬骏一个全明杠，韬骏点老罗小清；韬骏+6",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P004",
+      "method": "discard",
+      "discarderId": "P001",
+      "pattern": "混一色"
+    },
+    {
+      "number": 27,
+      "raw": "升哥一个全明杠，韬骏点升哥小清；升哥+3，韬骏+3",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P004",
+      "method": "discard",
+      "discarderId": "P005",
+      "pattern": "混一色"
+    },
+    {
+      "number": 28,
+      "raw": "阿鬼四朵花，韬骏一个全明杠，升哥一个暗杠，流局；阿鬼+3，韬骏+3，升哥+6",
+      "sitOutId": null,
+      "outcome": "draw",
+      "winnerId": null,
+      "method": null,
+      "discarderId": null,
+      "pattern": ""
+    },
+    {
+      "number": 29,
+      "raw": "阿鬼四朵花，阿鬼点韬骏小清；阿鬼+6",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P003",
+      "method": "discard",
+      "discarderId": "P004",
+      "pattern": "混一色"
+    },
+    {
+      "number": 30,
+      "raw": "阿鬼一个全明杠，韬骏屁胡；阿鬼+3，韬骏+6",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P004",
+      "method": "self",
+      "discarderId": null,
+      "pattern": "屁胡"
+    },
+    {
+      "number": 31,
+      "raw": "阿鬼一个全明杠，韬骏一个全明杠，韬骏单钓将屁胡；阿鬼+3，韬骏+12",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P004",
+      "method": "self",
+      "discarderId": null,
+      "pattern": "屁胡、单钓将"
+    },
+    {
+      "number": 32,
+      "raw": "老罗点升哥清龙；老罗+4",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P001",
+      "method": "discard",
+      "discarderId": "P005",
+      "pattern": "清龙"
+    },
+    {
+      "number": 33,
+      "raw": "老罗清龙自摸；老罗+15",
+      "sitOutId": null,
+      "outcome": "win",
+      "winnerId": "P001",
+      "method": "self",
+      "discarderId": null,
+      "pattern": "清龙"
+    }
+  ]
 }
 });

@@ -17,7 +17,7 @@ import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
 import { MOAP_CONFIG } from "./config.js";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
 import { correctSourceData } from "./source-data-corrections.js";
-import { applyApprovedMatch66, applyApprovedMatch67 } from "./approved-match66.js";
+import { applyApprovedMatch66, applyApprovedMatch67, applyApprovedMatch68 } from "./approved-match66.js";
 import { canonicalizeMatchIds } from "./match-id.js";
 import { matchFormatKey, matchFormatLabel, filterMatchesByFormat } from "./match-format.js?v=4.8.1-format-filters";
 let monthlyHonorSupport;
@@ -121,12 +121,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.9.0",
-  releaseStage:"第67场逐手记录与正式结算",
+  version:"v5.9.1",
+  releaseStage:"第68场逐手记录与正式结算",
   releaseDate:"2026-12-08",
-  currentStatus:"第67场 · 37手完整档案",
+  currentStatus:"第68场 · 33手完整档案",
   certification:"LIVE DATA VERIFIED",
-  note:"新增第67场37手胡牌记录，按已确认的逐手复算修正正式积分与精准对位，沿用横向布局；第66场及其他历史记录不变。"
+  note:"新增第68场33手胡牌记录，按逐手原始收益及已确认规则修正正式积分与精准对位，沿用横向布局；第66、67场及其他历史记录不变。"
 });
 
 
@@ -337,7 +337,7 @@ function buildLiveState(db){
   const source = correctSourceData(canonicalizeMatchIds(db));
   const normalization=normalizeOfficialMatchArchive(source);
   normalization.issues.forEach(issue=>console.error("Official match normalization failed",issue));
-  db=applyApprovedMatch67(applyApprovedMatch66(normalization.db));
+  db=applyApprovedMatch68(applyApprovedMatch67(applyApprovedMatch66(normalization.db)));
   const players=db.players.map(p=>({playerId:p.id,name:p.name,joinSeason:p.join_season,status:p.active?"Active":"Inactive"}));
   const nameBy=Object.fromEntries(players.map(p=>[p.playerId,p.name]));
   const resultMap={};db.results.forEach(r=>(resultMap[r.match_id]??=[]).push(r));

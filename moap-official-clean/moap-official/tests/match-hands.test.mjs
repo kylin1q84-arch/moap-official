@@ -50,6 +50,7 @@ test("official match and independent screenshot cells match without claiming rec
  assert.equal(getHandArchive({...match,matchId:"MOAP0065"}),null);
  assert.equal(getHandArchive({...match,results:[]}),archive);
  assert.equal(getHandArchive({...match,matchId:"MOAP0067",results:[]}).hands.length,37);
+ assert.equal(getHandArchive({...match,matchId:"MOAP0068",results:[]}).hands.length,33);
  assert.equal(getHandArchive({...match,status:"draft"}),archive);
  assert.equal(getHandArchive({...match,date:"2026-08-21"}),archive);
  assert.deepEqual(Object.values(archive.officialScores),[36,-25,1,-13,1]);
