@@ -12,6 +12,10 @@ test("match 68: all 33 hands reconcile to original gross credits and approved ne
  assert.deepEqual(c.totals,{P001:18,P003:27,P004:7,P005:-52});
  assert.equal(c.balance,0);
  assert.equal(c.hands.flatMap(h=>h.breakdown).reduce((s,e)=>s+e.points,0),357);
+ const handScores=[
+ [1,-1,-4,4],[-5,8,-4,1],[-3,8,1,-6],[2,2,2,-6],[4,0,0,-4],[-1,2,-1,0],[2,-2,-2,2],[4,1,-3,-2],[-3,-3,9,-3],[-1,-3,-1,5],[-3,5,-3,1],[0,-3,3,0],[-5,-1,7,-1],[-8,12,-4,0],[-9,11,-1,-1],[-1,6,-1,-4],[-3,0,0,3],[27,-9,-9,-9],[-2,-2,6,-2],[9,-3,-3,-3],[-2,-2,6,-2],[9,-7,1,-3],[-4,12,-4,-4],[6,-2,-2,-2],[3,-1,-1,-1],[-4,-1,6,-1],[-1,-1,2,0],[-4,0,0,4],[-1,6,-4,-1],[-3,1,5,-3],[-5,-1,11,-5],[4,0,0,-4],[15,-5,-5,-5]
+ ];
+ assert.deepEqual(c.hands.map(h=>c.ids.map(id=>h.scores[id])),handScores);
  assert.equal(c.directions.totalEat,277);assert.equal(c.directions.totalEaten,277);
  assert.deepEqual(c.directions.players.map(p=>[p.id,p.eat,p.eaten,p.net]),[
   ["P001",91,73,18],["P003",85,58,27],["P004",67,60,7],["P005",34,86,-52]
