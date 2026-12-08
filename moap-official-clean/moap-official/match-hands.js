@@ -75,11 +75,11 @@ function handCard(h,settlement){
    <h5>${esc(summary)}</h5>
    <div class="hand-log-meta">${h.method==="discard"?`<span>点炮 <b>${esc(name(h.discarderId))}</b></span>`:""}<span>场外 <b>${esc(name(h.sitOutId))}</b></span></div>
   </div>
-  ${settlement?`<section class="hand-log-section hand-log-breakdown" aria-label="番种与结算">
+  ${settlement?`<section class="hand-log-section hand-log-breakdown">
    <div class="hand-log-score-title">番种与结算</div>
    <div class="hand-event-list">${eventHtml||'<div class="hand-event-payment">流局 · 无杠花收支</div>'}</div>
   </section>
-  <section class="hand-log-section hand-log-result" aria-label="本手净积分">
+  <section class="hand-log-section hand-log-result">
    <div class="hand-log-score-title">本手净积分</div>
    <div class="hand-player-settlements">${scoreHtml}</div>
   </section>`:""}
