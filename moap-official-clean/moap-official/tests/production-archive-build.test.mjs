@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtemp,cp,readFile,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join,dirname} from "node:path";
+import {fileURLToPath,pathToFileURL} from "node:url";
+import {execFileSync} from "node:child_process";
+test("production build ships the complete archive module graph",async()=>{
+ const root=dirname(dirname(fileURLToPath(import.meta.url)));
+ const tmp=await mkdtemp(join(tmpdir(),"moap-build-"));
+ try{
+  await cp(root,tmp,{recursive:true,filter:src=>!["dist","node_modules",".git"].includes(src.split(/[\\/]/).at(-1))});
+  execFileSync(process.execPath,["build.mjs"],{cwd:tmp,env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:"https://example.invalid",NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"test-only"},stdio:"pipe"});
+  const archiveText=await readFile(join(tmp,"dist","match-hand-archive.js"),"utf8");
+  const version=JSON.parse(await readFile(join(tmp,"package.json"),"utf8")).version;
+  assert.ok(archiveText.includes("./match-72-73-data.js?v="+version));
+  const {HAND_ARCHIVES}=await import(pathToFileURL(join(tmp,"dist","match-hand-archive.js")).href);
+  assert.equal(HAND_ARCHIVES.MOAP0072.hands.length,33);
+  assert.equal(HAND_ARCHIVES.MOAP0073.hands.length,71);
+  const {approvedMatch72,approvedMatch73}=await import(pathToFileURL(join(tmp,"dist","approved-match66.js")).href);
+  assert.equal(approvedMatch72().scores.P002,36);
+  assert.equal(approvedMatch73().scores.P004,119);
+ }finally{await rm(tmp,{recursive:true,force:true});}
+});

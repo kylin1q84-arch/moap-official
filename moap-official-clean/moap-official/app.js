@@ -121,7 +121,7 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.9.6",
+  version:"v5.9.7",
   releaseStage:"第72场及第73场巅峰赛逐手档案",
   releaseDate:"2026-12-09",
   currentStatus:"第72场33手 · 第73场上下半场71手",

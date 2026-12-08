@@ -32,6 +32,7 @@ const sourceFiles = [
   'monthly-brief.js',
   'match-insights.js',
   'match-hand-archive.js',
+  'match-72-73-data.js',
   'match-hands.js',
   'hand-settlement.js',
   'approved-match66.js',
@@ -77,6 +78,12 @@ for (const filename of sourceFiles.filter(name => /\.(?:js|html)$/.test(name))) 
   let source = await readFile(path, 'utf8')
   if (filename === 'app.js' && !source.includes('version:"v'+release+'"')) throw new Error('Release mismatch in app.js')
   if (filename === 'index.html' && !source.includes('MOAP v'+release)) throw new Error('Release mismatch in index.html')
+  // Validate static local module imports before publishing; Vercel's HTML fallback can otherwise mask missing JS.
+  if (filename.endsWith('.js')) {
+    for (const match of source.matchAll(/(?:\bfrom\s*|\bimport\s*)["']\.\/([\w.-]+\.js)(?:\?[^"']*)?["']/g)) {
+      if (!localFiles.has(match[1])) throw new Error(`MOAP build failed: ${filename} imports unbundled module ${match[1]}`)
+    }
+  }
   source = source.replace(localReference, (whole, quote, prefix, name) =>
     localFiles.has(name) ? quote+prefix+name+'?v='+release+quote : whole)
   await writeFile(path, source, 'utf8')
