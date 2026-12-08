@@ -17,7 +17,7 @@ import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
 import { MOAP_CONFIG } from "./config.js";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
 import { correctSourceData } from "./source-data-corrections.js";
-import { applyApprovedMatch66, applyApprovedMatch67, applyApprovedMatch68, applyApprovedMatch69, applyApprovedMatch70 } from "./approved-match66.js";
+import { applyApprovedMatch66, applyApprovedMatch67, applyApprovedMatch68, applyApprovedMatch69, applyApprovedMatch70, applyApprovedMatch71 } from "./approved-match66.js";
 import { canonicalizeMatchIds } from "./match-id.js";
 import { matchFormatKey, matchFormatLabel, filterMatchesByFormat } from "./match-format.js?v=4.8.1-format-filters";
 let monthlyHonorSupport;
@@ -121,12 +121,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.9.4",
-  releaseStage:"第70场逐手记录与正式结算",
+  version:"v5.9.5",
+  releaseStage:"第71场逐手记录与正式结算",
   releaseDate:"2026-12-08",
-  currentStatus:"第70场 · 33手完整档案",
+  currentStatus:"第71场 · 33手完整档案",
   certification:"LIVE DATA VERIFIED",
-  note:"新增第70场33手完整档案，原正式积分及12个净对位方向格一致；累计吃分与被吃分各351。复用第69场完整明细修复，保留云端核验提示。"
+  note:"第71场第3手老罗胡牌收益15分、第21手门前清屁胡自摸已确认；修正正式积分及4个对位方向格，保留原始记录。"
 });
 
 
@@ -337,7 +337,7 @@ function buildLiveState(db){
   const source = correctSourceData(canonicalizeMatchIds(db));
   const normalization=normalizeOfficialMatchArchive(source);
   normalization.issues.forEach(issue=>console.error("Official match normalization failed",issue));
-  db=applyApprovedMatch70(applyApprovedMatch69(applyApprovedMatch68(applyApprovedMatch67(applyApprovedMatch66(normalization.db)))));
+  db=applyApprovedMatch71(applyApprovedMatch70(applyApprovedMatch69(applyApprovedMatch68(applyApprovedMatch67(applyApprovedMatch66(normalization.db))))));
   const players=db.players.map(p=>({playerId:p.id,name:p.name,joinSeason:p.join_season,status:p.active?"Active":"Inactive"}));
   const nameBy=Object.fromEntries(players.map(p=>[p.playerId,p.name]));
   const resultMap={};db.results.forEach(r=>(resultMap[r.match_id]??=[]).push(r));
