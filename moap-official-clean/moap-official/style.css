@@ -7068,7 +7068,7 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
 #matchModalBackdrop :is(.hand-player-card,.hand-log-card)>header{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 #matchModalBackdrop .hand-player-card header strong{font-size:14px;color:var(--text)}
 #matchModalBackdrop .hand-player-card header small{font-size:11px;color:var(--muted)}
-#matchModalBackdrop .hand-player-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:11px 0 5px}
+#matchModalBackdrop .hand-player-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:11px 0 5px}
 #matchModalBackdrop .hand-player-metrics>div{min-width:0;padding:7px 6px;background:rgba(168,183,177,.05);border-radius:7px}
 #matchModalBackdrop .hand-player-metrics span,#matchModalBackdrop .hand-player-sub{color:var(--muted);font-size:11px}
 #matchModalBackdrop .hand-player-metrics b{display:block;font-size:20px;color:var(--gold2);line-height:1.35;font-variant-numeric:tabular-nums}
