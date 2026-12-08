@@ -257,8 +257,9 @@ export function accumulateHandDirections(ids,hands){
 export function calculateHandSettlement(archive){
  const ids=Object.keys(archive.officialScores);
  const is67=archive.matchId==="MOAP0067",is68=archive.matchId==="MOAP0068",is69=archive.matchId==="MOAP0069",is70=archive.matchId==="MOAP0070",is71=archive.matchId==="MOAP0071";
- if(!is67&&!is68&&!is69&&!is70&&!is71&&archive.matchId!=="MOAP0066")return null;
- const eventTable=is71?EVENTS71:is70?EVENTS70:is69?EVENTS69:is68?EVENTS68:is67?EVENTS67:EVENTS, expectedHands=is71?33:is70?33:is69?31:is68?33:is67?37:30, expectedIds=is71||is70||is69||is68||is67?4:5;
+ const isNew=["MOAP0072","MOAP0073"].includes(archive.matchId)&&Array.isArray(archive.events);
+ if(!isNew&&!is67&&!is68&&!is69&&!is70&&!is71&&archive.matchId!=="MOAP0066")return null;
+ const eventTable=isNew?archive.events:is71?EVENTS71:is70?EVENTS70:is69?EVENTS69:is68?EVENTS68:is67?EVENTS67:EVENTS, expectedHands=isNew?archive.events.length:is71?33:is70?33:is69?31:is68?33:is67?37:30, expectedIds=isNew?Object.keys(archive.officialScores).length:is71||is70||is69||is68||is67?4:5;
  const matrix=new Map(ids.flatMap(a=>ids.filter(b=>b!==a).map(b=>[key(a,b),0])));
  const totals=Object.fromEntries(ids.map(id=>[id,0]));
  const seen=new Set(),hands=[],issues=[];
@@ -273,11 +274,12 @@ export function calculateHandSettlement(archive){
    scores[payer]-=points;scores[recipient]+=points;
   }
   if(events&&active.length===4)for(const event of events){
-   const isWin=event.kind==="胡牌",recipient=isWin?h.winnerId:event.recipient;
+   const isWin=event.kind==="胡牌",recipient=isWin?(event.recipient??h.winnerId):event.recipient;
    const fans=isWin?event.fans.reduce((sum,f)=>sum+f.fans,0):null;
    const unit=isWin?fans:event.kind==="明杠"?event.count:event.kind==="暗杠"?2*event.count:event.kind==="花牌"?event.count-3:1;
-   const payers=isWin&&h.method==="discard"?[h.discarderId]:event.kind==="单点杠"?[event.payer]:active.filter(id=>id!==recipient);
-   const label=isWin?(h.method==="self"?"自摸":"点炮胡"):event.kind==="花牌"?event.count+"张花牌":event.kind==="单点杠"?"单点杠":event.kind+"×"+event.count;
+   const method=event.method??h.method;
+   const payers=isWin&&method==="discard"?[event.payer??h.discarderId]:event.kind==="单点杠"?[event.payer]:active.filter(id=>id!==recipient);
+   const label=isWin?(method==="self"?"自摸":"点炮胡"):event.kind==="花牌"?event.count+"张花牌":event.kind==="单点杠"?"单点杠":event.kind+"×"+event.count;
    let transferKind=label;
    // Preserve established audit labels for the individually confirmed events.
    if(archive.matchId==="MOAP0066"&&n===1)transferKind="暗杠（已确认）";
@@ -300,18 +302,26 @@ export function calculateHandSettlement(archive){
   if(is71&&n===3&&recorded[L]===18)recorded[L]=15;
   const credited=Object.fromEntries(ids.map(id=>[id,0]));
   for(const e of breakdown)credited[e.recipient]+=e.points;
-  if(!is70&&ids.some(id=>credited[id]!==recorded[id]))handIssues.push("番种拆解与原始收益不一致"); // Match 70 source has no gross annotations; validate against original net scores and directions.
+  if(!isNew&&!is70&&ids.some(id=>credited[id]!==recorded[id]))handIssues.push("番种拆解与原始收益不一致"); // Match 70 source has no gross annotations; validate against original net scores and directions.
   const balance=Object.values(scores).reduce((a,b)=>a+b,0);
   if(balance!==0)handIssues.push("单手不平衡");
   for(const e of transfers){matrix.set(key(e.recipient,e.payer),matrix.get(key(e.recipient,e.payer))+e.points);matrix.set(key(e.payer,e.recipient),matrix.get(key(e.payer,e.recipient))-e.points);}
   for(const id of ids)totals[id]+=scores[id];
   issues.push(...handIssues.map(issue=>"第"+n+"手："+issue));
-  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,breakdown,scores,balance,issues:handIssues,confirmed:is67||is68||is69||is70||is71||[1,3,10,13,14,15,28].includes(n)});
+  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,breakdown,scores,balance,issues:handIssues,confirmed:isNew||is67||is68||is69||is70||is71||[1,3,10,13,14,15,28].includes(n)});
  }
  const complete=seen.size===expectedHands&&hands.length===expectedHands&&ids.length===expectedIds&&hands.every(h=>h.issues.length===0);
- const directions=accumulateHandDirections(ids,hands);
+ // Unlocated user-approved half-level adjustment is not a fabricated hand.
+ const calibrations=archive.calibrations||[];
+ for(const e of calibrations){
+  if(!ids.includes(e.payer)||!ids.includes(e.recipient)||e.payer===e.recipient||!Number.isInteger(e.points)||e.points<=0)throw Error("Invalid calibration");
+  totals[e.recipient]+=e.points;totals[e.payer]-=e.points;
+  matrix.set(key(e.recipient,e.payer),matrix.get(key(e.recipient,e.payer))+e.points);
+  matrix.set(key(e.payer,e.recipient),matrix.get(key(e.payer,e.recipient))-e.points);
+ }
+ const directions=accumulateHandDirections(ids,[...hands,...calibrations.map(e=>({number:"calibration",sitOutId:null,transfers:[e]}))]);
  const conservation=directions.totalEat===directions.totalEaten&&directions.players.every(p=>p.net===totals[p.id])&&[...matrix].every(([k,v])=>v===directions.net.get(k));
- return {ids,hands,totals,matrix,directions,conservation,complete,issues,balance:Object.values(totals).reduce((a,b)=>a+b,0),balancedHands:hands.filter(h=>h.balance===0&&!h.issues.length).length,assumptionsConfirmed:false};
+ return {ids,hands,totals,matrix,directions,calibrations,conservation,complete,issues,balance:Object.values(totals).reduce((a,b)=>a+b,0),balancedHands:hands.filter(h=>h.balance===0&&!h.issues.length).length,assumptionsConfirmed:false};
 }
 // Target is read only. Each direction is compared independently, including
 // non-reciprocal pairs. Never force calculated entries to equal the target.

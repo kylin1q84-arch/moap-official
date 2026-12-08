@@ -17,7 +17,7 @@ import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
 import { MOAP_CONFIG } from "./config.js";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
 import { correctSourceData } from "./source-data-corrections.js";
-import { applyApprovedMatch66, applyApprovedMatch67, applyApprovedMatch68, applyApprovedMatch69, applyApprovedMatch70, applyApprovedMatch71 } from "./approved-match66.js";
+import { applyApprovedMatch66, applyApprovedMatch67, applyApprovedMatch68, applyApprovedMatch69, applyApprovedMatch70, applyApprovedMatch71, applyApprovedMatch72, applyApprovedMatch73 } from "./approved-match66.js";
 import { canonicalizeMatchIds } from "./match-id.js";
 import { matchFormatKey, matchFormatLabel, filterMatchesByFormat } from "./match-format.js?v=4.8.1-format-filters";
 let monthlyHonorSupport;
@@ -121,12 +121,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.9.5",
-  releaseStage:"第71场逐手记录与正式结算",
-  releaseDate:"2026-12-08",
-  currentStatus:"第71场 · 33手完整档案",
+  version:"v5.9.6",
+  releaseStage:"第72场及第73场巅峰赛逐手档案",
+  releaseDate:"2026-12-09",
+  currentStatus:"第72场33手 · 第73场上下半场71手",
   certification:"LIVE DATA VERIFIED",
-  note:"第71场第3手老罗胡牌收益15分、第21手门前清屁胡自摸已确认；修正正式积分及4个对位方向格，保留原始记录。"
+  note:"第72场确认积分与净对位修正；第73场上下半场独立核验，巅峰赛冠军不变，原始记录与人工校准依据保留。"
 });
 
 
@@ -337,7 +337,7 @@ function buildLiveState(db){
   const source = correctSourceData(canonicalizeMatchIds(db));
   const normalization=normalizeOfficialMatchArchive(source);
   normalization.issues.forEach(issue=>console.error("Official match normalization failed",issue));
-  db=applyApprovedMatch71(applyApprovedMatch70(applyApprovedMatch69(applyApprovedMatch68(applyApprovedMatch67(applyApprovedMatch66(normalization.db))))));
+  db=applyApprovedMatch73(applyApprovedMatch72(applyApprovedMatch71(applyApprovedMatch70(applyApprovedMatch69(applyApprovedMatch68(applyApprovedMatch67(applyApprovedMatch66(normalization.db))))))),normalization.segments);
   const players=db.players.map(p=>({playerId:p.id,name:p.name,joinSeason:p.join_season,status:p.active?"Active":"Inactive"}));
   const nameBy=Object.fromEntries(players.map(p=>[p.playerId,p.name]));
   const resultMap={};db.results.forEach(r=>(resultMap[r.match_id]??=[]).push(r));
@@ -1453,7 +1453,7 @@ function splitSessionPanelHtml(match,view,{hasSegments=true}={}){
     ?(hasPreciseMatchup(match)?singleMatchMatrixHtml(match):`<div class="match-detail-segment-empty">${hasSegments?"本段":"本场"}未记录精准对位数据</div>`)
     :(segment?matchSegmentMatrixHtml(segment):'<div class="match-detail-segment-empty">本段未记录精准对位数据</div>');
   const label=view==="full"?"全场成绩":view==="first_half"?"上半场成绩":"下半场成绩";
-  return `${splitSessionResultsHtml(rows,{showMvp:view==="full",label})}${view==="full"?matchHandArchiveHtml(match,state.recordMatchups??state.matchups??[]):""}${view==="full"?fullMatchInsightsHtml(match):""}<section class="record-modal-section match-detail-focus match-detail-matrix-section"><div class="match-detail-section-heading"><div><span>HEAD-TO-HEAD</span><h3>精准对位</h3></div></div>${matrix}</section>`;
+  return `${splitSessionResultsHtml(rows,{showMvp:view==="full",label})}${matchHandArchiveHtml(match,state.recordMatchups??state.matchups??[],view)}${view==="full"?fullMatchInsightsHtml(match):""}<section class="record-modal-section match-detail-focus match-detail-matrix-section"><div class="match-detail-section-heading"><div><span>HEAD-TO-HEAD</span><h3>精准对位</h3></div></div>${matrix}</section>`;
 }
 function setMatchDetailSegmentView(view){
   if(!MATCH_DETAIL_SEGMENT_TABS.some(([key])=>key===view)||!matchDetailSegmentMatchId)return;
