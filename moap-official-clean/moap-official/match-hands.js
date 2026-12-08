@@ -52,16 +52,14 @@ function playerCard(p){
 }
 function handCard(h,settlement){
  const status=h.outcome==="draw"?"流局":h.outcome==="pending"?"待核对":methodLabels[h.method]||"胡牌";
- const pattern=h.outcome==="win"?h.pattern:"";
- const summary=h.outcome==="win"?name(h.winnerId)+(pattern?" · "+pattern:""):h.outcome==="draw"?"本手无人胡牌":"待核对";
+ const summary=h.outcome==="win"?name(h.winnerId):h.outcome==="draw"?"本手无人胡牌":"待核对";
  const events=settlement?.breakdown||[];
  const eventHtml=events.map(e=>{
   const fanText=e.fans?.map(f=>f.name+" "+f.fans+"番"+(f.inferred?"（推断）":"")).join(" ＋ ");
   const payerText=e.payers.map(name).join("、");
   return `<div class="hand-event"><div class="hand-event-head"><strong>${esc(name(e.recipient))} · ${esc(e.label)}</strong><b class="score-pos">+${e.points}</b></div>${fanText?`<div class="hand-fan-line">${esc(fanText)}<strong>合计 ${e.totalFans}番</strong></div>`:""}<div class="hand-event-payment">${esc(payerText)} ${e.payers.length>1?"各":""}付 ${e.unit}分${e.payers.length>1?` × ${e.payers.length}人`:""}</div></div>`;
  }).join("");
- const scoreHtml=settlement?Object.entries(settlement.scores).map(([id,v])=>{
-  if(id===h.sitOutId)return `<div class="hand-player-settlement is-out"><strong>${esc(name(id))}</strong><span>场外 · 不计分</span><b>—</b></div>`;
+ const scoreHtml=settlement?Object.entries(settlement.scores).filter(([id])=>id!==h.sitOutId).map(([id,v])=>{
   const entries=events.filter(e=>e.recipient===id||e.payers.includes(id)).map(e=>({label:e.recipient===id?e.label:(name(e.recipient)+"·"+e.label),value:e.recipient===id?e.points:-e.unit}));
   return `<div class="hand-player-settlement"><strong>${esc(name(id))}</strong><span class="hand-score-components">${entries.length?entries.map(e=>`<span>${esc(e.label)} <b class="${e.value>0?"score-pos":"score-neg"}">${esc(signed(e.value))}</b></span>`).join(""):"无收支 0"}</span><b class="${v>0?"score-pos":v<0?"score-neg":""}">${esc(signed(v))}</b></div>`;
  }).join(""):"";

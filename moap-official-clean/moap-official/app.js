@@ -121,12 +121,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.8.6",
+  version:"v5.8.7",
   releaseStage:"逐手档案补充确认",
-  releaseDate:"2026-12-07",
-  currentStatus:"第66场 · 逐手番种与每人积分拆解",
+  releaseDate:"2026-12-08",
+  currentStatus:"第66场 · 逐手卡片信息精简",
   certification:"LIVE DATA VERIFIED",
-  note:"第66场全部30手按番种、杠花及付款人独立计算，逐人展示得失分与净分；隐藏原表标注，正式成绩与对位不变。"
+  note:"第3手确认屁胡；逐手卡片标题仅显示胡牌人、场外只在顶部出现；花牌及杠牌标签统一规范，结算数据不变。"
 });
 
 

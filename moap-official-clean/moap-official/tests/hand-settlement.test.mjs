@@ -36,7 +36,7 @@ test("hand 14 confirmed public gang and direct win match user-confirmed actual s
  assert.equal(h.transfers.length,4);
  assert.equal(h.confirmed,true);
  assert.deepEqual(h.transfers.map(e=>[e.payer,e.recipient,e.points]),[["P002","P003",1],["P004","P003",1],["P005","P003",1],["P004","P005",6]]);
- assert.deepEqual(calculateHandSettlement(archive).hands.filter(h=>h.confirmed).map(h=>h.number),[1,10,13,14,15,28]);
+ assert.deepEqual(calculateHandSettlement(archive).hands.filter(h=>h.confirmed).map(h=>h.number),[1,3,10,13,14,15,28]);
 });
 test("unapproved record cards do not present trial points as official",()=>{
  const match={matchId:archive.matchId,date:archive.date,matchType:"五人局",results:Object.entries(archive.officialScores).map(([playerId,score])=>({playerId,score,isAbsent:false}))};
@@ -123,4 +123,11 @@ test("all thirty structured scoring breakdowns reproduce each player's signed sc
  const altered={...archive,hands:archive.hands.map(h=>h.number===28?{...h,raw:h.raw.replace("+27","+30")}:h)};
  assert.equal(calculateHandSettlement(altered).complete,false);
  assert.deepEqual(calculateHandSettlement(altered).totals,c.totals);
+});
+
+test("hand 3 user confirmed fart hand and self draw are not inferred",()=>{
+ const h=calculateHandSettlement(archive).hands[2];
+ assert.equal(h.confirmed,true);
+ assert.deepEqual(h.breakdown[0].fans.map(f=>[f.name,f.fans,f.inferred]),[["屁胡",1,false],["门前清",1,false],["自摸",1,false]]);
+ assert.deepEqual(h.scores,{P001:-3,P002:0,P003:-3,P004:-3,P005:9});
 });

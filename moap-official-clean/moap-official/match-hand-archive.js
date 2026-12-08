@@ -149,7 +149,7 @@ export const HAND_ARCHIVES = Object.freeze({
         "winnerId": "P005",
         "method": "self",
         "discarderId": null,
-        "pattern": "门前清"
+        "pattern": "门前清、屁胡"
       },
       {
         "number": 4,

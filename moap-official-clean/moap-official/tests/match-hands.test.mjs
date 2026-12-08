@@ -36,7 +36,7 @@ test("summary counts all confirmed fart-hand wins as self draws and hand 14 as d
  assert.equal(players.reduce((s,p)=>s+p.sitOut,0),30);
  assert.equal(players.reduce((s,p)=>s+p.wins,0),25);
  assert.equal(players.reduce((s,p)=>s+p.self,0),16);
- assert.equal(archive.hands.filter(h=>h.pattern.includes("屁胡")).length,8);
+ assert.equal(archive.hands.filter(h=>h.pattern.includes("屁胡")).length,9);
  assert.ok(archive.hands.filter(h=>h.pattern.includes("屁胡")).every(h=>h.method==="self"));
  assert.equal(players.reduce((s,p)=>s+p.discards,0),9);
  assert.ok(players.every(p=>p.hands+p.sitOut===30));
@@ -87,3 +87,5 @@ test("mobile hand archive shows only match overview, player performance and all 
  assert.match(build,/'match-hand-archive\.js'/);
  assert.match(build,/'match-hands\.js'/);
 });
+
+test("hand 3 retains original source and records user-confirmed fart hand",()=>{assert.equal(archive.hands[2].pattern,"门前清、屁胡");assert.equal(archive.hands[2].raw,"升哥门前清自摸，陈丰场外；升哥+9");});

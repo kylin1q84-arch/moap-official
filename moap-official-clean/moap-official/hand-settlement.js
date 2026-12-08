@@ -13,7 +13,7 @@ const fart=()=>win(["屁胡",1],["自摸",1]);
 const EVENTS=[
  [concealed(W)],
  [fart(),kong(W),concealed(G)],
- [win(["屁胡",1,true],["门前清",1],["自摸",1])],
+ [win(["屁胡",1],["门前清",1],["自摸",1])],
  [win(["混一色",3])],
  [],[],
  [fart()],
@@ -45,7 +45,7 @@ export const SETTLEMENT_ASSUMPTIONS=Object.freeze([
  "已确认：原表+分为标注者得分；第14手升哥收6、韬骏付6，阿鬼明杠收3，其余三名在场牌手各付1。",
  "同类A点B胡牌记录按A胡牌、B支付统一识别；第15手单点杠已确认：老罗+1、陈丰-1。公共分仍按在场三人均付。",
  "已确认：第10手吴韬骏六朵花+9，其余三名在场牌手各付3分；罗海泓清龙自摸+15，其余三名在场牌手各付5分；陈荣升轮空。自摸按在场三名对手均付，四朵花、五朵花、六朵花分别由其余三人各付1、2、3分。",
- "已确认：第13手老罗四朵花公共+3，点升哥+9；陈丰明杠+3按已确认的公共明杠规则结算。第26手同为四朵花，暂沿用公共+3、单点+8；各手独立按番种和杠花事件计算，原表收益仅用于交叉核验。第3手基础屁胡1番由9分收益及门前清自摸推断。",
+ "已确认：第13手老罗四朵花公共+3，点升哥+9；陈丰明杠+3按已确认的公共明杠规则结算。第26手同为四朵花，暂沿用公共+3、单点+8；各手独立按番种和杠花事件计算，原表收益仅用于交叉核验。第3手经用户确认是屁胡，屁胡1番、门前清1番、自摸1番。",
  "已确认：暗杠每次+6，其余三名在场牌手各-2；即使流局也结算。第1手吴韬骏+6、罗海泓/陈毓圣/陈荣升各-2，陈丰轮空。",
  "流局也保留已标注的杠、花牌结算；轮空者不参与当手收支。",
  "用户确认花上胡、杠上开花在自摸基础上各加1番；第28手漏记升哥明杠，清一色6+自摸1+杠上开花1=8番，三家各付8，另明杠各付1，合计+27。",
@@ -98,7 +98,7 @@ export function calculateHandSettlement(archive){
    const fans=isWin?event.fans.reduce((sum,f)=>sum+f.fans,0):null;
    const unit=isWin?fans:event.kind==="明杠"?event.count:event.kind==="暗杠"?2*event.count:event.kind==="花牌"?event.count-3:1;
    const payers=isWin&&h.method==="discard"?[h.discarderId]:event.kind==="单点杠"?[event.payer]:active.filter(id=>id!==recipient);
-   const label=isWin?(h.method==="self"?"自摸":"点炮胡"):event.kind==="花牌"?event.count+"朵花":event.kind==="单点杠"?"单点杠":event.count+"个"+event.kind;
+   const label=isWin?(h.method==="self"?"自摸":"点炮胡"):event.kind==="花牌"?event.count+"张花牌":event.kind==="单点杠"?"单点杠":event.kind+"×"+event.count;
    let transferKind=label;
    // Preserve established audit labels for the individually confirmed events.
    if(n===1)transferKind="暗杠（已确认）";
@@ -125,7 +125,7 @@ export function calculateHandSettlement(archive){
   for(const e of transfers){matrix.set(key(e.recipient,e.payer),matrix.get(key(e.recipient,e.payer))+e.points);matrix.set(key(e.payer,e.recipient),matrix.get(key(e.payer,e.recipient))-e.points);}
   for(const id of ids)totals[id]+=scores[id];
   issues.push(...handIssues.map(issue=>"第"+n+"手："+issue));
-  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,breakdown,scores,balance,issues:handIssues,confirmed:[1,10,13,14,15,28].includes(n)});
+  hands.push({number:n,raw:h.raw,sitOutId:h.sitOutId,transfers,breakdown,scores,balance,issues:handIssues,confirmed:[1,3,10,13,14,15,28].includes(n)});
  }
  const complete=seen.size===30&&hands.length===30&&ids.length===5&&hands.every(h=>h.issues.length===0);
  const directions=accumulateHandDirections(ids,hands);
