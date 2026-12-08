@@ -96,7 +96,7 @@ test("mobile hand archive shows only match overview, player performance and all 
  assert.equal((approvedHtml.match(/class="hand-log-card has-settlement"/g)||[]).length,30);
  assert.equal((approvedHtml.match(/class="hand-log-breakdown"/g)||[]).length,30);
  assert.equal((approvedHtml.match(/class="hand-log-result"/g)||[]).length,30);
- const secondHand=approvedHtml.match(/<article class="hand-log-card has-settlement" data-hand-number="2">([\\s\\S]*?)<\\/article>/)?.[1]||"";
+ const secondHand=approvedHtml.match(/<article class="hand-log-card has-settlement" data-hand-number="2">([\s\S]*?)<\/article>/)?.[1]||"";
  assert.ok(secondHand);
  const summaryAt=secondHand.indexOf('class="hand-log-summary"');
  const breakdownAt=secondHand.indexOf('class="hand-log-breakdown"');
@@ -105,7 +105,7 @@ test("mobile hand archive shows only match overview, player performance and all 
  assert.match(secondHand,/番种与结算/);
  assert.match(secondHand,/本手净积分/);
  const styles=readFileSync(new URL("../style.css",import.meta.url),"utf8");
- assert.match(styles,/#matchModalBackdrop \.hand-log-list\{[\\s\\S]*?grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(styles,/#matchModalBackdrop \.hand-log-list\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
  assert.match(styles,/grid-template-columns:minmax\(155px,\.72fr\) minmax\(0,1\.55fr\) minmax\(0,1\.7fr\)/);
  assert.match(styles,/@media\(max-width:1050px\) and \(min-width:761px\)/);
  assert.match(styles,/@media\(max-width:760px\)/);
