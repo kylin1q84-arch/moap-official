@@ -3,7 +3,7 @@ import { calculateHandSettlement } from "./hand-settlement.js";
 import { approvedHandMatch } from "./approved-match66.js";
 import { matchFormatKey } from "./match-format.js";
 
-export const HAND_NAMES=Object.freeze({P001:"老罗",P002:"陈丰",P003:"阿鬼",P004:"韬骏",P005:"升哥"});
+export const HAND_NAMES=Object.freeze({P001:"罗海泓",P002:"陈丰",P003:"陈毓圣",P004:"吴韬骏",P005:"陈荣升"});
 export const HAND_CHANNELS=["自摸","点炮胡","全明杠","暗杠","单点杠","花牌","独立调整"];
 const modifiers=new Set(["自摸","门前清","单钓将","金钩钩","海底捞月","杠上开花","花上胡"]);
 const canonicalFan=name=>String(name).replace(/（副番）|\(副番\)/g,"").trim().replace(/^金钩钩$/,"单钓将");
@@ -22,7 +22,8 @@ function mainAndSide(fans){
  let removed=false;const side=normalized.filter(f=>{if(!removed&&f===main){removed=true;return false;}return true;});
  return {main:main.name,side};
 }
-export function buildHandCatalog(matches=[],archives=HAND_ARCHIVES){
+export function buildHandCatalog(matches=[],archives=HAND_ARCHIVES,players=[]){
+ const names={...HAND_NAMES};for(const p of players){if(p.playerId&&typeof p.name==="string"&&p.name.trim())names[p.playerId]=p.name.trim();}
  const byId=new Map(matches.map(m=>[m.matchId,m]));
  const catalog=[],issues=[];
  for(const [id,archive] of Object.entries(archives).sort(([a],[b])=>a.localeCompare(b))){
@@ -36,7 +37,7 @@ export function buildHandCatalog(matches=[],archives=HAND_ARCHIVES){
    catalog.push({id,archive,calc,linked,verified:linked&&!!m.approvedHandSettlement&&signature(approved.scores),season:linked?m.season??"":"",date:linked?m.date??"":"",roster:calc.ids,format:archive.segments?"split_long":linked?matchFormatKey(m):"regular"});
   }catch(e){issues.push({id,reason:String(e.message??e)});}
  }
- return {catalog,issues};
+ return {catalog,issues,names};
 }
 export function selectHandCatalog(catalog,filters={}){
  const {season="all",format="all",roster="all",match="all"}=filters;
@@ -55,11 +56,17 @@ export function buildHandTrend(match){
  const summaries=roster.map(p=>{
   const v=points.map(q=>q.totals[p]),low=Math.min(...v),high=Math.max(...v),final=v.at(-1);
   const leading=points.map(q=>q.totals[p]-Math.max(...roster.filter(x=>x!==p).map(x=>q.totals[x]))),lead=Math.max(...leading);
+  let peak=0,peakHand=0,drawdown=0,drawdownStart=0,drawdownEnd=0;
+  for(const q of points){const value=q.totals[p];if(value>peak){peak=value;peakHand=q.hand;}if(peak-value>drawdown){drawdown=peak-value;drawdownStart=peakHand;drawdownEnd=q.hand;}}
+  const gap=points.map(q=>Math.max(...roster.map(x=>q.totals[x]))-q.totals[p]),maxGap=Math.max(...gap);
+  const reversal=calc.totals[p]===Math.max(...Object.values(calc.totals))?maxGap:0;
   const swing=points.slice(1).filter(q=>q.sitOutId!==p).reduce((a,b)=>!a||Math.abs(b.deltas[p])>Math.abs(a.deltas[p])?b:a,null);
   if(final+adjustments[p]!==calc.totals[p])throw Error("走势积分不一致 "+id);
-  return {id:p,final,official:calc.totals[p],adjustment:adjustments[p],low,lowHand:points[v.indexOf(low)].hand,high,highHand:points[v.indexOf(high)].hand,lead,leadHand:points[leading.indexOf(lead)].hand,comeback:final-low,lastFive:final-v[Math.max(0,v.length-6)],swing:swing?.deltas[p]??0,swingHand:swing?.hand??null};
+  return {id:p,final,official:calc.totals[p],adjustment:adjustments[p],low,lowHand:points[v.indexOf(low)].hand,high,highHand:points[v.indexOf(high)].hand,lead,leadHand:points[leading.indexOf(lead)].hand,comeback:final-low,drawdown,drawdownStart,drawdownEnd,reversal,reversalHand:points[gap.indexOf(maxGap)].hand,lastFive:final-v[Math.max(0,v.length-6)],swing:swing?.deltas[p]??0,swingHand:swing?.hand??null};
  });
- return {id,points,summaries,hasAdjustment:Object.values(adjustments).some(v=>v!==0)};
+ const leaderChanges=[];let last="";
+ for(const q of points){const max=Math.max(...Object.values(q.totals)),leaders=roster.filter(p=>q.totals[p]===max),key=leaders.join("|");if(key!==last){leaderChanges.push({hand:q.hand,leaders,score:max});last=key;}}
+ return {id,points,summaries,leaderChanges,splitAt:match.archive?.segments?Object.values(match.archive.segments)[0].hands.length:null,hasAdjustment:Object.values(adjustments).some(v=>v!==0)};
 }
 export function analyzeFanPatterns(model,pattern="all",mode="main",player="all"){
  const base=model.winEvents.filter(e=>player==="all"||e.id===player),rows=base.filter(e=>pattern==="all"||(mode==="side"?e.side.some(f=>f.name===pattern):e.main===pattern));
@@ -70,7 +77,7 @@ export function analyzeFanPatterns(model,pattern="all",mode="main",player="all")
  return {rows:rows.slice().sort((a,b)=>b.matchId.localeCompare(a.matchId)||b.hand-a.hand||a.id.localeCompare(b.id)),grouped,bands,total:base.length};
 }
 export function analyzeHands(catalog,filters={}){
- const selected=selectHandCatalog(catalog,filters),players={},pairs={},globalMain={},globalSide={},high=[],winEvents=[],trends={},records={singleNet:[],singleLoss:[],fan:[],matchWins:[],matchSelf:[],matchDiscard:[],winRate:[],lowDiscardRate:[],streakWin:[],streakSelf:[],streakSafe:[],singleKongFlower:[],matchDark:[],matchFlowers:[],double:[],winIncome:[],singleDiscardLoss:[],matchWinIncome:[],streakNoWin:[],comeback:[],lead:[],matchPublic:[],matchHigh:[]};
+ const selected=selectHandCatalog(catalog,filters),players={},pairs={},globalMain={},globalSide={},high=[],winEvents=[],trends={},records={singleNet:[],singleLoss:[],fan:[],matchWins:[],matchSelf:[],matchDiscard:[],winRate:[],lowDiscardRate:[],streakWin:[],streakSelf:[],streakSafe:[],singleKongFlower:[],matchDark:[],matchFlowers:[],double:[],winIncome:[],singleDiscardLoss:[],matchWinIncome:[],streakNoWin:[],comeback:[],lead:[],matchPublic:[],matchHigh:[],drawdown:[],reversal:[]};
  const counts={matches:selected.length,hands:0,winHands:0,wins:0,self:0,discard:0,draw:0,double:0,gross:0,eat:0,eaten:0,adjustment:0};
  const get=id=>players[id]??=emptyPlayer(id),pair=(a,b)=>pairs[a+"|"+b]??=emptyPair();
  for(const m of selected){
@@ -84,7 +91,7 @@ export function analyzeHands(catalog,filters={}){
    counts.hands++;const active=roster.filter(p=>p!==h.sitOutId);
    const wins=h.breakdown.filter(e=>e.kind==="胡牌"),winners=new Set(wins.map(e=>e.recipient)),selfs=new Set(wins.filter(e=>e.label==="自摸").map(e=>e.recipient)),payers=new Set(wins.filter(e=>e.label==="点炮胡").flatMap(e=>e.payers));
    if(wins.length){counts.winHands++;counts.wins+=wins.length;}else counts.draw++;
-   if(wins.length>1){counts.double++;records.double.push(evidence(id,h.number,wins[0].payers[0],wins.length,wins.map(e=>HAND_NAMES[e.recipient]??e.recipient).join("、")));}
+   if(wins.length>1){counts.double++;records.double.push({...evidence(id,h.number,wins[0].payers[0],wins.length),winnerIds:wins.map(e=>e.recipient)});}
    for(const p of active){
     const x=get(p),l=local[p];x.hands++;l.hands++;
     if(payers.has(p)){x.discardHands++;l.discardHands++;}
@@ -128,10 +135,10 @@ export function analyzeHands(catalog,filters={}){
   }
   for(const e of calc.calibrations??[]){get(e.recipient).channels["独立调整"].income+=e.points;get(e.payer).channels["独立调整"].expense+=e.points;counts.adjustment+=e.points;counts.gross+=e.points;}
   for(const p of roster){const l=local[p];records.matchWins.push(evidence(id,null,p,l.wins));records.matchSelf.push(evidence(id,null,p,l.self));records.matchDiscard.push(evidence(id,null,p,l.discard));records.matchDark.push(evidence(id,null,p,l.dark));records.matchFlowers.push(evidence(id,null,p,l.flowers));records.matchWinIncome.push(evidence(id,null,p,l.winIncome));records.matchPublic.push(evidence(id,null,p,l.public));records.matchHigh.push(evidence(id,null,p,l.high));
-  const t=trend.summaries.find(t=>t.id===p);records.comeback.push(evidence(id,t.lowHand||null,p,t.comeback,"最低 "+t.low+" → 末手 "+t.final));records.lead.push(evidence(id,t.leadHand||null,p,t.lead,"领先次名"));if(l.hands>=15){records.winRate.push(evidence(id,null,p,l.wins/l.hands,"参与"+l.hands+"手"));records.lowDiscardRate.push(evidence(id,null,p,l.discardHands/l.hands,"参与"+l.hands+"手"));}}
+  const t=trend.summaries.find(t=>t.id===p);records.comeback.push(evidence(id,t.lowHand||null,p,t.comeback,"最低 "+t.low+" → 末手 "+t.final));records.lead.push(evidence(id,t.leadHand||null,p,t.lead,"领先次名"));records.drawdown.push(evidence(id,t.drawdownEnd||null,p,t.drawdown,"第"+t.drawdownStart+"至"+t.drawdownEnd+"手"));if(t.reversal>0)records.reversal.push(evidence(id,t.reversalHand||null,p,t.reversal,"最终第一名"));if(l.hands>=15){records.winRate.push(evidence(id,null,p,l.wins/l.hands,"参与"+l.hands+"手"));records.lowDiscardRate.push(evidence(id,null,p,l.discardHands/l.hands,"参与"+l.hands+"手"));}}
  }
  for(const x of Object.values(players)){
-  x.winRate=ratio(x.wins,x.hands);x.selfRate=ratio(x.self,x.wins);x.discardRate=ratio(x.discardHands,x.hands);x.discardPayoutRate=ratio(x.discards,x.hands);x.avgFans=ratio(x.fanSum,x.wins);x.highRate=ratio(x.highWins,x.wins);x.avgWin=ratio(x.winIncome,x.wins);x.avgLoss=ratio(x.discardLoss,x.discards);
+  x.winRate=ratio(x.wins,x.hands);x.selfRate=ratio(x.self,x.wins);x.discardRate=ratio(x.discardHands,x.hands);x.discardPayoutRate=ratio(x.discards,x.hands);x.avgFans=ratio(x.fanSum,x.wins);x.highRate=ratio(x.highWins,x.wins);x.avgWin=ratio(x.winIncome,x.wins);x.avgLoss=ratio(x.discardLoss,x.discards);x.avgHandLoss=ratio(x.discardLoss,x.discardHands);
   const nc=k=>x.channels[k].income-x.channels[k].expense;
   x.winNet=nc("自摸")+nc("点炮胡");x.kongNet=nc("全明杠")+nc("暗杠")+nc("单点杠");x.flowerNet=nc("花牌");x.adjustmentNet=nc("独立调整");x.kongFlowerNet=x.kongNet+x.flowerNet;
   x.per100Net=x.hands?100*x.net/x.hands:null;x.per100Win=x.hands?100*x.winIncome/x.hands:null;x.per100DiscardLoss=x.hands?100*x.discardLoss/x.hands:null;x.per100KongFlower=x.hands?100*x.kongFlowerNet/x.hands:null;
@@ -140,5 +147,6 @@ export function analyzeHands(catalog,filters={}){
  if(counts.gross!==sum(Object.values(players).flatMap(p=>Object.values(p.channels).map(c=>c.income)))||counts.eat!==counts.eaten||sum(Object.values(players).map(p=>p.net))!==0)throw Error("分析总额不平衡");
  // Keep only the longest streak for each start; evidence is never merged across a match boundary.
  for(const key of ["streakWin","streakSelf","streakSafe","streakNoWin"]){const map=new Map();for(const r of records[key]){const k=r.matchId+"|"+r.id+"|"+r.hand;if(!map.has(k)||map.get(k).value<r.value)map.set(k,r);}records[key]=[...map.values()];}
+ for(const [key,p] of Object.entries(pairs)){const [a,b]=key.split("|"),q=pairs[b+"|"+a];p.discardRate=ratio(p.discard,p.joint);p.winNet=p.discardPoints+p.selfPoints-q.discardPoints-q.selfPoints;p.per100Net=p.joint?100*p.winNet/p.joint:null;p.winDiff=p.discard-q.discard;}
  return {selected,counts,players:Object.values(players),pairs,winEvents,trends,main:Object.values(globalMain),side:Object.values(globalSide),high:high.sort((a,b)=>b.value-a.value||a.matchId.localeCompare(b.matchId)||a.hand-b.hand),records,rankRecords:(key,player="all",limit=5)=>bestRecords((records[key]??[]).filter(r=>player==="all"||r.id===player).filter(r=>key==="singleLoss"?r.value<0:["lowDiscardRate","winRate"].includes(key)||r.value>0),limit,["singleLoss","lowDiscardRate"].includes(key))};
 }
