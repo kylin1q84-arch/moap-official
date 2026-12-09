@@ -19,7 +19,7 @@ function link(model,r,label){
  const m=model.selected.find(m=>m.id===r.matchId);const text=label??("第"+Number(r.matchId.slice(4))+"场"+(r.hand?" · 第"+r.hand+"手":""));
  return m?.linked?'<button type="button" class="ha-link" data-ha-jump="'+esc(r.matchId)+'" data-ha-hand="'+esc(r.hand??"")+'">'+esc(text)+'</button>':'<span>'+esc(text)+'</span>';
 }
-function bars(rows,total,withPoints=true){return rows.length?'<div class="ha-bars">'+sortPatterns(rows).map(r=>'<div class="ha-bar-row"><span>'+esc(r.name)+'</span><div class="ha-track"><i style="width:'+Math.min(100,(rate(r.count,total)??0)*100).toFixed(2)+'%"></i></div><strong>'+r.count+'次</strong><small>'+pct(rate(r.count,total))+(withPoints?' · '+r.points+'分':'')+'</small></div>').join("")+'</div>':empty("暂无牌型记录。");}
+function bars(rows,total,withPoints=true,ordered=false){return rows.length?'<div class="ha-bars">'+(ordered?rows:sortPatterns(rows)).map(r=>'<div class="ha-bar-row"><span>'+esc(r.name)+'</span><div class="ha-track"><i style="width:'+Math.min(100,(rate(r.count,total)??0)*100).toFixed(2)+'%"></i></div><strong>'+r.count+'次</strong><small>'+pct(rate(r.count,total))+(withPoints?' · '+r.points+'分':'')+'</small></div>').join("")+'</div>':empty("暂无牌型记录。");}
 
 const scoreText=n=>n==null?"—":(n>0?"+":"")+n.toFixed(2);
 const newMetrics=[["discardHands","点炮手数",num],["per100Net","百手净积分",scoreText],["per100Win","百手胡牌收益",decimal],["per100DiscardLoss","百手点炮损失",decimal],["per100KongFlower","百手杠花净收益",scoreText],["discardLoss","点炮损失",num],["selfLoss","被自摸损失",num],["highRate","高番胡牌率",pct],["winNet","胡牌净收益",signed],["kongFlowerNet","杠花净收益",signed]];
@@ -66,7 +66,7 @@ function fans(m,f){
  return panel("主番牌型分布","每次胡牌按最高主番归类一次。选择牌型查询对应胡牌记录；收益为原始胡牌收益。",bars(main,n)+patternButtons(main,"main",f))+
  panel("副番专项","附加番独立统计，占比以胡牌人次为分母，合计可超过100%。",bars(side,n,false)+patternButtons(side,"side",f))+
  panel("牌型专项榜与胡牌档案","占比为该牌手该类胡牌次数÷本人全部胡牌人次；收益包含完整胡牌收益。",filters+rank+'<p class="ha-note">共 '+query.rows.length+' 条匹配胡牌记录</p>'+winTable(m,page.items)+pager("fanPage",page.page,page.n))+
- panel("有效番数区间分布","按每次胡牌全部有效番数（含副番）统计；不随牌型选择变化。",bars(query.bands,query.total,false))+
+ panel("有效番数区间分布","按每次胡牌全部有效番数（含副番）统计；不随牌型选择变化。",bars(query.bands,query.total,false,true))+
  panel("个人牌型画像","高番胡牌定义为有效番数≥8番。",table(["牌手","最常胡","最高收益主番","平均番数","高番占比","最高番数"],profiles))+
  panel("高番胡牌档案","共 "+high.length+" 次 · 按有效番数降序。",winTable(m,hp.items)+pager("highPage",hp.page,hp.n));
 }
@@ -133,7 +133,7 @@ function deep(m,f){
  const pairFilters='<div class="ha-pair-filters">'+selectHtml("pairA","牌手A",ids.map(i=>[i,name(i)]),a)+selectHtml("pairB","牌手B",ids.filter(i=>i!==a).map(i=>[i,name(i)]),b)+'</div>';
  const pairTable=x&&y?kpis([["共同参与",x.joint+"手"],[name(a)+"胡"+name(b),x.discard+"次",x.discardPoints+"分"],[name(b)+"胡"+name(a),y.discard+"次",y.discardPoints+"分"]])+table(["关系","点炮胡收益","自摸来自对方","最常胡牌型"],[[esc(name(a)+"→"+name(b)),x.discardPoints,x.selfPoints,esc(sortPatterns(Object.values(x.patterns))[0]?.name??"—")],[esc(name(b)+"→"+name(a)),y.discardPoints,y.selfPoints,esc(sortPatterns(Object.values(y.patterns))[0]?.name??"—")]]):empty("当前范围无共同在场记录。");
  const pairPanel=panel("双人胡牌关系","共同在场手数；仅统计两人之间胡牌收支，不包含杠花。",pairFilters+pairTable);
- return netPanel+incomePanel+focusPanel+trendPanel(m,f)+matrixPanel+pairPanel;
+ return netPanel+trendPanel(m,f)+incomePanel+focusPanel+matrixPanel+pairPanel;
 }
 function records(m,f){
  const chosen=recordGroups[f.recordGroup],defs=chosen?allRecords.filter(([k])=>chosen.includes(k)):allRecords,limit=f.recordMode==="top5"?5:1;

@@ -72,7 +72,7 @@ test("mobile hand archive shows only match overview, player performance and all 
  assert.match(html,/本场概况/);
  assert.match(html,/本场牌手表现/);
  assert.match(html,/30手完整记录/);
- assert.match(html,/胡牌率、点炮率按参与手数计算；自摸率、点炮胡率按胡牌次数计算/);
+ assert.match(html,/点炮率按点炮手数除以参与手数；一炮双响计1手、赔付2人次/);
  assert.ok(!html.includes("原表分值标注"));
  assert.ok(!html.includes("hand-log-source"));
  assert.match(html,/逐手积分尚未通过正式核验/);
@@ -87,7 +87,7 @@ test("mobile hand archive shows only match overview, player performance and all 
   assert.ok(!card.includes("hand-player-sub"));
  }
  assert.match(cards[0],/data-metric="discardWins"><span>点炮胡<\/span><b>3<small> 次<\/small><\/b><em>50\.0%<\/em>/);
- assert.match(cards[0],/data-metric="discards"><span>点炮<\/span><b>1<small> 次<\/small><\/b><em>4\.3%<\/em>/);
+ assert.match(cards[0],/data-metric="discards"><span>点炮<\/span><b>1<small> 手<\/small><\/b><em>4\.3%<\/em>/);
  assert.ok(!html.includes("<table"));
  for(const removed of ["逐手累计吃分矩阵","逐手净对位矩阵","历史方向格","30手积分流水","已确认规则与待核对事项","逐手积分独立复算"])assert.ok(!html.includes(removed));
  assert.equal(matchHandArchiveHtml({...match,matchId:"MOAP0065"},rows),"");
@@ -123,3 +123,18 @@ test("mobile hand archive shows only match overview, player performance and all 
 });
 
 test("hand 3 retains original source and records user-confirmed fart hand",()=>{assert.equal(archive.hands[2].pattern,"门前清、屁胡");assert.equal(archive.hands[2].raw,"升哥门前清自摸，陈丰场外；升哥+9");});
+
+test("match-detail summaries use the same discard-hand denominator as analysis",()=>{
+ let hands=0,payouts=0,wins=0,winHands=0;
+ for(const a of Object.values(HAND_ARCHIVES)){
+  const s=summarizeHands(a);
+  hands+=s.players.reduce((n,p)=>n+p.discardHands,0);payouts+=s.players.reduce((n,p)=>n+p.discards,0);
+  wins+=s.counts.self+s.counts.discard;winHands+=s.counts.win;
+  assert.ok(s.players.every(p=>p.discardHands<=p.discards));
+ }
+ assert.deepEqual([hands,payouts,wins,winHands],[192,195,470,467]);
+ const a=HAND_ARCHIVES.MOAP0079,s=summarizeHands(a),g=s.players.find(p=>p.playerId==="P003");
+ assert.equal(g.discards-g.discardHands,1);
+ const html=matchHandArchiveHtml({matchId:a.matchId,results:[]},[]);
+ assert.match(html,/赔付 \d+ 人次/);
+});
