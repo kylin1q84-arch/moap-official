@@ -10,7 +10,7 @@ import { fetchAllRows } from "./cloud-pagination.js";
 import { normalizeSeasonStatuses } from "./season-status.js";
 import { buildMatchInsights, matchRecordEvents, matchInsightsHtml } from "./match-insights.js";
 import { getHandArchive, matchHandArchiveHtml } from "./match-hands.js";
-import { buildHandCatalog, handAnalysisHtml, DEFAULT_HAND_FILTERS } from "./hand-analysis.js";
+import { buildHandCatalog, handAnalysisHtml, personalHandSummaryHtml, DEFAULT_HAND_FILTERS } from "./hand-analysis.js";
 import { currentCompetitionSeason, buildSeasonRace, seasonHonorSummaryHtml } from "./season-race.js";
 import { createDatasetCache, groupByMatchId, debounceLatest } from "./experience-runtime.js";
 import { renderAbilityProfile, goatDetailsHtml } from "./scoring-transparency.js";
@@ -123,12 +123,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.10.1",
-  releaseStage:"牌局分析中心深化版",
+  version:"v5.10.2",
+  releaseStage:"规范与联动优化版",
   releaseDate:"2026-12-09",
-  currentStatus:"逐手走势 · 百手效率 · 专项纪录",
+  currentStatus:"正式姓名 · 专项对位 · 个人中心联动",
   certification:"LIVE DATA VERIFIED",
-  note:"区分点炮手数与赔付人次，新增百手效率、牌型专项榜、逐手走势、净收益和23项专项纪录；正式成绩及原数据库不变。"
+  note:"统一正式姓名与统计术语，新增牌型达成图鉴、对位效率、走势回撤和逆转纪录、个人中心联动；正式成绩与原始档案不变。"
 });
 
 
@@ -831,9 +831,10 @@ $("#overviewSeasonHonors")?.addEventListener("click",event=>{
 
 const handAnalysisCache=createDatasetCache(2);
 let handAnalysisFilters={...DEFAULT_HAND_FILTERS};
+function currentHandCatalog(){return handAnalysisCache.get(state,"archives",()=>buildHandCatalog(state.matches||[],undefined,state.players||[]));}
 function renderHandAnalysis(){
   const root=$("#handAnalysisContent");if(!root)return;
-  const source=handAnalysisCache.get(state,"archives",()=>buildHandCatalog(state.matches||[]));
+  const source=currentHandCatalog();
   root.innerHTML=handAnalysisHtml(source,handAnalysisFilters);
   // Keep analysis controls native: they are rebuilt after filters change.
   syncPremiumDropdowns();
@@ -844,7 +845,7 @@ $("#handAnalysisContent")?.addEventListener("change",event=>{
   handAnalysisFilters={...handAnalysisFilters,[key]:control.value};
   if(["season","format","roster","match","player","patternMode","pattern"].includes(key)){handAnalysisFilters.fanPage=1;handAnalysisFilters.highPage=1;}
   if(key==="patternMode")handAnalysisFilters.pattern="all";
-  if(key==="trendMatch")handAnalysisFilters.trendHand="last";
+  if(key==="trendMatch"){handAnalysisFilters.trendHand="last";handAnalysisFilters.hiddenCurves=[];}
   if(["season","format","roster","match"].includes(key)){handAnalysisFilters.trendMatch="latest";handAnalysisFilters.trendHand="last";}
   renderHandAnalysis();
   $("#handAnalysisContent")?.querySelector('[data-ha-filter="'+key+'"]')?.focus({preventScroll:true});
@@ -854,10 +855,12 @@ $("#handAnalysisContent")?.addEventListener("click",event=>{
   if(target.closest("[data-ha-reset]")){handAnalysisFilters={...DEFAULT_HAND_FILTERS,tab:handAnalysisFilters.tab};renderHandAnalysis();return;}
   const group=target.closest("[data-ha-metric-group]");if(group){const groupKey=group.dataset.haMetricGroup;const defaults={core:"winRate",attack:"wins",defense:"discardRate",efficiency:"per100Net"};handAnalysisFilters={...handAnalysisFilters,metricGroup:groupKey,metric:defaults[groupKey]??"winRate"};renderHandAnalysis();return;}
   const sort=target.closest("[data-ha-sort]");if(sort){handAnalysisFilters={...handAnalysisFilters,metric:sort.dataset.haSort};renderHandAnalysis();return;}
-  const pattern=target.closest("[data-ha-pattern]");if(pattern){handAnalysisFilters={...handAnalysisFilters,patternMode:pattern.dataset.haPatternMode,pattern:pattern.dataset.haPattern,fanPage:1};renderHandAnalysis();$("#handAnalysisContent")?.querySelector('[data-ha-filter="pattern"]')?.scrollIntoView({block:"center",behavior:"auto"});return;}
+  const pattern=target.closest("[data-ha-pattern]");if(pattern){handAnalysisFilters={...handAnalysisFilters,patternMode:pattern.dataset.haPatternMode,pattern:pattern.dataset.haPattern,player:pattern.dataset.haPatternPlayer??handAnalysisFilters.player,fanPage:1,highPage:1};renderHandAnalysis();$("#handAnalysisContent")?.querySelector('[data-ha-filter="pattern"]')?.scrollIntoView({block:"center",behavior:"auto"});return;}
   const page=target.closest("[data-ha-page-key]");if(page&&!page.disabled){handAnalysisFilters={...handAnalysisFilters,[page.dataset.haPageKey]:Number(page.dataset.haPage)};renderHandAnalysis();return;}
   const rg=target.closest("[data-ha-record-group]");if(rg){handAnalysisFilters={...handAnalysisFilters,recordGroup:rg.dataset.haRecordGroup};renderHandAnalysis();return;}
   const rm=target.closest("[data-ha-record-mode]");if(rm){handAnalysisFilters={...handAnalysisFilters,recordMode:rm.dataset.haRecordMode};renderHandAnalysis();return;}
+  const deepGroup=target.closest("[data-ha-deep-group]");if(deepGroup){handAnalysisFilters={...handAnalysisFilters,deepGroup:deepGroup.dataset.haDeepGroup};renderHandAnalysis();return;}
+  const curve=target.closest("[data-ha-curve]");if(curve){const id=curve.dataset.haCurve,hidden=new Set(handAnalysisFilters.hiddenCurves??[]);if(hidden.has(id))hidden.delete(id);else{const root=$("#handAnalysisContent"),visible=[...root.querySelectorAll('[data-ha-curve][aria-pressed="true"]')];if(visible.length<=1)return;hidden.add(id);}handAnalysisFilters={...handAnalysisFilters,hiddenCurves:[...hidden]};renderHandAnalysis();return;}
   const tab=target.closest("[data-ha-tab]");
   if(tab){handAnalysisFilters={...handAnalysisFilters,tab:tab.dataset.haTab};renderHandAnalysis();$("#handAnalysisContent")?.querySelector('[data-ha-tab="'+tab.dataset.haTab+'"]')?.focus({preventScroll:true});return;}
   const pair=event.target.closest("[data-ha-pair-a]");
@@ -1329,10 +1332,13 @@ function renderPlayer(){
   const summary=$("#profileHonorSummary");if(summary)summary.textContent=`${obtainedGroups.length}类荣誉 · 生涯累计${honors.length}次`;
   const list=$("#profileHonorList");if(list)list.innerHTML=obtainedGroups.length?obtainedGroups.map(g=>profileHonorRowHtml(g)).join(""):'<p class="profile-honor-empty">暂无生涯荣誉</p>';
   renderPlayerSeasonData(pid);
+  const handProfile=$("#playerHandProfileContent");if(handProfile){try{handProfile.innerHTML=personalHandSummaryHtml(currentHandCatalog(),pid);}catch(error){console.error("Hand profile",error);handProfile.textContent="逐手技术表现暂时无法加载。";}}
   drawTrend(pid);
   const ability=$("#playerAbilityProfile");
   if(ability){try{renderAbilityProfile(ability,state,pid,abilityScope);}catch(error){console.error("Ability profile",error);ability.textContent="能力档案暂时无法加载，请重新同步后重试。";}}
 }
+
+$("#playerHandProfileContent")?.addEventListener("click",event=>{const button=event.target.closest("[data-ha-personal]");if(!button)return;handAnalysisFilters={...DEFAULT_HAND_FILTERS,tab:"fans",player:button.dataset.haPersonal};showView("handanalysis",{forceRender:true});});
 
 $("#openPlayerCompare")?.addEventListener("click", async event => {
   const trigger = event.currentTarget;

@@ -2,9 +2,10 @@ import { HAND_ARCHIVES } from "./match-hand-archive.js";
 import { completeDirectionRows } from "./records-engine.js";
 import { approvedHandMatch } from "./approved-match66.js";
 import { calculateHandSettlement } from "./hand-settlement.js";
+import { HAND_NAMES } from "./hand-analysis-engine.js";
 
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-const names=Object.freeze({P001:"罗海泓",P002:"陈丰",P003:"陈毓圣",P004:"吴韬骏",P005:"陈荣升"});
+const names=HAND_NAMES;
 const methodLabels=Object.freeze({self:"自摸",discard:"点炮胡"});
 const name=id=>names[id]||"—";
 function archiveScoreMatches(match,archive){

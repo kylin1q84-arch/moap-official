@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {buildHandCatalog,analyzeHands,selectHandCatalog,HAND_CHANNELS,analyzeFanPatterns,buildHandTrend} from "../hand-analysis-engine.js";
-import {handAnalysisHtml} from "../hand-analysis.js";
+import {handAnalysisHtml,personalHandSummaryHtml} from "../hand-analysis.js";
 import {HAND_ARCHIVES} from "../match-hand-archive.js";
 import {approvedHandMatch} from "../approved-match66.js";
 const matches=Object.keys(HAND_ARCHIVES).map(id=>({matchId:id,season:"S3",status:"official",isSplitSession:id==="MOAP0073",approvedHandSettlement:true,results:Object.entries(approvedHandMatch(id).scores).map(([playerId,score])=>({playerId,score,isAbsent:false}))}));
@@ -61,8 +61,8 @@ test("all 15 trends reconcile hand scores, sitting out and independent calibrati
  for(const match of source.catalog){const t=buildHandTrend(match);assert.equal(t.points.length,match.calc.hands.length+1);for(const r of t.summaries){assert.equal(r.final+r.adjustment,r.official);assert.equal(r.official,match.calc.totals[r.id]);assert.equal(r.comeback,r.final-r.low);assert.equal(r.lastFive,r.final-t.points[Math.max(0,t.points.length-6)].totals[r.id]);}for(let i=1;i<t.points.length;i++){const p=t.points[i];if(p.sitOutId)assert.equal(p.totals[p.sitOutId],t.points[i-1].totals[p.sitOutId]);}}
  const t=model.trends.MOAP0073;assert.equal(t.summaries.find(x=>x.id==="P002").adjustment,1);assert.equal(t.summaries.find(x=>x.id==="P003").adjustment,-1);
 });
-test("23 record types, ties and real discard-hand rates",()=>{
- assert.equal(Object.keys(model.records).length,23);
+test("25 record types, ties and real discard-hand rates",()=>{
+ assert.equal(Object.keys(model.records).length,25);
  assert.deepEqual(model.rankRecords("double","all",1).map(r=>r.rank),[1,1,1]);
  assert.equal(model.rankRecords("double","all",5).length,3);
  for(const r of model.records.singleDiscardLoss){const match=source.catalog.find(m=>m.id===r.matchId);assert.equal(r.value,match.calc.hands[r.hand-1].breakdown.filter(e=>e.kind==="胡牌"&&e.label==="点炮胡"&&e.payers.includes(r.id)).reduce((n,e)=>n+e.unit,0));}
@@ -74,5 +74,47 @@ test("optimized UI renders scope, unique sort columns, pagination, heatmap and t
  const deep=handAnalysisHtml(source,{tab:"deep",match:"MOAP0073"});assert.ok(deep.includes("逐手积分走势"));assert.ok(deep.includes("ha-trend-hit"));assert.ok(deep.includes("独立调整"));
  assert.ok(!handAnalysisHtml(source,{tab:"deep",match:"MOAP0080"}).includes("ha-color-6"));
  assert.ok(handAnalysisHtml(source,{tab:"deep",match:"MOAP0080",player:"P002"}).includes("陈丰未参与当前范围"));
- assert.ok(handAnalysisHtml(source,{tab:"records",recordGroup:"swing"}).includes("单场最大逆转幅度"));
+ assert.ok(handAnalysisHtml(source,{tab:"records",recordGroup:"swing"}).includes("单场最大积分回升"));
+});
+
+test("official player names are shared across analysis and configurable by stable player ID",()=>{
+ for(const tab of ["overview","fans","deep","records"]){
+  const html=handAnalysisHtml(source,{tab});assert.ok(html.includes("罗海泓"));assert.ok(html.includes("陈毓圣"));assert.ok(html.includes("吴韬骏"));assert.ok(html.includes("陈荣升"));
+  assert.ok(!/老罗|阿鬼|升哥/.test(html));
+ }
+ const renamed=buildHandCatalog(matches,undefined,[{playerId:"P001",name:"正式姓名测试"}]);
+ assert.ok(handAnalysisHtml(renamed).includes("正式姓名测试"));
+ assert.equal(analyzeHands(renamed.catalog).players.find(p=>p.id==="P001").net,51);
+ assert.ok(personalHandSummaryHtml(source,"P001").includes("488手"));
+ assert.ok(personalHandSummaryHtml(source,"P001").includes("data-ha-personal"));
+ assert.ok(personalHandSummaryHtml(source,"missing").includes("暂无"));
+});
+test("pair net and per100 rates reconcile all paired win payments",()=>{
+ let total=0;
+ for(const [key,p] of Object.entries(model.pairs)){
+  const [a,b]=key.split("|"),q=model.pairs[b+"|"+a];
+  assert.equal(p.joint,q.joint);assert.equal(p.winNet,-q.winNet||0);assert.equal(p.winDiff,-q.winDiff||0);
+  assert.equal(p.winNet,p.discardPoints+p.selfPoints-q.discardPoints-q.selfPoints);
+  assert.equal(p.discardRate,p.discard/p.joint);assert.equal(p.per100Net,100*p.winNet/p.joint);total+=p.winNet;
+ }
+ assert.equal(total,0);
+ assert.ok(handAnalysisHtml(source,{tab:"deep",deepGroup:"pair",matrix:"rate"}).includes("对位点炮率"));
+});
+test("trend drawdown and genuine first-place comeback use chronological evidence",()=>{
+ for(const [id,t] of Object.entries(model.trends))for(const p of t.summaries){
+  let d=0;for(let i=0;i<t.points.length;i++)for(let j=i;j<t.points.length;j++)d=Math.max(d,t.points[i].totals[p.id]-t.points[j].totals[p.id]);
+  assert.equal(p.drawdown,d);
+  const top=Math.max(...t.summaries.map(x=>x.official));
+  assert.equal(p.reversal,p.official===top?Math.max(...t.points.map(q=>Math.max(...Object.values(q.totals))-q.totals[p.id])):0);
+ }
+ assert.equal(model.trends.MOAP0073.splitAt,40);
+ assert.equal(model.rankRecords("reversal","all",1)[0].value,67);
+ assert.equal(model.rankRecords("drawdown","all",1)[0].value,132);
+ const html=handAnalysisHtml(source,{tab:"deep",deepGroup:"trend",match:"MOAP0073",hiddenCurves:["P001"]});assert.ok(html.includes("下半场"));assert.ok(html.includes("领先者变化"));assert.ok(html.includes('data-ha-curve="P001" aria-pressed="false"'));
+});
+test("atlas drilldowns, filtered samples and source ledger remain intact",()=>{
+ const html=handAnalysisHtml(source,{tab:"fans",player:"P004",pattern:"屁胡"});
+ assert.ok(html.includes("牌型达成图鉴"));assert.ok(html.includes('data-ha-pattern-player="P004"'));assert.ok(html.includes("共 68 条匹配胡牌记录"));assert.ok(html.includes("个人样本"));
+ assert.ok(HAND_ARCHIVES.MOAP0080.hands[0].raw.includes("升哥"));
+ const p=handAnalysisHtml(source,{tab:"fans",match:"MOAP0080",player:"P002"});assert.ok(p.includes("陈丰未参与当前范围"));
 });
