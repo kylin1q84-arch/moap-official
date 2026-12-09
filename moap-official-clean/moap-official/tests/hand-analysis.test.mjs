@@ -114,7 +114,7 @@ test("trend drawdown and genuine first-place comeback use chronological evidence
 });
 test("atlas drilldowns, filtered samples and source ledger remain intact",()=>{
  const html=handAnalysisHtml(source,{tab:"fans",player:"P004",pattern:"屁胡"});
- assert.ok(html.includes("牌型达成图鉴"));assert.ok(html.includes('data-ha-pattern-player="P004"'));assert.ok(html.includes("共 68 条匹配胡牌记录"));assert.ok(html.includes("个人样本"));
+ assert.ok(html.includes("牌型达成图鉴"));assert.ok(html.includes('class="ha-atlas-summary"'));assert.ok(html.includes('class="ha-atlas-table"'));assert.ok(html.includes("最高频主番"));assert.ok(html.includes('data-ha-pattern-player="P004"'));assert.ok(html.includes("共 68 条匹配胡牌记录"));assert.ok(html.includes("个人样本"));
  assert.ok(HAND_ARCHIVES.MOAP0080.hands[0].raw.includes("升哥"));
  const p=handAnalysisHtml(source,{tab:"fans",match:"MOAP0080",player:"P002"});assert.ok(p.includes("陈丰未参与当前范围"));
 });
