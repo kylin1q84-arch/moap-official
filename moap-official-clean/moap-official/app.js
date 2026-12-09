@@ -123,7 +123,7 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.11.0",
+  version:"v5.11.1",
   releaseStage:"番种图鉴整合版",
   releaseDate:"2026-12-09",
   currentStatus:"金钩钩 · 主副番图鉴 · 胡牌档案",
@@ -847,9 +847,7 @@ $("#handAnalysisContent")?.addEventListener("change",event=>{
   if(key==="patternMode")handAnalysisFilters.pattern="all";
   if(key==="archivePayer"&&control.value!=="all")handAnalysisFilters.archiveMethod="点炮胡";
   if(key==="archiveMethod"&&control.value==="自摸")handAnalysisFilters.archivePayer="all";
-  if(key==="trendMatch"){handAnalysisFilters.trendHand="last";handAnalysisFilters.hiddenCurves=[];}
   if(["season","format","roster"].includes(key))handAnalysisFilters.match="all";
-  if(["season","format","roster","match"].includes(key)){handAnalysisFilters.trendMatch="latest";handAnalysisFilters.trendHand="last";handAnalysisFilters.hiddenCurves=[];}
   renderHandAnalysis();
   $("#handAnalysisContent")?.querySelector('[data-ha-filter="'+key+'"]')?.focus({preventScroll:true});
 });
@@ -866,20 +864,17 @@ $("#handAnalysisContent")?.addEventListener("click",event=>{
   const page=target.closest("[data-ha-page-key]");if(page&&!page.disabled){handAnalysisFilters={...handAnalysisFilters,[page.dataset.haPageKey]:Number(page.dataset.haPage)};renderHandAnalysis();return;}
   const rg=target.closest("[data-ha-record-group]");if(rg){handAnalysisFilters={...handAnalysisFilters,recordGroup:rg.dataset.haRecordGroup};renderHandAnalysis();return;}
   const rm=target.closest("[data-ha-record-mode]");if(rm){handAnalysisFilters={...handAnalysisFilters,recordMode:rm.dataset.haRecordMode};renderHandAnalysis();return;}
-  const deepGroup=target.closest("[data-ha-deep-group]");if(deepGroup){handAnalysisFilters={...handAnalysisFilters,deepGroup:deepGroup.dataset.haDeepGroup};renderHandAnalysis();return;}
-  const curve=target.closest("[data-ha-curve]");if(curve){const id=curve.dataset.haCurve,hidden=new Set(handAnalysisFilters.hiddenCurves??[]);if(hidden.has(id))hidden.delete(id);else{const root=$("#handAnalysisContent"),visible=[...root.querySelectorAll('[data-ha-curve][aria-pressed="true"]')];if(visible.length<=1)return;hidden.add(id);}handAnalysisFilters={...handAnalysisFilters,hiddenCurves:[...hidden]};renderHandAnalysis();return;}
   const tab=target.closest("[data-ha-tab]");
   if(tab){handAnalysisFilters={...handAnalysisFilters,tab:tab.dataset.haTab};renderHandAnalysis();$("#handAnalysisContent")?.querySelector('[data-ha-tab="'+tab.dataset.haTab+'"]')?.focus({preventScroll:true});return;}
   const pair=event.target.closest("[data-ha-pair-a]");
   if(pair){handAnalysisFilters={...handAnalysisFilters,pairA:pair.dataset.haPairA,pairB:pair.dataset.haPairB};renderHandAnalysis();return;}
-  const round=target.closest("[data-ha-trend-hand]");if(round&&!round.disabled){const n=Number(round.dataset.haTrendHand);if(n>=1){handAnalysisFilters={...handAnalysisFilters,trendHand:String(n)};renderHandAnalysis();$("#handAnalysisContent")?.querySelector('svg [data-ha-trend-hand="'+n+'"]')?.focus({preventScroll:true});}return;}
   const jump=event.target.closest("[data-ha-jump]");if(!jump)return;
   openMatchModal(jump.dataset.haJump);
   const hand=Number(jump.dataset.haHand);
   requestAnimationFrame(()=>{const root=$("#matchModalBody");const target=hand?root?.querySelector('[data-hand-number="'+hand+'"]'):root?.querySelector("#matchHandArchiveSection");target?.scrollIntoView({block:"start",behavior:"auto"});});
 });
 $("#handAnalysisContent")?.addEventListener("keydown",event=>{
-  const jump=event.target.closest("svg [data-ha-jump], svg [data-ha-trend-hand]");
+  const jump=event.target.closest("svg [data-ha-jump]");
   if(jump&&["Enter"," "].includes(event.key)){event.preventDefault();jump.dispatchEvent(new MouseEvent("click",{bubbles:true}));}
 });
 function renderViewContent(id){
