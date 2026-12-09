@@ -27,7 +27,10 @@ test("production build ships the complete archive module graph",async()=>{
   const {handAnalysisHtml,personalHandSummaryHtml}=await import(pathToFileURL(join(tmp,"dist","hand-analysis.js")).href);
   const source=buildHandCatalog([]);assert.equal(analyzeHands(source.catalog).counts.hands,524);
   assert.ok(handAnalysisHtml(source,{tab:"fans"}).includes("番种图鉴"));
-  assert.ok(handAnalysisHtml(source,{tab:"deep",match:"MOAP0073"}).includes("逐局积分走势"));
+  const matchupHtml=handAnalysisHtml(source,{tab:"deep",match:"MOAP0073"});
+  assert.ok(matchupHtml.includes("胡牌专项对位"));
+  assert.ok(matchupHtml.includes("双人胡牌关系"));
+  for(const removed of ["跨场技术趋势","逐局积分走势","领先者变化","净收益效率","积分来源与去向","净积分形成"])assert.ok(!matchupHtml.includes(removed));
   assert.equal(analyzeHands(source.catalog).winEvents.length,470);
   assert.ok(personalHandSummaryHtml(source,"P001").includes("488局"));
   assert.ok(handAnalysisHtml(source,{tab:"fans"}).includes("牌型达成图鉴"));
