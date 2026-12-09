@@ -112,12 +112,12 @@ function trendPanel(m,f){
  const nodeTable=table(["牌手","本手变化","累计积分"],match.roster.map(id=>[esc(name(id)),point.sitOutId===id?"场外":signed(point.deltas[id]),signed(point.totals[id])]));
  const value=(v,k)=>signed(v)+(k?" · "+link(m,{matchId:match.id,hand:k},"第"+k+"手"):"");
  const summary=table(["牌手","最大单手变化","最高累计","最低累计","最大领先","积分回升","最大回撤","第一名逆转","最后5手","末手积分",...(t.hasAdjustment?["独立调整","正式积分"]:[])],t.summaries.map(r=>[esc(name(r.id)),value(r.swing,r.swingHand),value(r.high,r.highHand),value(r.low,r.lowHand),value(r.lead,r.leadHand),signed(r.comeback),value(r.drawdown,r.drawdownEnd),r.reversal?value(r.reversal,r.reversalHand):"—",signed(r.lastFive),signed(r.final),...(t.hasAdjustment?[signed(r.adjustment),signed(r.official)]:[])]));
- return panel("逐手积分走势","从0分开始按桌面手数累计。场外保持原分；独立调整只计入正式最终成绩。积分回升＝末手累计分－最低累计分（含0分）；领先为超出其余最高分的最大值。最后5手按桌面手数。",controls+trendChart(match,t,hand,visible.length?visible:match.roster)+evidence+nodeTable+summary+panel("领先者变化","同分并列领先；按桌面手数记录领先者组合变化。",table(["节点","领先牌手","累计积分"],t.leaderChanges.map(q=>[q.hand?link(m,{matchId:match.id,hand:q.hand},"第"+q.hand+"手"):"开局",esc(q.leaders.map(name).join("、")),signed(q.score)]))));
+ return panel("逐手积分走势","从0分开始按桌面手数累计。场外保持原分；未归属具体手数的调整仅计入正式最终成绩。积分回升＝末手累计分－最低累计分（含0分）；回撤＝此前峰值至之后低点的最大跌幅；第一名逆转＝最终积分第一名曾落后当时领先者的最大分差。最后5手按桌面手数。",controls+trendChart(match,t,hand,visible.length?visible:match.roster)+evidence+nodeTable+summary+panel("领先者变化","同分并列领先；按桌面手数记录领先者组合变化。",table(["节点","领先牌手","累计积分"],t.leaderChanges.map(q=>[q.hand?link(m,{matchId:match.id,hand:q.hand},"第"+q.hand+"手"):"开局",esc(q.leaders.map(name).join("、")),signed(q.score)]))));
 }
 function deep(m,f){
  const channels=visibleChannels(m),focus=f.player==="all"?m.players.find(p=>p.id===f.focusPlayer)??m.players[0]:m.players.find(p=>p.id===f.player);
  const netRows=m.players.map(p=>[esc(name(p.id)),signed(p.winNet),signed(p.kongNet),signed(p.flowerNet),...(m.counts.adjustment?[signed(p.adjustmentNet)]:[]),signed(p.net),scoreText(p.per100Net)]);
- const netPanel=panel("净收益效率","分项按原始事件收支计算，最终净积分含独立调整。",table(["牌手","胡牌净收益","杠牌净收益","花牌净收益",...(m.counts.adjustment?["独立调整"]:[]),"最终净积分","每百手净积分"],netRows));
+ const netPanel=panel("净收益效率","分项按原始事件收支计算，最终净积分与正式成绩一致。",table(["牌手","胡牌净收益","杠牌净收益","花牌净收益",...(m.counts.adjustment?["独立调整"]:[]),"最终净积分","每百手净积分"],netRows));
  const max=Math.max(1,...m.players.flatMap(p=>[total(Object.values(p.channels),"income"),total(Object.values(p.channels),"expense")]));
  const stacks=m.players.map(p=>{
   const lines=["income","expense"].map(dir=>{
@@ -156,7 +156,7 @@ function records(m,f){
   const items=rows.map(r=>'<li><span class="ha-record-rank">'+r.rank+'</span><div><strong>'+esc(name(r.id)+(key==="double"?"（点炮方）":""))+'</strong><small>'+link(m,r)+(r.winnerIds?' · '+esc(r.winnerIds.map(name).join("、")):r.label?' · '+esc(r.label):"")+'</small></div><b>'+esc(unit==="%"?pct(r.value):r.value+unit)+'</b></li>').join("");
   return '<article class="ha-record"><h4>'+esc(title)+'</h4>'+(rows.length?'<ol>'+items+'</ol>':empty("暂无纪录"))+'</article>';
  }).join("");
- return panel("逐手与单场专项纪录","相同成绩并列；默认展示纪录保持者，前5名保留并列。百分比至少参与15手。连续纪录场外跳过、跨场重置；积分回升不含独立调整。",toggles("data-ha-record-group",recordGroupOptions,f.recordGroup)+toggles("data-ha-record-mode",[["leaders","纪录保持者"],["top5","前5名（含并列）"]],f.recordMode)+'<div class="ha-record-grid">'+cards+'</div>');
+ return panel("逐手与单场专项纪录","相同成绩并列；默认展示纪录保持者，前5名保留并列。百分比至少参与15手。连续纪录场外跳过、跨场重置；积分回升与回撤不含独立调整；逆转以正式最终第一名为资格，落后分差按逐手累计积分计算。",toggles("data-ha-record-group",recordGroupOptions,f.recordGroup)+toggles("data-ha-record-mode",[["leaders","纪录保持者"],["top5","前5名（含并列）"]],f.recordMode)+'<div class="ha-record-grid">'+cards+'</div>');
 }
 
 function handAnalysisHtml(source,filters=DEFAULT_HAND_FILTERS){
