@@ -1,5 +1,5 @@
-import { HAND_NAMES,HAND_CHANNELS,buildHandCatalog,analyzeHands,analyzeFanPatterns,buildFanAtlas,filterFanArchive,buildTechnicalHistory,buildTechnicalProfile } from "./hand-analysis-engine.js";
-export const DEFAULT_HAND_FILTERS={tab:"overview",season:"all",format:"all",roster:"all",match:"all",player:"all",metric:"winRate",metricGroup:"core",matrix:"count",pairA:"P001",pairB:"P003",patternMode:"main",pattern:"all",fanPage:1,highPage:1,recordGroup:"all",recordMode:"leaders",trendMatch:"latest",trendHand:"last",focusPlayer:"P001",atlasMetric:"count",atlasMode:"main",atlasCategory:"all",archiveScope:"all",archiveMethod:"all",archiveBand:"all",archivePayer:"all",recordTone:"all",deepGroup:"all",hiddenCurves:[],technicalWindow:"5",technicalMetric:"per100Net",atlasView:"all",atlasPlayer:"P001",atlasSort:"count",archiveSort:"default"};
+import { HAND_NAMES,HAND_CHANNELS,buildHandCatalog,analyzeHands,analyzeFanPatterns,buildFanAtlas,filterFanArchive,buildTechnicalProfile } from "./hand-analysis-engine.js";
+export const DEFAULT_HAND_FILTERS={tab:"overview",season:"all",format:"all",roster:"all",match:"all",player:"all",metric:"winRate",metricGroup:"core",matrix:"count",pairA:"P001",pairB:"P003",patternMode:"main",pattern:"all",fanPage:1,highPage:1,recordGroup:"all",recordMode:"leaders",focusPlayer:"P001",atlasMetric:"count",atlasMode:"main",atlasCategory:"all",archiveScope:"all",archiveMethod:"all",archiveBand:"all",archivePayer:"all",recordTone:"all",deepGroup:"all",atlasView:"all",atlasPlayer:"P001",atlasSort:"count",archiveSort:"default"};
 function createRenderer(names){
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const name=id=>names[id]??HAND_NAMES[id]??id;
@@ -75,18 +75,6 @@ function recentPanel(m){
  const rows=m.players.map(p=>[esc(name(p.id)),...groups.flatMap(g=>{const q=g.data.find(x=>x.id===p.id);return [(q?.hands??0)+((q?.hands??0)<15?" · 样本少":""),...metrics.map(([k,,fmt])=>fmt(q?.[k]))];}),p.hands+(p.hands<15?" · 样本少":""),...metrics.map(([k,,fmt])=>fmt(p[k]))]);
  return panel("近期表现对比","最近5场、10场取当前筛选内最后N个已收录场次；按实际参与局数汇总，缺席不计，样本不足15局不作强弱结论。",table(["牌手",...groups.flatMap(g=>["近"+g.n+"场局数（"+g.selected.length+"场）",...metrics.map(([,label])=>"近"+g.n+"场"+label)]),"全部局数",...metrics.map(([,label])=>"全部"+label)],rows));
 }
-function technicalPanel(m,f){
- const id=f.player==="all"?(m.players.some(p=>p.id===f.focusPlayer)?f.focusPlayer:m.players[0]?.id):f.player;
- const defs=[["winRate","胡牌率",pct],["discardRate","点炮率",pct],["selfRate","自摸占比",pct],["avgFans","平均番数",decimal],["per100Net","每百局净积分",scoreText],["per100KongFlower","每百局杠花净收益",scoreText]];
- const [key,label,fmt]=defs.find(d=>d[0]===f.technicalMetric)??defs[4];
- const rows=buildTechnicalHistory(m.selected,id,Number(f.technicalWindow)),values=rows.map(r=>r.player?.[key]??null),valid=values.filter(Number.isFinite);
- const controls='<div class="ha-pair-filters">'+(f.player==="all"?selectHtml("focusPlayer","牌手",m.players.map(p=>[p.id,name(p.id)]),id):"")+selectHtml("technicalWindow","统计窗口",[["1","逐场"],["5","最近5场滚动"],["10","最近10场滚动"]],f.technicalWindow)+selectHtml("technicalMetric","技术指标",defs.map(([k,t])=>[k,t]),key)+'</div>';
- const lo=Math.min(0,...valid),hi=Math.max(0,...valid),span=hi-lo||1,x=i=>65+i*601/Math.max(1,rows.length-1),y=v=>12+(hi-v)*150/span;
- const path=values.map((v,i)=>v==null?"":(i===0||values[i-1]==null?"M":"L")+x(i)+" "+y(v)).join(" ");
- const grid=[0,.25,.5,.75,1].map(k=>{const v=lo+(hi-lo)*k;return '<path d="M65 '+y(v)+' H666" class="ha-trend-grid"/><text x="60" y="'+(y(v)+4)+'" text-anchor="end">'+esc(fmt(v))+'</text>';}).join("");
- const chart=valid.length?'<div class="ha-trend-wrap"><svg viewBox="0 0 700 200" role="img" aria-label="'+esc(label)+'跨场趋势">'+grid+'<path d="M65 '+y(0)+' H666" class="ha-trend-zero"/><path d="'+path+'" fill="none" stroke="var(--ha-gold)" stroke-width="2.4"/>'+rows.map((r,i)=>'<text x="'+x(i)+'" y="188" text-anchor="middle">'+Number(r.matchId.slice(4))+'</text>'+(values[i]==null?"":'<circle cx="'+x(i)+'" cy="'+y(values[i])+'" r="4" fill="var(--ha-gold)"><title>'+esc("第"+Number(r.matchId.slice(4))+"场 "+fmt(values[i]))+'</title></circle>')).join("")+'</svg></div>':empty("当前指标无有效样本。");
- return panel("跨场技术趋势","滚动指标使用当前窗口内全部实际参与局数重新汇总，而非场均百分比；缺席不补零。窗口不足N场时按已有场次统计。",controls+chart+table(["截止场次","窗口场数","参与局数",label],rows.map((r,i)=>[link(m,{matchId:r.matchId}),r.window,r.player?.hands??0,esc(fmt(values[i]))])));
-}
 function winTable(m,rows){return table(["场次 / 局次","牌手","番种拆解","方式","点炮方","番数","收益"],rows.map(r=>[link(m,r),esc(name(r.id)),esc(r.fans.map(f=>f.name+f.fans+"番").join("＋")),esc(r.method),r.method==="点炮胡"?esc(name(r.payers[0])):"—",r.value,r.income]));}
 function patternButtons(rows,mode,f){return '<div class="ha-toggles">'+sortPatterns(rows).map(r=>'<button class="ha-toggle" type="button" data-ha-pattern="'+esc(r.name)+'" data-ha-pattern-mode="'+mode+'" aria-pressed="'+(f.pattern===r.name&&f.patternMode===mode)+'">'+esc(r.name)+'</button>').join("")+'</div>';}
 function atlasPanel(m,f){
@@ -150,33 +138,6 @@ function waterfall(p,channels){
  return '<div class="ha-waterfall"><svg viewBox="0 0 650 180" role="img" aria-label="'+esc(name(p.id)+"各类收支净额瀑布图，最终净积分"+signed(p.net))+'"><path d="M20 '+y(0).toFixed(2)+' H635" class="ha-wf-zero"/>'+bars+'</svg></div>';
 }
 
-const colors={P001:"#e9c36d",P002:"#73c9fc",P003:"#55d69c",P004:"#c0a8f0",P005:"#ff9292"};
-function trendChart(match,t,hand,visible){
- const w=740,h=265,l=48,r=24,top=15,b=36,vs=t.points.flatMap(p=>Object.values(p.totals));
- const lo=Math.floor(Math.min(0,...vs)/10)*10,hi=Math.max(lo+10,Math.ceil(Math.max(0,...vs)/10)*10),n=t.points.length-1;
- const x=k=>l+(w-l-r)*k/Math.max(1,n),y=v=>top+(hi-v)*(h-top-b)/(hi-lo);
- const grid=Array.from({length:5},(_,i)=>lo+(hi-lo)*i/4).map(v=>'<g><path d="M'+l+' '+y(v)+' H'+(w-r)+'" class="ha-trend-grid"/><text x="'+(l-7)+'" y="'+(y(v)+4)+'" text-anchor="end">'+Math.round(v)+'</text></g>').join("");
- const labels=[0,...Array.from({length:Math.floor(n/10)},(_,i)=>(i+1)*10),n].filter((v,i,a)=>a.indexOf(v)===i).map(k=>'<text x="'+x(k)+'" y="'+(h-12)+'" text-anchor="middle">'+k+'</text>').join("");
- const lines=visible.map(id=>'<polyline points="'+t.points.map(p=>x(p.hand)+','+y(p.totals[id])).join(" ")+'" fill="none" stroke="'+colors[id]+'" stroke-width="2.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>').join("");
- const q=t.points[hand],marks=visible.map(id=>'<circle cx="'+x(q.hand)+'" cy="'+y(q.totals[id])+'" r="4.2" fill="'+colors[id]+'" stroke="#0a201b" stroke-width="1.5"/>').join("");
- const hits=t.points.slice(1).map(p=>'<rect class="ha-trend-hit" x="'+(x(p.hand)-(w-l-r)/Math.max(1,n)/2)+'" y="'+top+'" width="'+((w-l-r)/Math.max(1,n))+'" height="'+(h-top-b)+'" '+'data-ha-trend-hand="'+p.hand+'" role="button" tabindex="0" aria-label="查看第'+p.hand+'局"'+'><title>第'+p.hand+'局 '+esc(match.roster.map(id=>name(id)+" "+signed(p.totals[id])).join("、"))+'</title></rect>').join("");
- const split=t.splitAt?'<path d="M'+x(t.splitAt+.5)+' '+top+' V'+(h-b)+'" class="ha-trend-select"/><text x="'+(x(t.splitAt+.5)+4)+'" y="'+(top+11)+'">下半场</text>':"";
- const eventMarkers=t.points.slice(1).filter(p=>match.calc.hands[p.hand-1]?.breakdown.some(e=>e.kind==="胡牌"&&e.totalFans>=8)||t.leaderChanges.some(q=>q.hand===p.hand)||Object.values(p.deltas).some(v=>v<=-15)).map(p=>'<path d="M'+x(p.hand)+' '+top+' V'+(top+7)+'" stroke="var(--ha-gold)" stroke-width="2"><title>第'+p.hand+'局 · 高番胡牌、领先者变化或单人失分≥15分</title></path>').join("");
- const keys=visible.flatMap(id=>{const s=t.summaries.find(r=>r.id===id);return [...new Set([s.highHand,s.lowHand,s.swingHand].filter(k=>k>0))].map(k=>'<circle cx="'+x(k)+'" cy="'+y(t.points[k].totals[id])+'" r="3" fill="'+colors[id]+'"><title>'+esc(name(id))+' 第'+k+'局 '+signed(t.points[k].totals[id])+'</title></circle>');}).join("");
- return '<div class="ha-trend-legend">'+match.roster.map(id=>'<button type="button" class="ha-toggle" data-ha-curve="'+esc(id)+'" aria-pressed="'+visible.includes(id)+'"><i style="background:'+colors[id]+'"></i>'+esc(name(id))+'</button>').join("")+'</div><div class="ha-trend-wrap"><svg viewBox="0 0 '+w+' '+h+'" aria-label="逐局累计积分曲线">'+grid+'<path d="M'+l+' '+y(0)+' H'+(w-r)+'" class="ha-trend-zero"/>'+labels+split+eventMarkers+lines+keys+'<path d="M'+x(q.hand)+' '+top+' V'+(h-b)+'" class="ha-trend-select"/>'+marks+hits+'</svg></div>';
-}
-function trendPanel(m,f){
- const match=m.selected.find(x=>x.id===f.trendMatch)??m.selected.at(-1);if(!match)return "";
- const t=m.trends[match.id],visible=match.roster.filter(id=>!(f.hiddenCurves??[]).includes(id)),n=t.points.length-1,hand=f.trendHand==="last"?n:Math.max(1,Math.min(n,Number(f.trendHand)||n)),point=t.points[hand];
- const controls='<div class="ha-pair-filters">'+selectHtml("trendMatch","走势场次",m.selected.map(x=>[x.id,"第"+Number(x.id.slice(4))+"场"]),match.id)+selectHtml("trendHand","查看节点",[["last","末局"],...t.points.slice(1).map(x=>[String(x.hand),"第"+x.hand+"局"])],f.trendHand==="last"?"last":String(hand))+'</div>';
- const events=match.calc.hands[hand-1]?.breakdown??[];
- const eventTable=table(["得分牌手","事件","支付方","收益"],events.map(e=>[esc(name(e.recipient)),esc(e.kind==="胡牌"?e.label+" · "+e.fans.map(f=>f.name).join("＋"):e.kind),esc(e.payers.map(name).join("、")),e.points]));
- const evidence='<div class="ha-pager"><button type="button" data-ha-trend-hand="'+(hand-1)+'" '+(hand<=1?"disabled":"")+'>上一局</button><span>第'+hand+'局</span><button type="button" data-ha-trend-hand="'+(hand+1)+'" '+(hand>=n?"disabled":"")+'>下一局</button></div><p class="ha-note">'+link(m,{matchId:match.id,hand},"查看第"+hand+"局结算明细")+(point.sitOutId?" · "+esc(name(point.sitOutId))+"场外":"")+'</p>';
- const nodeTable=table(["牌手","本局变化","累计积分"],match.roster.map(id=>[esc(name(id)),point.sitOutId===id?"场外":signed(point.deltas[id]),signed(point.totals[id])]));
- const value=(v,k)=>signed(v)+(k?" · "+link(m,{matchId:match.id,hand:k},"第"+k+"局"):"");
- const summary=table(["牌手","最大单局变化","最高累计","最低累计","最大领先","积分回升","最大回撤","第一名逆转","最后5局","末局积分",...(t.hasAdjustment?["独立调整","正式积分"]:[])],t.summaries.map(r=>[esc(name(r.id)),value(r.swing,r.swingHand),value(r.high,r.highHand),value(r.low,r.lowHand),value(r.lead,r.leadHand),signed(r.comeback),value(r.drawdown,r.drawdownEnd),r.reversal?value(r.reversal,r.reversalHand):"—",signed(r.lastFive),signed(r.final),...(t.hasAdjustment?[signed(r.adjustment),signed(r.official)]:[])]));
- return panel("逐局积分走势","从0分开始按桌面局数累计。场外保持原分；未归属具体局数的调整仅计入正式最终成绩。积分回升＝末局累计分－最低累计分（含0分）；回撤＝此前峰值至之后低点的最大跌幅；第一名逆转＝最终积分第一名曾落后当时领先者的最大分差。最后5局按桌面局数。",controls+trendChart(match,t,hand,visible.length?visible:match.roster)+evidence+eventTable+nodeTable+summary+panel("领先者变化","同分并列领先；按桌面局数记录领先者组合变化。",table(["节点","领先牌手","累计积分"],t.leaderChanges.map(q=>[q.hand?link(m,{matchId:match.id,hand:q.hand},"第"+q.hand+"局"):"开局",esc(q.leaders.map(name).join("、")),signed(q.score)]))));
-}
 function deep(m,f){
  const channels=visibleChannels(m),focus=f.player==="all"?m.players.find(p=>p.id===f.focusPlayer)??m.players[0]:m.players.find(p=>p.id===f.player);
  const netRows=m.players.map(p=>[esc(name(p.id)),signed(p.winNet),signed(p.kongNet),signed(p.flowerNet),...(m.counts.adjustment?[signed(p.adjustmentNet)]:[]),signed(p.net),scoreText(p.per100Net)]);
@@ -209,8 +170,8 @@ function deep(m,f){
  const pairFilters='<div class="ha-pair-filters">'+selectHtml("pairA","牌手A",ids.map(i=>[i,name(i)]),a)+selectHtml("pairB","牌手B",ids.filter(i=>i!==a).map(i=>[i,name(i)]),b)+'</div>';
  const pairTable=x&&y?kpis([["共同参与",x.joint+"局"],[name(a)+"胡"+name(b),x.discard+"次",x.discardPoints+"分"],[name(b)+"胡"+name(a),y.discard+"次",y.discardPoints+"分"]])+table(["关系","点炮胡收益","自摸来自对方","对方点炮率","胡牌净对位","每百局对位净收益","点炮胡次数差","最常胡牌型"],[[esc(name(a)+"→"+name(b)),x.discardPoints,x.selfPoints,pct(x.discardRate),signed(x.winNet),scoreText(x.per100Net),signed(x.winDiff),esc(sortPatterns(Object.values(x.patterns))[0]?.name??"—")],[esc(name(b)+"→"+name(a)),y.discardPoints,y.selfPoints,pct(y.discardRate),signed(y.winNet),scoreText(y.per100Net),signed(y.winDiff),esc(sortPatterns(Object.values(y.patterns))[0]?.name??"—")]]):empty("当前范围无共同在场记录。");
  const pairPanel=panel("双人胡牌关系","共同在场局数；仅统计两人之间胡牌收支，不包含杠花。",pairFilters+(x&&x.joint<30?'<p class="ha-note">样本较少（共同参与不足30局），谨慎比较效率。</p>':"")+pairTable);
- const group=f.deepGroup??"all",nav=toggles("data-ha-deep-group",[["all","全部"],["technical","跨场技术"],["trend","逐局走势"],["income","收益分析"],["pair","胡牌对位"]],group);
- return nav+({technical:()=>technicalPanel(m,f),trend:()=>trendPanel(m,f),income:()=>netPanel+incomePanel+focusPanel,pair:()=>matrixPanel+pairPanel,all:()=>netPanel+technicalPanel(m,f)+trendPanel(m,f)+incomePanel+focusPanel+matrixPanel+pairPanel}[group]??(()=>netPanel))();
+ const group=["income","pair"].includes(f.deepGroup)?f.deepGroup:"all",nav=toggles("data-ha-deep-group",[["all","全部"],["income","收益分析"],["pair","胡牌对位"]],group);
+ return nav+({income:()=>netPanel+incomePanel+focusPanel,pair:()=>matrixPanel+pairPanel,all:()=>netPanel+incomePanel+focusPanel+matrixPanel+pairPanel}[group]??(()=>netPanel))();
 }
 function records(m,f){
  const chosen=recordGroups[f.recordGroup],risk=new Set(["singleLoss","singleDiscardLoss","streakNoWin","drawdown"]),neutral=new Set(["double"]),tone=f.recordTone??"all",defs=allRecords.filter(([k])=>(!chosen||chosen.includes(k))&&(tone==="all"||(tone==="risk"?risk.has(k):tone==="neutral"?neutral.has(k):!risk.has(k)&&!neutral.has(k)))),limit=f.recordMode==="top5"?5:1;
