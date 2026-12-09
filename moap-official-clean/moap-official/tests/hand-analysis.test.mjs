@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildHandCatalog,analyzeHands,selectHandCatalog,HAND_CHANNELS} from "../hand-analysis-engine.js";
+import {buildHandCatalog,analyzeHands,selectHandCatalog,HAND_CHANNELS,analyzeFanPatterns,buildHandTrend} from "../hand-analysis-engine.js";
 import {handAnalysisHtml} from "../hand-analysis.js";
 import {HAND_ARCHIVES} from "../match-hand-archive.js";
 import {approvedHandMatch} from "../approved-match66.js";
@@ -41,4 +41,38 @@ test("absent player never inherits all-player patterns; waterfall reconciles",()
  assert.ok(handAnalysisHtml(source,{tab:"deep",player:"P001"}).includes("ha-waterfall"));
  const duplicate={...matches[0],results:matches[0].results.map(r=>({...r,playerId:matches[0].results[0].playerId}))};
  assert.ok(buildHandCatalog([duplicate]).catalog.every(x=>!x.linked));
+});
+
+test("discard hand rate distinguishes three double wins from payout events",()=>{
+ assert.equal(model.players.reduce((s,p)=>s+p.discardHands,0),192);
+ const g=model.players.find(p=>p.id==="P003"),s=model.players.find(p=>p.id==="P005");
+ assert.equal(g.discards,38);assert.equal(g.discardHands,36);assert.equal(g.discardRate,36/476);
+ assert.equal(s.discards,44);assert.equal(s.discardHands,43);assert.equal(s.discardRate,43/392);
+ for(const p of model.players){assert.ok(Math.abs(p.per100Net-p.net/p.hands*100)<1e-10);assert.equal(p.winNet+p.kongNet+p.flowerNet+p.adjustmentNet,p.net);}
+});
+test("pattern queries and fan bands conserve all win events",()=>{
+ const q=analyzeFanPatterns(model);assert.equal(q.rows.length,470);assert.equal(q.bands.reduce((s,b)=>s+b.count,0),470);
+ assert.equal(analyzeFanPatterns(model,"屁胡").rows.length,182);
+ assert.equal(analyzeFanPatterns(model,"自摸","side").rows.length,275);
+ assert.equal(analyzeFanPatterns(model,"all","main","P002").rows.length,84);
+ assert.ok(q.grouped.every(p=>p.count===p.self+p.discard));
+});
+test("all 15 trends reconcile hand scores, sitting out and independent calibration",()=>{
+ for(const match of source.catalog){const t=buildHandTrend(match);assert.equal(t.points.length,match.calc.hands.length+1);for(const r of t.summaries){assert.equal(r.final+r.adjustment,r.official);assert.equal(r.official,match.calc.totals[r.id]);assert.equal(r.comeback,r.final-r.low);assert.equal(r.lastFive,r.final-t.points[Math.max(0,t.points.length-6)].totals[r.id]);}for(let i=1;i<t.points.length;i++){const p=t.points[i];if(p.sitOutId)assert.equal(p.totals[p.sitOutId],t.points[i-1].totals[p.sitOutId]);}}
+ const t=model.trends.MOAP0073;assert.equal(t.summaries.find(x=>x.id==="P002").adjustment,1);assert.equal(t.summaries.find(x=>x.id==="P003").adjustment,-1);
+});
+test("23 record types, ties and real discard-hand rates",()=>{
+ assert.equal(Object.keys(model.records).length,23);
+ assert.deepEqual(model.rankRecords("double","all",1).map(r=>r.rank),[1,1,1]);
+ assert.equal(model.rankRecords("double","all",5).length,3);
+ for(const r of model.records.singleDiscardLoss){const match=source.catalog.find(m=>m.id===r.matchId);assert.equal(r.value,match.calc.hands[r.hand-1].breakdown.filter(e=>e.kind==="胡牌"&&e.label==="点炮胡"&&e.payers.includes(r.id)).reduce((n,e)=>n+e.unit,0));}
+});
+test("optimized UI renders scope, unique sort columns, pagination, heatmap and trend",()=>{
+ const overview=handAnalysisHtml(source,{tab:"overview"});const header=overview.match(/<thead><tr>.*?<\/tr><\/thead>/)[0];
+ assert.equal((header.match(/>胡牌率/g)||[]).length,1);assert.ok(overview.includes("当前筛选：15场 · 524手"));assert.ok(overview.includes("data-ha-reset"));
+ const fans=handAnalysisHtml(source,{tab:"fans",pattern:"屁胡"});assert.ok(fans.includes("共 182 条匹配胡牌记录"));assert.ok(fans.includes("data-ha-page-key"));
+ const deep=handAnalysisHtml(source,{tab:"deep",match:"MOAP0073"});assert.ok(deep.includes("逐手积分走势"));assert.ok(deep.includes("ha-trend-hit"));assert.ok(deep.includes("独立调整"));
+ assert.ok(!handAnalysisHtml(source,{tab:"deep",match:"MOAP0080"}).includes("ha-color-6"));
+ assert.ok(handAnalysisHtml(source,{tab:"deep",match:"MOAP0080",player:"P002"}).includes("陈丰未参与当前范围"));
+ assert.ok(handAnalysisHtml(source,{tab:"records",recordGroup:"swing"}).includes("单场最大逆转幅度"));
 });
