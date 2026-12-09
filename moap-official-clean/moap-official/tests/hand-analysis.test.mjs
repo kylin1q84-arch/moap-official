@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildHandCatalog,analyzeHands,selectHandCatalog,HAND_CHANNELS,analyzeFanPatterns,buildHandTrend,buildFanAtlas,filterFanArchive} from "../hand-analysis-engine.js";
+import {buildHandCatalog,analyzeHands,selectHandCatalog,HAND_CHANNELS,analyzeFanPatterns,buildHandTrend,buildFanAtlas,filterFanArchive,buildTechnicalHistory,buildTechnicalProfile} from "../hand-analysis-engine.js";
 import {handAnalysisHtml,personalHandSummaryHtml} from "../hand-analysis.js";
 import {HAND_ARCHIVES} from "../match-hand-archive.js";
 import {approvedHandMatch} from "../approved-match66.js";
@@ -189,4 +189,31 @@ test("display vocabulary uses sessions and rounds without altering ledger totals
  const deep=handAnalysisHtml(source,{tab:"deep",match:"MOAP0073",deepGroup:"trend"});
  assert.ok(deep.includes("逐局积分走势"));assert.ok(deep.includes("第71局"));assert.ok(deep.includes("最后5局"));
  assert.equal(model.counts.hands,524);assert.equal(model.counts.wins,470);assert.equal(model.counts.eat,5051);
+});
+
+test("technical rolling history uses actual round denominators and preserves official totals",()=>{
+ const history=buildTechnicalHistory(source.catalog,"P002",5);
+ assert.equal(history.length,15);
+ assert.equal(history[0].window,1);
+ assert.equal(history.at(-1).window,5);
+ const recent=analyzeHands(source.catalog.slice(-5)).players.find(p=>p.id==="P002");
+ assert.deepEqual(history.at(-1).player,recent);
+ assert.equal(buildTechnicalHistory(source.catalog,"P002",1).at(-1).player,null);
+ assert.equal(buildTechnicalProfile(source.catalog,"P001").hands,488);
+ assert.ok(buildTechnicalProfile(source.catalog,"P001").volatility>=0);
+ assert.equal(buildTechnicalProfile(source.catalog,"missing"),null);
+ assert.equal(model.counts.eat,5051);
+});
+test("V5.11 profile, recent comparison, technical trend, round detail and compact atlas render",()=>{
+ const overview=handAnalysisHtml(source);
+ for(const label of ["个人技术画像","近期表现对比","胡牌局数","实际吃分","自摸占比"])assert.ok(overview.includes(label),label);
+ const tech=handAnalysisHtml(source,{tab:"deep",deepGroup:"technical",technicalWindow:"10",player:"P002"});
+ assert.ok(tech.includes("跨场技术趋势"));assert.ok(tech.includes('data-ha-filter="technicalWindow"'));
+ const trend=handAnalysisHtml(source,{tab:"deep",deepGroup:"trend",match:"MOAP0080",trendHand:"1"});
+ assert.ok(trend.includes('data-ha-trend-hand="1"'));assert.ok(trend.includes("下一局"));assert.ok(trend.includes("得分牌手"));
+ const atlas=handAnalysisHtml(source,{tab:"fans",atlasView:"single",atlasPlayer:"P004",archiveSort:"income"});
+ assert.ok(atlas.includes("ha-atlas-single"));assert.ok(atlas.includes('data-ha-pattern-player="P004"'));assert.ok(!atlas.includes('data-ha-pattern-player="P001"'));
+ const all=handAnalysisHtml(source,{tab:"fans"});
+ assert.ok(all.includes('data-ha-pattern-player="P001"'));
+ for(const html of [overview,tech,trend,atlas])assert.ok(!/NaN|undefined/.test(html));
 });
