@@ -845,6 +845,8 @@ $("#handAnalysisContent")?.addEventListener("change",event=>{
   handAnalysisFilters={...handAnalysisFilters,[key]:control.value};
   if(["season","format","roster","match","player","patternMode","pattern","archiveScope","archiveMethod","archiveBand","archivePayer"].includes(key)){handAnalysisFilters.fanPage=1;handAnalysisFilters.highPage=1;}
   if(key==="patternMode")handAnalysisFilters.pattern="all";
+  if(key==="archivePayer"&&control.value!=="all")handAnalysisFilters.archiveMethod="点炮胡";
+  if(key==="archiveMethod"&&control.value==="自摸")handAnalysisFilters.archivePayer="all";
   if(key==="trendMatch"){handAnalysisFilters.trendHand="last";handAnalysisFilters.hiddenCurves=[];}
   if(["season","format","roster","match"].includes(key)){handAnalysisFilters.trendMatch="latest";handAnalysisFilters.trendHand="last";}
   renderHandAnalysis();

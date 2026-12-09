@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildHandCatalog,analyzeHands,selectHandCatalog,HAND_CHANNELS,analyzeFanPatterns,buildHandTrend} from "../hand-analysis-engine.js";
+import {buildHandCatalog,analyzeHands,selectHandCatalog,HAND_CHANNELS,analyzeFanPatterns,buildHandTrend,buildFanAtlas,filterFanArchive} from "../hand-analysis-engine.js";
 import {handAnalysisHtml,personalHandSummaryHtml} from "../hand-analysis.js";
 import {HAND_ARCHIVES} from "../match-hand-archive.js";
 import {approvedHandMatch} from "../approved-match66.js";
@@ -138,4 +138,43 @@ test("atlas uses a common scale across rows and shows active drilldown",()=>{
  const count=handAnalysisHtml(source,{tab:"fans",atlasMetric:"count"});
  const row=count.match(/<button[^>]+data-ha-pattern="屁胡"[^>]+data-ha-pattern-player="P004"[^>]*>[\s\S]*?<\/button>/)?.[0];
  assert.ok(row.includes("width:100.0%"));
+});
+
+test("main and side atlases reconcile counts and linked receipts independently",()=>{
+ const main=buildFanAtlas(model),side=buildFanAtlas(model,"side");
+ assert.equal(main.length,16);assert.equal(side.length,11);
+ assert.equal(main.reduce((s,r)=>s+r.count,0),470);
+ assert.equal(main.reduce((s,r)=>s+r.points,0),3803);
+ assert.deepEqual(main.reduce((a,r)=>(a[r.category]=(a[r.category]??0)+1,a),{}),{common:4,high:4,special:8});
+ for(const mode of ["main","side"])for(const r of buildFanAtlas(model,mode)){
+  const q=analyzeFanPatterns(model,r.name,mode);
+  assert.equal(r.count,q.rows.length);assert.equal(r.points,q.rows.reduce((s,e)=>s+e.income,0));
+  for(const p of q.grouped){assert.equal(r.players[p.id]?.count??0,p.count);assert.equal(r.players[p.id]?.points??0,p.income);}
+ }
+ const html=handAnalysisHtml(source,{tab:"fans",atlasMode:"side",atlasMetric:"points"});
+ assert.ok(html.includes("副番达成矩阵"));assert.ok(html.includes("副番关联收益不可跨行相加"));assert.ok(html.includes('data-ha-pattern="金钩钩"'));assert.ok(html.includes("is-leading"));assert.ok(!html.includes("单钓将"));
+});
+test("archive conditions intersect and high wins remain distinct from patterns",()=>{
+ const all=analyzeFanPatterns(model).rows;
+ assert.equal(filterFanArchive(all,{archiveScope:"high"}).length,61);
+ assert.equal(filterFanArchive(all,{archiveScope:"high",archiveMethod:"点炮胡"}).length,41);
+ const q=filterFanArchive(all,{archiveBand:"8-11",archivePayer:"P005"});
+ assert.deepEqual(q,all.filter(r=>r.value>=8&&r.value<=11&&r.method==="点炮胡"&&r.payers.includes("P005")));
+ assert.equal(filterFanArchive(all,{archiveMethod:"自摸",archivePayer:"P005"}).length,0);
+ const html=handAnalysisHtml(source,{tab:"fans",archiveScope:"high",archiveMethod:"点炮胡"});
+ assert.ok(html.includes("共 41 条匹配胡牌记录"));assert.ok(html.includes("牌型原始匹配 470 条"));
+ const unavailable=handAnalysisHtml(source,{tab:"fans",pattern:"不存在的牌型"});
+ assert.ok(unavailable.includes("当前无记录"));assert.ok(unavailable.includes("共 0 条匹配胡牌记录"));
+});
+test("fan page has three sections, one archive, coverage and sticky jump controls",()=>{
+ const html=handAnalysisHtml(source,{tab:"fans"});
+ for(const id of ["summary","special","archive"])assert.ok(html.includes('id="ha-fan-'+id+'"'));
+ assert.equal((html.match(/data-ha-filter="archiveScope"/g)||[]).length,1);
+ assert.ok(html.includes("主番覆盖率"));assert.ok(html.includes("12 / 16"));assert.ok(html.includes("75.00%"));
+ assert.ok(html.includes('data-ha-scroll="filters"'));
+ assert.ok(!html.includes("主番牌型分布"));
+ const risk=handAnalysisHtml(source,{tab:"records",recordTone:"risk"});
+ assert.ok(risk.includes("单手最低净积分"));assert.ok(risk.includes("单场最大回撤"));assert.ok(!risk.includes("单次最高番数"));
+ const neutral=handAnalysisHtml(source,{tab:"records",recordTone:"neutral"});
+ assert.ok(neutral.includes("一炮双响"));assert.ok(!neutral.includes("连续未胡牌"));
 });
