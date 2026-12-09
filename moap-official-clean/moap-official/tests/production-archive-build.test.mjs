@@ -34,6 +34,13 @@ test("production build ships the complete archive module graph",async()=>{
   assert.equal(analyzeHands(source.catalog).winEvents.length,470);
   assert.ok(personalHandSummaryHtml(source,"P001").includes("488局"));
   assert.ok(handAnalysisHtml(source,{tab:"fans"}).includes("牌型达成图鉴"));
+  const overviewHtml=handAnalysisHtml(source,{tab:"overview"});
+  assert.ok(overviewHtml.includes("个人技术画像"));
+  assert.ok(overviewHtml.includes("近期表现对比"));
+  assert.ok(overviewHtml.includes("杠花专项表现"));
+  assert.ok(!overviewHtml.includes("查看场次档案"));
+  assert.ok(!overviewHtml.includes("ha-fold"));
+  assert.equal(analyzeHands(source.catalog).counts.eat,5051);
   assert.ok((await readFile(join(tmp,"dist","index.html"),"utf8")).includes("/hand-analysis.css?v="+version));
   const appText=await readFile(join(tmp,"dist","app.js"),"utf8"),indexText=await readFile(join(tmp,"dist","index.html"),"utf8");
   assert.ok(appText.includes("./hand-analysis.js?v="+version));
