@@ -118,3 +118,24 @@ test("atlas drilldowns, filtered samples and source ledger remain intact",()=>{
  assert.ok(HAND_ARCHIVES.MOAP0080.hands[0].raw.includes("升哥"));
  const p=handAnalysisHtml(source,{tab:"fans",match:"MOAP0080",player:"P002"});assert.ok(p.includes("陈丰未参与当前范围"));
 });
+
+test("金钩钩 terminology is canonical without changing raw source or scoring",()=>{
+ const q=analyzeFanPatterns(model,"金钩钩","side"),legacy=analyzeFanPatterns(model,"单钓将","side");
+ assert.equal(q.rows.length,26);assert.deepEqual(q,legacy);
+ assert.deepEqual(q.grouped.map(p=>[p.id,p.count]),[["P003",11],["P001",5],["P004",5],["P002",4],["P005",1]]);
+ assert.equal(q.rows.reduce((s,r)=>s+r.income,0),240);
+ assert.ok(model.side.some(p=>p.name==="金钩钩"&&p.count===26&&p.points===26));
+ assert.ok(!model.side.some(p=>p.name==="单钓将"));
+ for(const m of source.catalog)for(const h of m.calc.hands)for(const e of h.breakdown)for(const f of e.fans??[])assert.ok(!f.name.includes("单钓将"));
+ assert.ok(Object.values(HAND_ARCHIVES).some(a=>a.hands.some(h=>h.raw.includes("单钓将"))));
+ for(const pattern of ["金钩钩","单钓将"]){const html=handAnalysisHtml(source,{tab:"fans",patternMode:"side",pattern});assert.ok(html.includes("共 26 条匹配胡牌记录"));assert.ok(!html.includes("单钓将"));}
+});
+test("atlas uses a common scale across rows and shows active drilldown",()=>{
+ const html=handAnalysisHtml(source,{tab:"fans",player:"P004",pattern:"屁胡",atlasMetric:"share"});
+ assert.ok(html.includes("0–100%尺度"));assert.ok(html.includes("合计次数"));
+ const button=html.match(/<button[^>]+aria-pressed="true"[^>]+data-ha-pattern="屁胡"[^>]+data-ha-pattern-player="P004"[^>]*>[\s\S]*?<\/button>/)?.[0];
+ assert.ok(button);assert.ok(button.includes("width:58.1%"));assert.ok(button.includes("58.12%"));
+ const count=handAnalysisHtml(source,{tab:"fans",atlasMetric:"count"});
+ const row=count.match(/<button[^>]+data-ha-pattern="屁胡"[^>]+data-ha-pattern-player="P004"[^>]*>[\s\S]*?<\/button>/)?.[0];
+ assert.ok(row.includes("width:100.0%"));
+});

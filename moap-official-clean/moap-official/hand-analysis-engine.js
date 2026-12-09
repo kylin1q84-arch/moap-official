@@ -1,12 +1,12 @@
 import { HAND_ARCHIVES } from "./match-hand-archive.js";
-import { calculateHandSettlement } from "./hand-settlement.js";
+import { calculateHandSettlement, displayFanName } from "./hand-settlement.js";
 import { approvedHandMatch } from "./approved-match66.js";
 import { matchFormatKey } from "./match-format.js";
 
 export const HAND_NAMES=Object.freeze({P001:"罗海泓",P002:"陈丰",P003:"陈毓圣",P004:"吴韬骏",P005:"陈荣升"});
 export const HAND_CHANNELS=["自摸","点炮胡","全明杠","暗杠","单点杠","花牌","独立调整"];
-const modifiers=new Set(["自摸","门前清","单钓将","金钩钩","海底捞月","杠上开花","花上胡"]);
-const canonicalFan=name=>String(name).replace(/（副番）|\(副番\)/g,"").trim().replace(/^金钩钩$/,"单钓将");
+const modifiers=new Set(["自摸","门前清","金钩钩","海底捞月","杠上开花","花上胡"]);
+const canonicalFan=name=>displayFanName(name).replace(/（副番）|\(副番\)/g,"").trim();
 const ratio=(n,d)=>d?n/d:null;
 const sum=xs=>xs.reduce((a,b)=>a+b,0);
 const emptyChannels=()=>Object.fromEntries(HAND_CHANNELS.map(k=>[k,{income:0,expense:0,count:0}]));
@@ -69,6 +69,7 @@ export function buildHandTrend(match){
  return {id,points,summaries,leaderChanges,splitAt:match.archive?.segments?Object.values(match.archive.segments)[0].hands.length:null,hasAdjustment:Object.values(adjustments).some(v=>v!==0)};
 }
 export function analyzeFanPatterns(model,pattern="all",mode="main",player="all"){
+ pattern=canonicalFan(pattern);
  const base=model.winEvents.filter(e=>player==="all"||e.id===player),rows=base.filter(e=>pattern==="all"||(mode==="side"?e.side.some(f=>f.name===pattern):e.main===pattern));
  const grouped=model.players.filter(p=>player==="all"||p.id===player).map(p=>{
   const es=rows.filter(e=>e.id===p.id),n=es.length;return {id:p.id,count:n,share:ratio(n,p.wins),self:es.filter(e=>e.method==="自摸").length,discard:es.filter(e=>e.method==="点炮胡").length,income:sum(es.map(e=>e.income)),avgFans:ratio(sum(es.map(e=>e.value)),n)};

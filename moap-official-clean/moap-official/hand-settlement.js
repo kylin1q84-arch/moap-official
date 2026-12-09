@@ -254,6 +254,7 @@ export function accumulateHandDirections(ids,hands){
  const totalEat=players.reduce((s,p)=>s+p.eat,0),totalEaten=players.reduce((s,p)=>s+p.eaten,0);
  return {eat,net,players,totalEat,totalEaten};
 }
+export const displayFanName=name=>String(name).replace(/单钓将/g,"金钩钩");
 export function calculateHandSettlement(archive){
  const ids=Object.keys(archive.officialScores);
  const is67=archive.matchId==="MOAP0067",is68=archive.matchId==="MOAP0068",is69=archive.matchId==="MOAP0069",is70=archive.matchId==="MOAP0070",is71=archive.matchId==="MOAP0071";
@@ -290,7 +291,7 @@ export function calculateHandSettlement(archive){
    if(archive.matchId==="MOAP0066"&&n===28)transferKind=isWin?"清一色自摸杠上开花（已确认）":"明杠（补录确认）";
    if(!Number.isInteger(unit)||unit<=0||!active.includes(recipient)||payers.some(p=>!active.includes(p)||p===recipient)){handIssues.push("无效番种或付款人");continue;}
    for(const payer of payers)post(payer,recipient,unit,transferKind);
-   breakdown.push({...event,recipient,payers,unit,label,points:unit*payers.length,totalFans:fans});
+   breakdown.push({...event,...(isWin?{fans:event.fans.map(f=>({...f,name:displayFanName(f.name)}))}:{}),recipient,payers,unit,label,points:unit*payers.length,totalFans:fans});
   }
   // The raw positive annotations are an independent per-player gross-credit check,
   // not the input to any scoring formula.
