@@ -132,7 +132,7 @@ function trendPanel(m,f){
  const match=m.selected.find(x=>x.id===f.trendMatch)??m.selected.at(-1);if(!match)return "";
  const t=m.trends[match.id],visible=match.roster.filter(id=>!(f.hiddenCurves??[]).includes(id)),n=t.points.length-1,hand=f.trendHand==="last"?n:Math.max(1,Math.min(n,Number(f.trendHand)||n)),point=t.points[hand];
  const controls='<div class="ha-pair-filters">'+selectHtml("trendMatch","走势场次",m.selected.map(x=>[x.id,"第"+Number(x.id.slice(4))+"场"]),match.id)+selectHtml("trendHand","查看节点",[["last","末局"],...t.points.slice(1).map(x=>[String(x.hand),"第"+x.hand+"局"])],f.trendHand==="last"?"last":String(hand))+'</div>';
- const evidence='<p class="ha-note">'+link(m,{matchId:match.id,hand},"查看第"+hand+"手结算明细")+(point.sitOutId?" · "+esc(name(point.sitOutId))+"场外":"")+'</p>';
+ const evidence='<p class="ha-note">'+link(m,{matchId:match.id,hand},"查看第"+hand+"局结算明细")+(point.sitOutId?" · "+esc(name(point.sitOutId))+"场外":"")+'</p>';
  const nodeTable=table(["牌手","本局变化","累计积分"],match.roster.map(id=>[esc(name(id)),point.sitOutId===id?"场外":signed(point.deltas[id]),signed(point.totals[id])]));
  const value=(v,k)=>signed(v)+(k?" · "+link(m,{matchId:match.id,hand:k},"第"+k+"局"):"");
  const summary=table(["牌手","最大单局变化","最高累计","最低累计","最大领先","积分回升","最大回撤","第一名逆转","最后5局","末局积分",...(t.hasAdjustment?["独立调整","正式积分"]:[])],t.summaries.map(r=>[esc(name(r.id)),value(r.swing,r.swingHand),value(r.high,r.highHand),value(r.low,r.lowHand),value(r.lead,r.leadHand),signed(r.comeback),value(r.drawdown,r.drawdownEnd),r.reversal?value(r.reversal,r.reversalHand):"—",signed(r.lastFive),signed(r.final),...(t.hasAdjustment?[signed(r.adjustment),signed(r.official)]:[])]));

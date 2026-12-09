@@ -27,8 +27,8 @@ test("peak match only, four/five split, empty filters and no fake metadata",()=>
 });
 test("four tabs render real data, record links and empty state",()=>{
  for(const tab of ["overview","fans","deep","records"]){
-  const html=handAnalysisHtml(source,{tab});assert.ok(html.includes("524手"));assert.ok(html.includes("data-ha-tab"));assert.ok(!html.includes("NaN"));assert.ok(!html.includes("undefined"));
-  assert.ok(handAnalysisHtml(source,{tab,match:"unknown"}).includes("暂无有效逐手档案"));
+  const html=handAnalysisHtml(source,{tab});assert.ok(html.includes("524局"));assert.ok(html.includes("data-ha-tab"));assert.ok(!html.includes("NaN"));assert.ok(!html.includes("undefined"));
+  assert.ok(handAnalysisHtml(source,{tab,match:"unknown"}).includes("暂无有效逐局档案"));
  }
  assert.ok(handAnalysisHtml(source,{tab:"records"}).includes("data-ha-jump"));
  assert.ok(handAnalysisHtml(source,{tab:"deep"}).includes("data-ha-pair-a"));
@@ -69,9 +69,9 @@ test("25 record types, ties and real discard-hand rates",()=>{
 });
 test("optimized UI renders scope, unique sort columns, pagination, heatmap and trend",()=>{
  const overview=handAnalysisHtml(source,{tab:"overview"});const header=overview.match(/<thead><tr>.*?<\/tr><\/thead>/)[0];
- assert.equal((header.match(/>胡牌率/g)||[]).length,1);assert.ok(overview.includes("当前筛选：15场 · 524手"));assert.ok(overview.includes("data-ha-reset"));
+ assert.equal((header.match(/>胡牌率/g)||[]).length,1);assert.ok(overview.includes("当前筛选：15场 · 524局"));assert.ok(overview.includes("data-ha-reset"));
  const fans=handAnalysisHtml(source,{tab:"fans",pattern:"屁胡"});assert.ok(fans.includes("共 182 条匹配胡牌记录"));assert.ok(fans.includes("data-ha-page-key"));
- const deep=handAnalysisHtml(source,{tab:"deep",match:"MOAP0073"});assert.ok(deep.includes("逐手积分走势"));assert.ok(deep.includes("ha-trend-hit"));assert.ok(deep.includes("独立调整"));
+ const deep=handAnalysisHtml(source,{tab:"deep",match:"MOAP0073"});assert.ok(deep.includes("逐局积分走势"));assert.ok(deep.includes("ha-trend-hit"));assert.ok(deep.includes("独立调整"));
  assert.ok(!handAnalysisHtml(source,{tab:"deep",match:"MOAP0080"}).includes("ha-color-6"));
  assert.ok(handAnalysisHtml(source,{tab:"deep",match:"MOAP0080",player:"P002"}).includes("陈丰未参与当前范围"));
  assert.ok(handAnalysisHtml(source,{tab:"records",recordGroup:"swing"}).includes("单场最大积分回升"));
@@ -85,7 +85,7 @@ test("official player names are shared across analysis and configurable by stabl
  const renamed=buildHandCatalog(matches,undefined,[{playerId:"P001",name:"正式姓名测试"}]);
  assert.ok(handAnalysisHtml(renamed).includes("正式姓名测试"));
  assert.equal(analyzeHands(renamed.catalog).players.find(p=>p.id==="P001").net,51);
- assert.ok(personalHandSummaryHtml(source,"P001").includes("488手"));
+ assert.ok(personalHandSummaryHtml(source,"P001").includes("488局"));
  assert.ok(personalHandSummaryHtml(source,"P001").includes("data-ha-personal"));
  assert.ok(personalHandSummaryHtml(source,"missing").includes("暂无"));
 });
@@ -174,7 +174,19 @@ test("fan page has three sections, one archive, coverage and sticky jump control
  assert.ok(html.includes('data-ha-scroll="filters"'));
  assert.ok(!html.includes("主番牌型分布"));
  const risk=handAnalysisHtml(source,{tab:"records",recordTone:"risk"});
- assert.ok(risk.includes("单手最低净积分"));assert.ok(risk.includes("单场最大回撤"));assert.ok(!risk.includes("单次最高番数"));
+ assert.ok(risk.includes("单局最低净积分"));assert.ok(risk.includes("单场最大回撤"));assert.ok(!risk.includes("单次最高番数"));
  const neutral=handAnalysisHtml(source,{tab:"records",recordTone:"neutral"});
  assert.ok(neutral.includes("一炮双响"));assert.ok(!neutral.includes("连续未胡牌"));
+});
+
+test("display vocabulary uses sessions and rounds without altering ledger totals",()=>{
+ for(const tab of ["overview","fans","deep","records"]){
+  const html=handAnalysisHtml(source,{tab,player:"P001"});
+  assert.ok(html.includes("524局"));
+  assert.ok(html.includes("488局"));
+  assert.ok(!/逐手|手数|单手|每百手|第\d+手|\d+手/.test(html));
+ }
+ const deep=handAnalysisHtml(source,{tab:"deep",match:"MOAP0073",deepGroup:"trend"});
+ assert.ok(deep.includes("逐局积分走势"));assert.ok(deep.includes("第71局"));assert.ok(deep.includes("最后5局"));
+ assert.equal(model.counts.hands,524);assert.equal(model.counts.wins,470);assert.equal(model.counts.eat,5051);
 });
