@@ -35,6 +35,12 @@ test("production build ships the complete archive module graph",async()=>{
   assert.ok(personalHandSummaryHtml(source,"P001").includes("488局"));
   assert.ok(handAnalysisHtml(source,{tab:"fans"}).includes("牌型达成图鉴"));
   assert.ok((await readFile(join(tmp,"dist","index.html"),"utf8")).includes("/hand-analysis.css?v="+version));
-  assert.ok((await readFile(join(tmp,"dist","app.js"),"utf8")).includes("./hand-analysis.js?v="+version));
+  const appText=await readFile(join(tmp,"dist","app.js"),"utf8"),indexText=await readFile(join(tmp,"dist","index.html"),"utf8");
+  assert.ok(appText.includes("./hand-analysis.js?v="+version));
+  assert.ok(appText.includes('["matches","比赛中心"]'));
+  assert.ok(appText.includes('["handanalysis","技术分析"]'));
+  assert.ok(indexText.includes('class="page-identity-title">比赛中心</h2>'));
+  assert.ok(indexText.includes('class="page-identity-title">技术分析</h2>'));
+  assert.ok(!/牌局分析中心|牌局中心/.test(appText+indexText));
  }finally{await rm(tmp,{recursive:true,force:true});}
 });
