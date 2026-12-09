@@ -10,6 +10,7 @@ import { fetchAllRows } from "./cloud-pagination.js";
 import { normalizeSeasonStatuses } from "./season-status.js";
 import { buildMatchInsights, matchRecordEvents, matchInsightsHtml } from "./match-insights.js";
 import { getHandArchive, matchHandArchiveHtml } from "./match-hands.js";
+import { buildHandCatalog, handAnalysisHtml, DEFAULT_HAND_FILTERS } from "./hand-analysis.js";
 import { currentCompetitionSeason, buildSeasonRace, seasonHonorSummaryHtml } from "./season-race.js";
 import { createDatasetCache, groupByMatchId, debounceLatest } from "./experience-runtime.js";
 import { renderAbilityProfile, goatDetailsHtml } from "./scoring-transparency.js";
@@ -110,23 +111,24 @@ const NAV = [
   ["status","状态中心"],
   ["player","个人中心"],
   ["matches","牌局中心"],
+  ["handanalysis","牌局分析中心"],
   ["rival","对位中心"],
   ["system","系统审计"],
   ["entry","录入牌局"]
 ];
 
 const NAV_GROUPS = [
-  {label:"数据",ids:["overview","records","status","player","matches","rival"]},
+  {label:"数据",ids:["overview","records","status","player","matches","handanalysis","rival"]},
   {label:"系统",ids:["system","entry"]}
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.9.8",
-  releaseStage:"第74至80场逐手档案",
+  version:"v5.10.0",
+  releaseStage:"牌局分析中心",
   releaseDate:"2026-12-09",
-  currentStatus:"第74至80场 · 223手完整档案",
+  currentStatus:"逐手数据 · 番种与技战术分析",
   certification:"LIVE DATA VERIFIED",
-  note:"新增第74至80场223手及892条逐手结算；第79、80场按复算修正成绩，保留原始数据及校准依据。"
+  note:"新增牌局分析中心四个子栏目，以已核验逐手档案自动计算，不改变正式成绩及原数据库。"
 });
 
 
@@ -827,12 +829,39 @@ $("#overviewSeasonHonors")?.addEventListener("click",event=>{
   }
 });
 
+const handAnalysisCache=createDatasetCache(2);
+let handAnalysisFilters={...DEFAULT_HAND_FILTERS};
+function renderHandAnalysis(){
+  const root=$("#handAnalysisContent");if(!root)return;
+  const source=handAnalysisCache.get(state,"archives",()=>buildHandCatalog(state.matches||[]));
+  root.innerHTML=handAnalysisHtml(source,handAnalysisFilters);
+  // Keep analysis controls native: they are rebuilt after filters change.
+  syncPremiumDropdowns();
+}
+$("#handAnalysisContent")?.addEventListener("change",event=>{
+  const control=event.target.closest("[data-ha-filter]");if(!control)return;
+  handAnalysisFilters={...handAnalysisFilters,[control.dataset.haFilter]:control.value};
+  const key=control.dataset.haFilter;
+  renderHandAnalysis();
+  $("#handAnalysisContent")?.querySelector('[data-ha-filter="'+key+'"]')?.focus({preventScroll:true});
+});
+$("#handAnalysisContent")?.addEventListener("click",event=>{
+  const tab=event.target.closest("[data-ha-tab]");
+  if(tab){handAnalysisFilters={...handAnalysisFilters,tab:tab.dataset.haTab};renderHandAnalysis();$("#handAnalysisContent")?.querySelector('[data-ha-tab="'+tab.dataset.haTab+'"]')?.focus({preventScroll:true});return;}
+  const pair=event.target.closest("[data-ha-pair-a]");
+  if(pair){handAnalysisFilters={...handAnalysisFilters,pairA:pair.dataset.haPairA,pairB:pair.dataset.haPairB};renderHandAnalysis();return;}
+  const jump=event.target.closest("[data-ha-jump]");if(!jump)return;
+  openMatchModal(jump.dataset.haJump);
+  const hand=Number(jump.dataset.haHand);
+  requestAnimationFrame(()=>{const root=$("#matchModalBody");const target=hand?root?.querySelector('[data-hand-number="'+hand+'"]'):root?.querySelector("#matchHandArchiveSection");target?.scrollIntoView({block:"start",behavior:"auto"});});
+});
 function renderViewContent(id){
   if(id==="overview") renderOverview();
   if(id==="records") renderRecords();
   if(id==="status") renderStatus();
   if(id==="player") renderPlayer();
   if(id==="matches") renderMatches(true);
+  if(id==="handanalysis") renderHandAnalysis();
   if(id==="rival") renderRival();
   if(id==="system") renderSystem();
 }
