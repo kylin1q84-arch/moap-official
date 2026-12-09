@@ -1,5 +1,5 @@
-import { HAND_NAMES,HAND_CHANNELS,buildHandCatalog,analyzeHands,analyzeFanPatterns } from "./hand-analysis-engine.js";
-export const DEFAULT_HAND_FILTERS={tab:"overview",season:"all",format:"all",roster:"all",match:"all",player:"all",metric:"winRate",metricGroup:"core",matrix:"count",pairA:"P001",pairB:"P003",patternMode:"main",pattern:"all",fanPage:1,highPage:1,recordGroup:"all",recordMode:"leaders",trendMatch:"latest",trendHand:"last",focusPlayer:"P001",atlasMetric:"count",deepGroup:"all",hiddenCurves:[]};
+import { HAND_NAMES,HAND_CHANNELS,buildHandCatalog,analyzeHands,analyzeFanPatterns,buildFanAtlas,filterFanArchive } from "./hand-analysis-engine.js";
+export const DEFAULT_HAND_FILTERS={tab:"overview",season:"all",format:"all",roster:"all",match:"all",player:"all",metric:"winRate",metricGroup:"core",matrix:"count",pairA:"P001",pairB:"P003",patternMode:"main",pattern:"all",fanPage:1,highPage:1,recordGroup:"all",recordMode:"leaders",trendMatch:"latest",trendHand:"last",focusPlayer:"P001",atlasMetric:"count",atlasMode:"main",atlasCategory:"all",archiveScope:"all",archiveMethod:"all",archiveBand:"all",archivePayer:"all",recordTone:"all",deepGroup:"all",hiddenCurves:[]};
 function createRenderer(names){
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const name=id=>names[id]??HAND_NAMES[id]??id;
@@ -56,59 +56,54 @@ function overview(m,f){
 function winTable(m,rows){return table(["牌局","牌手","番种拆解","方式","点炮方","番数","收益"],rows.map(r=>[link(m,r),esc(name(r.id)),esc(r.fans.map(f=>f.name+f.fans+"番").join("＋")),esc(r.method),r.method==="点炮胡"?esc(name(r.payers[0])):"—",r.value,r.income]));}
 function patternButtons(rows,mode,f){return '<div class="ha-toggles">'+sortPatterns(rows).map(r=>'<button class="ha-toggle" type="button" data-ha-pattern="'+esc(r.name)+'" data-ha-pattern-mode="'+mode+'" aria-pressed="'+(f.pattern===r.name&&f.patternMode===mode)+'">'+esc(r.name)+'</button>').join("")+'</div>';}
 function atlasPanel(m,f){
+ const mode=f.atlasMode==="side"?"side":"main",side=mode==="side",label=side?"副番":"主番";
  const key=["count","share","points"].includes(f.atlasMetric)?f.atlasMetric:"count";
- const patterns=sortPatterns(m.main),players=m.players,totalWins=m.counts.wins??0;
- const top=patterns[0];
- const topShare=top&&totalWins?pct(top.count/totalWins):"—";
- const metricOptions=[["count","次数"],["share","个人胡牌占比"],["points","胡牌收益"]];
+ const allPatterns=sortPatterns(buildFanAtlas(m,mode)),players=m.players,totalWins=m.counts.wins??0;
+ const category=side?"all":f.atlasCategory??"all",patterns=allPatterns.filter(r=>category==="all"||r.category===category);
+ const top=allPatterns[0],topShare=top&&totalWins?pct(top.count/totalWins):"—";
+ const metricOptions=[["count","次数"],["share","个人胡牌占比"],["points","关联胡牌收益"]];
  const summary='<div class="ha-atlas-summary">'+
-  '<article><span>牌局覆盖</span><strong>'+m.counts.matches+'场</strong><small>'+m.counts.hands+'手逐手记录 · 当前筛选范围</small></article>'+
-  '<article><span>胡牌人次</span><strong>'+totalWins+'</strong><small>包含一炮双响的获胜人次</small></article>'+
-  '<article><span>主番种类</span><strong>'+patterns.length+'种</strong><small>每次胡牌按最高主番归类一次</small></article>'+
-  '<article class="is-featured"><span>最高频主番</span><strong>'+esc(top?.name??"暂无")+'</strong><small>'+(top?top.count+'次 · 占总胡牌 '+topShare:"当前范围暂无胡牌记录")+'</small></article>'+
- '</div>';
- const toolbar='<div class="ha-atlas-toolbar"><div class="ha-atlas-intro"><strong>主番分布矩阵</strong><small>全员矩阵 · 当前场次筛选范围；次数和收益色条采用整张矩阵统一尺度，占比采用0–100%尺度。</small></div>'+
-  selectHtml("atlasMetric","展示指标",metricOptions,key)+'</div>';
- if(!patterns.length)return panel("牌型达成图鉴","按每次胡牌的最高主番归类；单元格可点击查看对应牌手的逐手记录。",summary+toolbar+empty("当前筛选范围暂无主番记录。"));
- const maxGlobal=Math.max(1,...patterns.map(r=>r.count));
- const metricMax=key==="share"?1:Math.max(1,...patterns.flatMap(r=>players.map(p=>key==="points"?(p.main[r.name]?.points??0):(p.main[r.name]?.count??0))));
- const head='<thead><tr><th scope="col">主番牌型</th><th scope="col">合计次数</th>'+
-  players.map(p=>'<th scope="col"><span>'+esc(name(p.id))+'</span><small>胡牌 '+p.wins+' 次</small></th>').join('')+
-  '</tr></thead>';
+  '<article><span>牌局覆盖</span><strong>'+m.counts.matches+'场</strong><small>'+m.counts.hands+'手 · 当前场次筛选</small></article>'+
+  '<article><span>胡牌人次</span><strong>'+totalWins+'</strong><small>一炮双响分别计入</small></article>'+
+  '<article><span>'+label+'种类</span><strong>'+allPatterns.length+'种</strong><small>当前范围已达成</small></article>'+
+  '<article class="is-featured"><span>最高频'+label+'</span><strong>'+esc(top?.name??"暂无")+'</strong><small>'+(top?top.count+'次 · 占总胡牌 '+topShare:"暂无记录")+'</small></article></div>';
+ const toolbar='<div class="ha-atlas-toolbar"><div class="ha-atlas-intro"><strong>'+label+'达成矩阵</strong><small>全员对比 · 次数和收益使用整张矩阵统一尺度，占比采用0–100%尺度；金色标记行内并列最高值。</small></div>'+selectHtml("atlasMetric","展示指标",metricOptions,key)+'</div>'+
+  '<div class="ha-atlas-options">'+toggles("data-ha-atlas-mode",[["main","主番"],["side","副番"]],mode)+(side?"":toggles("data-ha-atlas-category",[["all","全部牌型"],["common","1–3番 · 基础"],["high","4–7番 · 高番"],["special","8番及以上 · 特殊高番"]],category))+'</div>';
+ const desc=side?"同一胡牌可有多个副番，次数与关联收益不可跨行相加；收益为包含该副番的完整胡牌收入。":"每次胡牌归入最高主番；分类依据当前样本中该主番的最高实际番值，不含其他副番。";
+ if(!patterns.length)return panel("牌型达成图鉴",desc,summary+toolbar+empty("当前筛选范围暂无该类番种记录。"));
+ const raw=(r,p)=>key==="share"?(rate(r.players[p.id]?.count??0,p.wins)??0):key==="points"?(r.players[p.id]?.points??0):(r.players[p.id]?.count??0);
+ const maxGlobal=Math.max(1,...allPatterns.map(r=>r.count)),metricMax=key==="share"?1:Math.max(1,...allPatterns.flatMap(r=>players.map(p=>raw(r,p))));
+ const head='<thead><tr><th scope="col">'+label+'牌型</th><th scope="col">合计次数</th>'+players.map(p=>'<th scope="col"><span>'+esc(name(p.id))+'</span><small>胡牌 '+p.wins+' 次</small></th>').join('')+'</tr></thead>';
  const body=patterns.map((r,index)=>{
-  const totalWidth=Math.max(0,Math.min(100,r.count/maxGlobal*100));
-  const total='<div class="ha-atlas-total"><strong>'+r.count+'次</strong><small>'+pct(rate(r.count,totalWins))+' · 胡牌占比</small><span class="ha-atlas-track"><i style="width:'+totalWidth.toFixed(1)+'%"></i></span></div>';
+  const rowMax=Math.max(0,...players.map(p=>raw(r,p)));
+  const total='<div class="ha-atlas-total"><strong>'+r.count+'次</strong><small>'+pct(rate(r.count,totalWins))+' · 胡牌占比</small><span class="ha-atlas-track"><i style="width:'+(100*r.count/maxGlobal).toFixed(1)+'%"></i></span></div>';
   const cells=players.map(p=>{
-   const v=p.main[r.name],n=v?.count??0,points=v?.points??0,share=rate(n,p.wins);
-   const raw=key==="share"?(share??0):key==="points"?points:n;
-   const width=Math.max(0,Math.min(100,raw/metricMax*100));
-   const value=key==="share"?pct(share):key==="points"?points+"分":n+"次";
-   const sub=key==="count"?"个人占比 "+pct(share):n+"次主番胡牌";
+   const v=r.players[p.id],n=v?.count??0,points=v?.points??0,share=rate(n,p.wins),value=key==="share"?pct(share):key==="points"?points+"分":n+"次",width=100*raw(r,p)/metricMax;
+   const leading=rowMax>0&&raw(r,p)===rowMax,pressed=f.player===p.id&&f.patternMode===mode&&f.pattern===r.name;
+   const sub=key==="count"?"个人占比 "+pct(share):n+"次"+label+"胡牌";
    const title=name(p.id)+" · "+r.name+" · "+n+"次 · 占本人胡牌 "+pct(share)+" · 胡牌收益 "+points+"分";
-   return '<td><button type="button" class="ha-atlas-cell '+(n?"":"is-zero")+'" aria-pressed="'+(f.player===p.id&&f.patternMode==="main"&&f.pattern===r.name)+'" title="'+esc(title)+'" aria-label="'+esc(title)+'" data-ha-pattern="'+esc(r.name)+'" data-ha-pattern-mode="main" data-ha-pattern-player="'+esc(p.id)+'"><strong>'+esc(value)+'</strong><small>'+esc(sub)+'</small><span class="ha-atlas-track"><i style="width:'+width.toFixed(1)+'%"></i></span></button></td>';
+   return '<td><button type="button" class="ha-atlas-cell '+(n?(leading?"is-leading":""):"is-zero")+'" aria-pressed="'+pressed+'" title="'+esc(title)+'" aria-label="'+esc(title)+'" data-ha-pattern="'+esc(r.name)+'" data-ha-pattern-mode="'+mode+'" data-ha-pattern-player="'+esc(p.id)+'"><strong>'+esc(value)+'</strong><small>'+esc(sub)+'</small><span class="ha-atlas-track"><i style="width:'+width.toFixed(1)+'%"></i></span></button></td>';
   }).join('');
-  return '<tr><th scope="row"><div class="ha-atlas-row-label"><span class="ha-atlas-rank '+(index===0?"is-top":"")+'">'+String(index+1).padStart(2,"0")+'</span><span><strong>'+esc(r.name)+'</strong><small>'+(index===0?"当前最高频":"主番牌型")+'</small></span></div></th><td>'+total+'</td>'+cells+'</tr>';
+  return '<tr><th scope="row"><div class="ha-atlas-row-label"><span class="ha-atlas-rank '+(r===top?"is-top":"")+'">'+String(allPatterns.indexOf(r)+1).padStart(2,"0")+'</span><span><strong>'+esc(r.name)+'</strong><small>'+(side?"附加番":r.maxBaseFans+"番 · 主番")+'</small></span></div></th><td>'+total+'</td>'+cells+'</tr>';
  }).join('');
- const matrix='<div class="ha-atlas-scroll"><table class="ha-atlas-table">'+head+'<tbody>'+body+'</tbody></table></div>';
- const note='<p class="ha-atlas-footnote">0表示当前筛选范围内暂无记录，不代表生涯从未达成。点击任意牌手数据，可查看对应胡牌档案。</p>';
- return panel("牌型达成图鉴","按每次胡牌的最高主番归类；单元格可点击查看对应牌手的逐手记录。",summary+toolbar+matrix+note);
+ return panel("牌型达成图鉴",desc,summary+toolbar+'<div class="ha-atlas-scroll"><table class="ha-atlas-table">'+head+'<tbody>'+body+'</tbody></table></div><p class="ha-atlas-footnote">0仅代表当前范围未达成；点击数据查看对应牌手胡牌档案。'+(side?"副番关联收益不可跨行相加。":"")+'</p>');
 }
 function fans(m,f){
  const p=m.players.find(x=>x.id===f.player);
  if(f.player!=="all"&&!p)return empty(name(f.player)+"未参与当前范围的牌局。");
- const main=p?Object.values(p.main):m.main,side=p?Object.values(p.side):m.side,n=p?p.wins:m.counts.wins;
  const mode=f.patternMode==="side"?"side":"main";
  const options=sortPatterns(mode==="side"?m.side:m.main).map(x=>[x.name,x.name]),requested=String(f.pattern??"all").replace(/单钓将/g,"金钩钩"),pattern=options.some(([v])=>v===requested)?requested:"all";
- const query=analyzeFanPatterns(m,pattern,mode,f.player),page=pageSlice(query.rows,f.fanPage),high=m.high.filter(r=>f.player==="all"||r.id===f.player),hp=pageSlice(high,f.highPage,15);
+ const query=analyzeFanPatterns(m,pattern,mode,f.player),archive=filterFanArchive(query.rows,f),page=pageSlice(archive,f.fanPage,20);
  const filters='<div class="ha-pair-filters">'+selectHtml("patternMode","番种类别",[["main","主番"],["side","副番"]],mode)+selectHtml("pattern","牌型",[["all","全部牌型"],...options],pattern)+'</div>';
  const rank=table(["牌手","次数","个人胡牌占比","自摸","点炮胡","收益","平均番数"],query.grouped.map(r=>[esc(name(r.id)),r.count,pct(r.share),r.self,r.discard,r.income,decimal(r.avgFans)]));
- const profiles=m.players.map(x=>[esc(name(x.id)),esc(sortPatterns(Object.values(x.main))[0]?.name??"—"),esc(Object.values(x.main).sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name))[0]?.name??"—"),decimal(x.avgFans),pct(x.highRate),x.maxFans||"—"]);
- return atlasPanel(m,f)+panel("主番牌型分布","每次胡牌按最高主番归类一次。选择牌型查询对应胡牌记录；收益为原始胡牌收益。",bars(main,n,true,false,"main"))+
- panel("副番专项","附加番独立统计，占比以胡牌人次为分母，合计可超过100%。",bars(side,n,false,false,"side"))+
- panel("牌型专项榜与胡牌档案","占比为该牌手该类胡牌次数÷本人全部胡牌人次；收益包含完整胡牌收益。",filters+rank+'<p class="ha-note">共 '+query.rows.length+' 条匹配胡牌记录</p>'+winTable(m,page.items)+pager("fanPage",page.page,page.n))+
- panel("有效番数区间分布","按每次胡牌全部有效番数（含副番）统计；不随牌型选择变化。",bars(query.bands,query.total,false,true))+
- panel("个人牌型画像","高番胡牌定义为有效番数≥8番。",table(["牌手","最常胡牌型","最高收益牌型","平均番数","高番占比","最高番数"],profiles))+
- panel("高番胡牌档案","共 "+high.length+" 次 · 按有效番数降序。",winTable(m,hp.items)+pager("highPage",hp.page,hp.n));
+ const profiles=(p?[p]:m.players).map(x=>{const achieved=Object.keys(x.main).length,side=Object.keys(x.side).length;return [esc(name(x.id)),achieved+" / "+m.main.length,pct(rate(achieved,m.main.length)),side+" / "+m.side.length,esc(sortPatterns(Object.values(x.main))[0]?.name??"—"),esc(Object.values(x.main).sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name))[0]?.name??"—"),decimal(x.avgFans),pct(x.highRate),x.maxFans||"—"];});
+ const bandOptions=[["all","全部番数"],["1-3","1–3番"],["4-7","4–7番"],["8-11","8–11番"],["12-15","12–15番"],["16+","16番及以上"]];
+ const archiveFilters='<div class="ha-archive-filters">'+selectHtml("archiveScope","档案范围",[["all","全部胡牌"],["high","高番胡牌（≥8番）"]],f.archiveScope)+selectHtml("archiveMethod","胡牌方式",[["all","全部方式"],["自摸","自摸"],["点炮胡","点炮胡"]],f.archiveMethod)+selectHtml("archiveBand","有效番数",bandOptions,f.archiveBand)+selectHtml("archivePayer","点炮方",[["all","全部牌手"],...m.players.map(q=>[q.id,name(q.id)])],f.archivePayer)+'</div>';
+ const section=(id,label,html)=>'<section class="ha-fan-section" id="ha-fan-'+id+'" aria-label="'+label+'"><h3 class="ha-fan-section-title">'+label+'</h3>'+html+'</section>';
+ const nav='<nav class="ha-fan-jumpbar" aria-label="番种图鉴分区"><button type="button" data-ha-scroll="filters">筛选条件 ↑</button><button type="button" data-ha-scroll="summary">番种总览</button><button type="button" data-ha-scroll="special">牌型专项</button><button type="button" data-ha-scroll="archive">胡牌档案</button></nav>';
+ return nav+section("summary","番种总览",atlasPanel(m,f)+panel("有效番数区间分布","按每次胡牌全部有效番数（含副番）统计；随个人对象变化，不受单一牌型或档案筛选影响。",bars(query.bands,query.total,false,true)))+
+ section("special","牌型专项",panel("牌型专项榜","占比为该牌手该类胡牌次数÷本人全部胡牌人次；收益包含完整胡牌收益。下方档案条件不影响本榜。",filters+rank)+panel("个人牌型画像","覆盖率＝本人已达成主番种类÷当前场次范围内全员已达成主番种类，并非完整麻将番种覆盖率。高番定义为有效番数≥8番。",table(["牌手","已达成主番","主番覆盖率","已达成副番","最常胡牌型","最高收益牌型","平均番数","高番占比","最高番数"],profiles)))+
+ section("archive","胡牌档案",panel("全部与高番胡牌档案","沿用上方牌手及牌型筛选；高番档案按番数降序，其他按场次和手数倒序。点炮方仅匹配点炮胡。",archiveFilters+'<p class="ha-note">共 '+archive.length+' 条匹配胡牌记录'+(archive.length!==query.rows.length?" · 牌型原始匹配 "+query.rows.length+" 条":"")+'</p>'+winTable(m,page.items)+pager("fanPage",page.page,page.n)));
 }
 function waterfall(p,channels){
  const values=channels.map(k=>p.channels[k].income-p.channels[k].expense),ends=[0];
@@ -179,13 +174,13 @@ function deep(m,f){
  return nav+({trend:()=>trendPanel(m,f),income:()=>netPanel+incomePanel+focusPanel,pair:()=>matrixPanel+pairPanel,all:()=>netPanel+trendPanel(m,f)+incomePanel+focusPanel+matrixPanel+pairPanel}[group]??(()=>netPanel))();
 }
 function records(m,f){
- const chosen=recordGroups[f.recordGroup],defs=chosen?allRecords.filter(([k])=>chosen.includes(k)):allRecords,limit=f.recordMode==="top5"?5:1;
+ const chosen=recordGroups[f.recordGroup],risk=new Set(["singleLoss","singleDiscardLoss","streakNoWin","drawdown"]),neutral=new Set(["double"]),tone=f.recordTone??"all",defs=allRecords.filter(([k])=>(!chosen||chosen.includes(k))&&(tone==="all"||(tone==="risk"?risk.has(k):tone==="neutral"?neutral.has(k):!risk.has(k)&&!neutral.has(k)))),limit=f.recordMode==="top5"?5:1;
  const cards=defs.map(([key,title,unit])=>{
   const rows=m.rankRecords(key,f.player,limit);
   const items=rows.map(r=>'<li><span class="ha-record-rank">'+r.rank+'</span><div><strong>'+esc(name(r.id)+(key==="double"?"（点炮方）":""))+'</strong><small>'+link(m,r)+(r.winnerIds?' · '+esc(r.winnerIds.map(name).join("、")):r.label?' · '+esc(r.label):"")+'</small></div><b>'+esc(unit==="%"?pct(r.value):r.value+unit)+'</b></li>').join("");
   return '<article class="ha-record"><h4>'+esc(title)+'</h4>'+(rows.length?'<ol>'+items+'</ol>':empty("暂无纪录"))+'</article>';
  }).join("");
- return panel("逐手与单场专项纪录","相同成绩并列；默认展示纪录保持者，前5名保留并列。百分比至少参与15手。连续纪录场外跳过、跨场重置；积分回升与回撤不含独立调整；逆转以正式最终第一名为资格，落后分差按逐手累计积分计算。",toggles("data-ha-record-group",recordGroupOptions,f.recordGroup)+toggles("data-ha-record-mode",[["leaders","纪录保持者"],["top5","前5名（含并列）"]],f.recordMode)+'<div class="ha-record-grid">'+cards+'</div>');
+ return panel("逐手与单场专项纪录","相同成绩并列；默认展示纪录保持者，前5名保留并列。百分比至少参与15手。连续纪录场外跳过、跨场重置；积分回升与回撤不含独立调整；逆转以正式最终第一名为资格，落后分差按逐手累计积分计算。",toggles("data-ha-record-tone",[["all","全部纪录"],["positive","正向表现"],["risk","风险与损失"],["neutral","特殊事件"]],f.recordTone)+toggles("data-ha-record-group",recordGroupOptions,f.recordGroup)+toggles("data-ha-record-mode",[["leaders","纪录保持者"],["top5","前5名（含并列）"]],f.recordMode)+'<div class="ha-record-grid">'+(cards||empty("当前分类暂无纪录项目。"))+'</div>');
 }
 
 function handAnalysisHtml(source,filters=DEFAULT_HAND_FILTERS){
@@ -195,10 +190,10 @@ function handAnalysisHtml(source,filters=DEFAULT_HAND_FILTERS){
  const coverage='<div class="ha-coverage"><strong>数据覆盖：'+esc(range)+' · '+all.length+'场 · '+allHands+'手</strong><b class="ha-current-scope">当前筛选：'+model.counts.matches+'场 · '+model.counts.hands+'手 · '+model.counts.wins+'次胡牌</b><small>未收录逐手档案的历史比赛不计入分析。'+(verified!==all.length?' 正式成绩已关联 '+verified+'/'+all.length+' 场；其余按已核验独立档案展示。':'')+(source.issues.length?' '+source.issues.length+'场未通过验证，已排除。':'')+'</small></div>';
  const controls='<div class="ha-filters">'+selectHtml("season","赛季",[["all","全部赛季"],...seasons.map(s=>[s,s])],f.season)+selectHtml("roster","人数",[["all","全部人数"],["4","四人局"],["5","五人轮换局"]],f.roster)+selectHtml("format","赛制",[["all","全部赛制"],["regular","常规局"],["split_long","巅峰赛"]],f.format)+selectHtml("match","场次",[["all","全部收录场次"],...all.map(x=>[x.id,"第"+Number(x.id.slice(4))+"场"])],f.match)+selectHtml("player","个人分析对象",[["all","全员"],...[...new Set(all.flatMap(x=>x.roster))].map(id=>[id,name(id)])],f.player)+'</div>';
  const personal=model.players.find(p=>p.id===f.player);const sample=f.player!=="all"?'<p class="ha-note ha-personal-sample">'+esc(name(f.player))+" · 个人样本："+(personal?personal.matches+"场 · "+personal.hands+"手 · "+personal.wins+"次胡牌":"未参与当前范围")+'</p>':"";
- const note='<div class="ha-filter-note"><p class="ha-note">牌手选择用于番种、收益与个人纪录；总览及对位矩阵保留全员比较。</p><button type="button" class="ha-toggle" data-ha-reset>重置筛选</button></div>';
+ const note='<div class="ha-filter-note"><p class="ha-note">牌手选择用于牌型专项、番数区间、收益与个人纪录；达成矩阵、总览及对位矩阵保留全员比较。</p><button type="button" class="ha-toggle" data-ha-reset>重置筛选</button></div>';
  const nav='<nav class="ha-tabs" aria-label="牌局分析子栏目">'+tabs.map(([id,t])=>'<button type="button" data-ha-tab="'+id+'" aria-pressed="'+(f.tab===id)+'">'+t+'</button>').join("")+'</nav>';
  const body=!model.selected.length?empty():({overview,fans,deep,records}[f.tab]??overview)(model,f);
- return coverage+controls+sample+note+nav+'<div class="ha-body">'+body+'</div>';
+ return coverage+'<div id="ha-fan-filters">'+controls+sample+note+'</div>'+nav+'<div class="ha-body">'+body+'</div>';
 }
 return handAnalysisHtml;
 }

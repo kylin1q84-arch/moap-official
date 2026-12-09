@@ -123,12 +123,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.10.2",
-  releaseStage:"规范与联动优化版",
+  version:"v5.10.3",
+  releaseStage:"番种图鉴整合版",
   releaseDate:"2026-12-09",
-  currentStatus:"正式姓名 · 专项对位 · 个人中心联动",
+  currentStatus:"金钩钩 · 主副番图鉴 · 胡牌档案",
   certification:"LIVE DATA VERIFIED",
-  note:"统一正式姓名与统计术语，新增牌型达成图鉴、对位效率、走势回撤和逆转纪录、个人中心联动；正式成绩与原始档案不变。"
+  note:"统一金钩钩名称，整合番种总览、牌型专项及胡牌档案，新增主副番矩阵、档案多条件筛选和纪录分类；正式成绩与原始档案不变。"
 });
 
 
@@ -843,7 +843,7 @@ $("#handAnalysisContent")?.addEventListener("change",event=>{
   const control=event.target.closest("[data-ha-filter]");if(!control)return;
   const key=control.dataset.haFilter;
   handAnalysisFilters={...handAnalysisFilters,[key]:control.value};
-  if(["season","format","roster","match","player","patternMode","pattern"].includes(key)){handAnalysisFilters.fanPage=1;handAnalysisFilters.highPage=1;}
+  if(["season","format","roster","match","player","patternMode","pattern","archiveScope","archiveMethod","archiveBand","archivePayer"].includes(key)){handAnalysisFilters.fanPage=1;handAnalysisFilters.highPage=1;}
   if(key==="patternMode")handAnalysisFilters.pattern="all";
   if(key==="trendMatch"){handAnalysisFilters.trendHand="last";handAnalysisFilters.hiddenCurves=[];}
   if(["season","format","roster","match"].includes(key)){handAnalysisFilters.trendMatch="latest";handAnalysisFilters.trendHand="last";}
@@ -855,7 +855,11 @@ $("#handAnalysisContent")?.addEventListener("click",event=>{
   if(target.closest("[data-ha-reset]")){handAnalysisFilters={...DEFAULT_HAND_FILTERS,tab:handAnalysisFilters.tab};renderHandAnalysis();return;}
   const group=target.closest("[data-ha-metric-group]");if(group){const groupKey=group.dataset.haMetricGroup;const defaults={core:"winRate",attack:"wins",defense:"discardRate",efficiency:"per100Net"};handAnalysisFilters={...handAnalysisFilters,metricGroup:groupKey,metric:defaults[groupKey]??"winRate"};renderHandAnalysis();return;}
   const sort=target.closest("[data-ha-sort]");if(sort){handAnalysisFilters={...handAnalysisFilters,metric:sort.dataset.haSort};renderHandAnalysis();return;}
-  const pattern=target.closest("[data-ha-pattern]");if(pattern){handAnalysisFilters={...handAnalysisFilters,patternMode:pattern.dataset.haPatternMode,pattern:pattern.dataset.haPattern,player:pattern.dataset.haPatternPlayer??handAnalysisFilters.player,fanPage:1,highPage:1};renderHandAnalysis();$("#handAnalysisContent")?.querySelector('[data-ha-filter="pattern"]')?.scrollIntoView({block:"center",behavior:"auto"});return;}
+  const scroll=target.closest("[data-ha-scroll]");if(scroll){const section=scroll.dataset.haScroll;if(["filters","summary","special","archive"].includes(section))$("#ha-fan-"+section)?.scrollIntoView({block:"start",behavior:"auto"});return;}
+  const atlasMode=target.closest("[data-ha-atlas-mode]");if(atlasMode){handAnalysisFilters={...handAnalysisFilters,atlasMode:atlasMode.dataset.haAtlasMode,atlasCategory:"all"};renderHandAnalysis();$("#handAnalysisContent")?.querySelector('[data-ha-atlas-mode="'+atlasMode.dataset.haAtlasMode+'"]')?.focus({preventScroll:true});return;}
+  const atlasCategory=target.closest("[data-ha-atlas-category]");if(atlasCategory){handAnalysisFilters={...handAnalysisFilters,atlasCategory:atlasCategory.dataset.haAtlasCategory};renderHandAnalysis();$("#handAnalysisContent")?.querySelector('[data-ha-atlas-category="'+atlasCategory.dataset.haAtlasCategory+'"]')?.focus({preventScroll:true});return;}
+  const tone=target.closest("[data-ha-record-tone]");if(tone){handAnalysisFilters={...handAnalysisFilters,recordTone:tone.dataset.haRecordTone,recordGroup:"all"};renderHandAnalysis();return;}
+  const pattern=target.closest("[data-ha-pattern]");if(pattern){handAnalysisFilters={...handAnalysisFilters,patternMode:pattern.dataset.haPatternMode,pattern:pattern.dataset.haPattern,player:pattern.dataset.haPatternPlayer??handAnalysisFilters.player,atlasMode:pattern.dataset.haPatternMode,archiveScope:"all",archiveMethod:"all",archiveBand:"all",archivePayer:"all",fanPage:1,highPage:1};renderHandAnalysis();$("#ha-fan-archive")?.scrollIntoView({block:"start",behavior:"auto"});return;}
   const page=target.closest("[data-ha-page-key]");if(page&&!page.disabled){handAnalysisFilters={...handAnalysisFilters,[page.dataset.haPageKey]:Number(page.dataset.haPage)};renderHandAnalysis();return;}
   const rg=target.closest("[data-ha-record-group]");if(rg){handAnalysisFilters={...handAnalysisFilters,recordGroup:rg.dataset.haRecordGroup};renderHandAnalysis();return;}
   const rm=target.closest("[data-ha-record-mode]");if(rm){handAnalysisFilters={...handAnalysisFilters,recordMode:rm.dataset.haRecordMode};renderHandAnalysis();return;}
