@@ -30,7 +30,7 @@ export function approvedMatch67(){
  if(!calc.complete||!calc.conservation||calc.directions.totalEat!==372||!Object.entries(APPROVED_MATCH67_SCORES).every(([id,v])=>calc.totals[id]===v))throw Error("Match 67 approved ledger mismatch");
  return {scores:APPROVED_MATCH67_SCORES,netDirections:calc.ids.flatMap(from=>calc.ids.filter(to=>to!==from).map(to=>({fromPlayerId:from,toPlayerId:to,points:calc.directions.net.get(from+"|"+to),eatPoints:calc.directions.eat.get(from+"|"+to),eatenPoints:calc.directions.eat.get(to+"|"+from)})))};
 }
-export function approvedHandMatch(id){return id==="MOAP0066"?approvedMatch66():id==="MOAP0067"?approvedMatch67():id==="MOAP0068"?approvedMatch68():id==="MOAP0069"?approvedMatch69():id==="MOAP0070"?approvedMatch70():id==="MOAP0071"?approvedMatch71():id==="MOAP0072"?approvedMatch72():id==="MOAP0073"?approvedMatch73():null;}
+export function approvedHandMatch(id){return id==="MOAP0066"?approvedMatch66():id==="MOAP0067"?approvedMatch67():id==="MOAP0068"?approvedMatch68():id==="MOAP0069"?approvedMatch69():id==="MOAP0070"?approvedMatch70():id==="MOAP0071"?approvedMatch71():id==="MOAP0072"?approvedMatch72():id==="MOAP0073"?approvedMatch73():Object.hasOwn(LATE_EXPECTED,id)?approvedLateMatch(id):null;}
 export function applyApprovedMatch67(db){
  const m=db.matches.find(r=>r.id==="MOAP0067");
  if(!m||m.status!=="official"||m.isSplitSession)return db;
@@ -168,4 +168,291 @@ export function applyApprovedMatch73(db,segments=[]){
   if(!s||!sameApprovedScores(s.results,a.officialScores,null)||s.matchups.length!==a.officialDirections.length||!a.officialDirections.every(r=>s.matchups.some(x=>x.from_player_id===r.fromPlayerId&&x.to_player_id===r.toPlayerId&&Number(x.points)===r.points)))return db;
  }
  return applyNewLedger(db,m,approved,"P004");
+}
+
+const LATE_EXPECTED=Object.freeze({
+  "MOAP0074": [
+    27,
+    260,
+    296,
+    [
+      [
+        0,
+        15,
+        18,
+        32
+      ],
+      [
+        -15,
+        0,
+        3,
+        -8
+      ],
+      [
+        -18,
+        -3,
+        0,
+        -6
+      ],
+      [
+        -32,
+        8,
+        6,
+        0
+      ]
+    ]
+  ],
+  "MOAP0075": [
+    23,
+    264,
+    304,
+    [
+      [
+        0,
+        -24,
+        -10,
+        -9,
+        -7
+      ],
+      [
+        24,
+        0,
+        25,
+        28,
+        18
+      ],
+      [
+        10,
+        -25,
+        0,
+        -2,
+        -15
+      ],
+      [
+        9,
+        -28,
+        2,
+        0,
+        -8
+      ],
+      [
+        7,
+        -18,
+        15,
+        8,
+        0
+      ]
+    ]
+  ],
+  "MOAP0076": [
+    29,
+    313,
+    369,
+    [
+      [
+        0,
+        -2,
+        11,
+        2,
+        15
+      ],
+      [
+        2,
+        0,
+        3,
+        1,
+        2
+      ],
+      [
+        -11,
+        -3,
+        0,
+        5,
+        0
+      ],
+      [
+        -2,
+        -1,
+        -5,
+        0,
+        -2
+      ],
+      [
+        -15,
+        -2,
+        0,
+        2,
+        0
+      ]
+    ]
+  ],
+  "MOAP0077": [
+    38,
+    362,
+    438,
+    [
+      [
+        0,
+        4,
+        -14,
+        25,
+        29
+      ],
+      [
+        -4,
+        0,
+        -8,
+        10,
+        11
+      ],
+      [
+        14,
+        8,
+        0,
+        14,
+        30
+      ],
+      [
+        -25,
+        -10,
+        -14,
+        0,
+        1
+      ],
+      [
+        -29,
+        -11,
+        -30,
+        -1,
+        0
+      ]
+    ]
+  ],
+  "MOAP0078": [
+    36,
+    392,
+    474,
+    [
+      [
+        0,
+        -35,
+        11,
+        -23
+      ],
+      [
+        35,
+        0,
+        29,
+        19
+      ],
+      [
+        -11,
+        -29,
+        0,
+        -27
+      ],
+      [
+        23,
+        -19,
+        27,
+        0
+      ]
+    ]
+  ],
+  "MOAP0079": [
+    37,
+    294,
+    370,
+    [
+      [
+        0,
+        4,
+        1,
+        -4,
+        -4
+      ],
+      [
+        -4,
+        0,
+        1,
+        -14,
+        0
+      ],
+      [
+        -1,
+        -1,
+        0,
+        -24,
+        1
+      ],
+      [
+        4,
+        14,
+        24,
+        0,
+        -11
+      ],
+      [
+        4,
+        0,
+        -1,
+        11,
+        0
+      ]
+    ]
+  ],
+  "MOAP0080": [
+    33,
+    298,
+    402,
+    [
+      [
+        0,
+        -18,
+        8,
+        8
+      ],
+      [
+        18,
+        0,
+        17,
+        19
+      ],
+      [
+        -8,
+        -17,
+        0,
+        12
+      ],
+      [
+        -8,
+        -19,
+        -12,
+        0
+      ]
+    ]
+  ]
+});
+
+export function approvedLateMatch(id){
+ const archive=HAND_ARCHIVES[id],[count,eat,gross,net]=LATE_EXPECTED[id];
+ const calc=calculateHandSettlement(archive);
+ const scores=Object.fromEntries(calc.ids.map((p,i)=>[p,net[i].reduce((a,b)=>a+b,0)]));
+ if(calc.hands.flatMap(h=>h.transfers).reduce((s,e)=>s+e.points,0)!==gross)throw Error("Gross ledger mismatch "+id);
+ return requireLedger(calc,scores,count,eat,net);
+}
+export function applyApprovedLateMatches(db){
+ for(const id of Object.keys(LATE_EXPECTED)){
+  const m=db.matches.find(r=>r.id===id);if(!m||m.status!=="official"||m.isSplitSession)continue;
+  const archive=HAND_ARCHIVES[id],approved=approvedLateMatch(id),rows=db.results.filter(r=>r.match_id===id);
+  const absent=["P001","P002","P003","P004","P005"].find(p=>!Object.hasOwn(approved.scores,p))??null;
+  const directions=(db.matchups||[]).filter(r=>r.match_id===id);
+  const matches=target=>directions.length===target.length&&target.every(t=>directions.filter(r=>r.from_player_id===t.fromPlayerId&&r.to_player_id===t.toPlayerId&&Number(r.points)===t.points).length===1);
+  const old=sameApprovedScores(rows,archive.officialScores,absent)&&matches(archive.officialDirections);
+  const current=sameApprovedScores(rows,approved.scores,absent)&&matches(approved.netDirections);
+  if(!old&&!current)continue;
+  const mvp=Object.entries(approved.scores).sort((a,b)=>b[1]-a[1])[0][0];
+  db=applyNewLedger(db,m,approved,mvp);
+ }
+ return db;
 }

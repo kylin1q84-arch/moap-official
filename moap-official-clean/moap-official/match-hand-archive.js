@@ -5,7 +5,8 @@ export const HAND_PLAYER_ALIASES = Object.freeze({
   "阿鬼":"P003", "老罗":"P001", "升哥":"P005"
 });
 import { archive72, archive73 } from "./match-72-73-data.js";
-export const HAND_ARCHIVES = Object.freeze({MOAP0072:archive72,MOAP0073:archive73,
+import { lateArchives } from "./match-74-80-data.js";
+export const HAND_ARCHIVES = Object.freeze({...lateArchives,MOAP0072:archive72,MOAP0073:archive73,
   "MOAP0066": {
     "matchId": "MOAP0066",
     "date": "2026-08-20",

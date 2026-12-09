@@ -95,7 +95,7 @@ export function matchHandArchiveHtml(match,rows=[],view="full"){
  // Match 69 and 70 source ledgers are explicitly approved by the user. Keep its
  // independently validated cards readable even when cloud metadata or directions
  // have not reconciled. Never silently mark the cloud record as verified.
- const approvedSourceHands={MOAP0069:31,MOAP0070:33,MOAP0071:33,MOAP0072:33,MOAP0073:archive.hands.length}[archive.matchId];
+ const approvedSourceHands={MOAP0069:31,MOAP0070:33,MOAP0071:33,MOAP0072:33,MOAP0073:archive.hands.length,MOAP0074:27,MOAP0075:23,MOAP0076:29,MOAP0077:38,MOAP0078:36,MOAP0079:37,MOAP0080:33}[archive.matchId];
  const sourceCalc=approvedSourceHands?calculateHandSettlement(archive):null;
  const sourceVerified=!!sourceCalc&&sourceCalc.complete&&sourceCalc.conservation&&sourceCalc.balancedHands===approvedSourceHands&&Object.entries(view==="full"?approvedHandMatch(archive.matchId).scores:archive.officialScores).every(([id,v])=>sourceCalc.totals[id]===v);
  const calc=check.settlementVerified?(sourceCalc||calculateHandSettlement(archive)):sourceVerified?sourceCalc:null;
