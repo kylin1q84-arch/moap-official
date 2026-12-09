@@ -110,8 +110,8 @@ const NAV = [
   ["records","记录中心"],
   ["status","状态中心"],
   ["player","个人中心"],
-  ["matches","牌局中心"],
-  ["handanalysis","牌局分析中心"],
+  ["matches","比赛中心"],
+  ["handanalysis","技术分析"],
   ["rival","对位中心"],
   ["system","系统审计"],
   ["entry","录入场次"]
@@ -123,7 +123,7 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.11.1",
+  version:"v5.11.2",
   releaseStage:"番种图鉴整合版",
   releaseDate:"2026-12-09",
   currentStatus:"金钩钩 · 主副番图鉴 · 胡牌档案",
