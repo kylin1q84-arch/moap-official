@@ -39,7 +39,7 @@ test("match 69: result rows remain identical, corrected directions and all 31 ca
  assert.equal((html.match(/class="hand-log-card has-settlement"/g)||[]).length,31);
  assert.equal((html.match(/class="hand-player-settlement"/g)||[]).length,124);
  assert.equal((html.match(/class="hand-player-card"/g)||[]).length,4);
- assert.ok(html.includes("31手完整记录"));assert.ok(!html.includes("场外"));assert.ok(!html.includes("待核对"));assert.ok(!html.includes("一色三步高"));assert.equal((html.match(/一色三节高 6番/g)||[]).length,2);
+ assert.ok(html.includes("31局完整记录"));assert.ok(!html.includes("场外"));assert.ok(!html.includes("待核对"));assert.ok(!html.includes("一色三步高"));assert.equal((html.match(/一色三节高 6番/g)||[]).length,2);
  const wrong={...original,results:original.results.map((r,i)=>i===0?{...r,score:999}:r)};
  assert.equal(applyApprovedMatch69(wrong),wrong);
 });
@@ -57,7 +57,7 @@ test("match 69: approved source cards remain complete when live reconciliation i
   assert.equal((html.match(/class="hand-log-section hand-log-breakdown"/g)||[]).length,31);
   assert.equal((html.match(/class="hand-log-section hand-log-result"/g)||[]).length,31);
   assert.equal((html.match(/class="hand-player-settlement"/g)||[]).length,124);
-  assert.match(html,/逐手档案已复核/);
+  assert.match(html,/逐局档案已复核/);
   assert.match(html,/云端/);
   const first=html.split('data-hand-number="1"')[1].split('data-hand-number="2"')[0];
   assert.equal((first.match(/明杠×1<\/strong>/g)||[]).length,3);

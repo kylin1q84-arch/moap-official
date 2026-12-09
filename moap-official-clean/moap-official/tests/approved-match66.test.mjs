@@ -19,7 +19,7 @@ test("approved correction applies to exact official match only and preserves raw
  const rows=approval.netDirections.map(r=>({...r,matchId:id}));
  assert.deepEqual(verifyHandArchive(match,rows),{scoreMatches:true,matchedCells:20,totalCells:20,complete:true,settlementVerified:true});
  const html=matchHandArchiveHtml(match,rows);
- assert.equal((html.match(/本手净积分/g)||[]).length,30);
+ assert.equal((html.match(/本局净积分/g)||[]).length,30);
  assert.equal((html.match(/番种与结算/g)||[]).length,30);
  assert.equal((html.match(/class="hand-player-settlement(?: is-out)?"/g)||[]).length,120);
  assert.equal((html.match(/class="hand-player-settlement is-out"/g)||[]).length,0);
@@ -48,9 +48,9 @@ test("approved correction applies to exact official match only and preserves raw
   assert.equal((card.match(/class="hand-player-settlement"/g)||[]).length,4);
  }
  assert.equal((html.match(/data-hand-number=/g)||[]).length,30);
- assert.ok(!html.includes("逐手积分尚未通过正式核验"));
+ assert.ok(!html.includes("逐局积分尚未通过正式核验"));
  assert.ok(!html.includes("历史方向格"));
- assert.ok(!html.includes("逐手净对位矩阵"));
+ assert.ok(!html.includes("逐局净对位矩阵"));
  assert.equal(verifyHandArchive(match,rows.map((r,i)=>i===0?{...r,eatPoints:r.eatPoints+1}:r)).settlementVerified,false);
  const wrong={...db,results:db.results.map((r,i)=>i===0?{...r,score:999}:r)};
  assert.equal(applyApprovedMatch66(wrong),wrong);

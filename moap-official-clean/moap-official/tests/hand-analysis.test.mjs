@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildHandCatalog,analyzeHands,selectHandCatalog,HAND_CHANNELS,analyzeFanPatterns,buildHandTrend} from "../hand-analysis-engine.js";
+import {buildHandCatalog,analyzeHands,selectHandCatalog,HAND_CHANNELS,analyzeFanPatterns,buildHandTrend,buildFanAtlas,filterFanArchive} from "../hand-analysis-engine.js";
 import {handAnalysisHtml,personalHandSummaryHtml} from "../hand-analysis.js";
 import {HAND_ARCHIVES} from "../match-hand-archive.js";
 import {approvedHandMatch} from "../approved-match66.js";
@@ -27,8 +27,8 @@ test("peak match only, four/five split, empty filters and no fake metadata",()=>
 });
 test("four tabs render real data, record links and empty state",()=>{
  for(const tab of ["overview","fans","deep","records"]){
-  const html=handAnalysisHtml(source,{tab});assert.ok(html.includes("524手"));assert.ok(html.includes("data-ha-tab"));assert.ok(!html.includes("NaN"));assert.ok(!html.includes("undefined"));
-  assert.ok(handAnalysisHtml(source,{tab,match:"unknown"}).includes("暂无有效逐手档案"));
+  const html=handAnalysisHtml(source,{tab});assert.ok(html.includes("524局"));assert.ok(html.includes("data-ha-tab"));assert.ok(!html.includes("NaN"));assert.ok(!html.includes("undefined"));
+  assert.ok(handAnalysisHtml(source,{tab,match:"unknown"}).includes("暂无有效逐局档案"));
  }
  assert.ok(handAnalysisHtml(source,{tab:"records"}).includes("data-ha-jump"));
  assert.ok(handAnalysisHtml(source,{tab:"deep"}).includes("data-ha-pair-a"));
@@ -69,9 +69,9 @@ test("25 record types, ties and real discard-hand rates",()=>{
 });
 test("optimized UI renders scope, unique sort columns, pagination, heatmap and trend",()=>{
  const overview=handAnalysisHtml(source,{tab:"overview"});const header=overview.match(/<thead><tr>.*?<\/tr><\/thead>/)[0];
- assert.equal((header.match(/>胡牌率/g)||[]).length,1);assert.ok(overview.includes("当前筛选：15场 · 524手"));assert.ok(overview.includes("data-ha-reset"));
+ assert.equal((header.match(/>胡牌率/g)||[]).length,1);assert.ok(overview.includes("当前筛选：15场 · 524局"));assert.ok(overview.includes("data-ha-reset"));
  const fans=handAnalysisHtml(source,{tab:"fans",pattern:"屁胡"});assert.ok(fans.includes("共 182 条匹配胡牌记录"));assert.ok(fans.includes("data-ha-page-key"));
- const deep=handAnalysisHtml(source,{tab:"deep",match:"MOAP0073"});assert.ok(deep.includes("逐手积分走势"));assert.ok(deep.includes("ha-trend-hit"));assert.ok(deep.includes("独立调整"));
+ const deep=handAnalysisHtml(source,{tab:"deep",match:"MOAP0073"});assert.ok(deep.includes("逐局积分走势"));assert.ok(deep.includes("ha-trend-hit"));assert.ok(deep.includes("独立调整"));
  assert.ok(!handAnalysisHtml(source,{tab:"deep",match:"MOAP0080"}).includes("ha-color-6"));
  assert.ok(handAnalysisHtml(source,{tab:"deep",match:"MOAP0080",player:"P002"}).includes("陈丰未参与当前范围"));
  assert.ok(handAnalysisHtml(source,{tab:"records",recordGroup:"swing"}).includes("单场最大积分回升"));
@@ -85,7 +85,7 @@ test("official player names are shared across analysis and configurable by stabl
  const renamed=buildHandCatalog(matches,undefined,[{playerId:"P001",name:"正式姓名测试"}]);
  assert.ok(handAnalysisHtml(renamed).includes("正式姓名测试"));
  assert.equal(analyzeHands(renamed.catalog).players.find(p=>p.id==="P001").net,51);
- assert.ok(personalHandSummaryHtml(source,"P001").includes("488手"));
+ assert.ok(personalHandSummaryHtml(source,"P001").includes("488局"));
  assert.ok(personalHandSummaryHtml(source,"P001").includes("data-ha-personal"));
  assert.ok(personalHandSummaryHtml(source,"missing").includes("暂无"));
 });
@@ -117,4 +117,76 @@ test("atlas drilldowns, filtered samples and source ledger remain intact",()=>{
  assert.ok(html.includes("牌型达成图鉴"));assert.ok(html.includes('class="ha-atlas-summary"'));assert.ok(html.includes('class="ha-atlas-table"'));assert.ok(html.includes("最高频主番"));assert.ok(html.includes('data-ha-pattern-player="P004"'));assert.ok(html.includes("共 68 条匹配胡牌记录"));assert.ok(html.includes("个人样本"));
  assert.ok(HAND_ARCHIVES.MOAP0080.hands[0].raw.includes("升哥"));
  const p=handAnalysisHtml(source,{tab:"fans",match:"MOAP0080",player:"P002"});assert.ok(p.includes("陈丰未参与当前范围"));
+});
+
+test("金钩钩 terminology is canonical without changing raw source or scoring",()=>{
+ const q=analyzeFanPatterns(model,"金钩钩","side"),legacy=analyzeFanPatterns(model,"单钓将","side");
+ assert.equal(q.rows.length,26);assert.deepEqual(q,legacy);
+ assert.deepEqual(q.grouped.map(p=>[p.id,p.count]),[["P003",11],["P001",5],["P004",5],["P002",4],["P005",1]]);
+ assert.equal(q.rows.reduce((s,r)=>s+r.income,0),240);
+ assert.ok(model.side.some(p=>p.name==="金钩钩"&&p.count===26&&p.points===26));
+ assert.ok(!model.side.some(p=>p.name==="单钓将"));
+ for(const m of source.catalog)for(const h of m.calc.hands)for(const e of h.breakdown)for(const f of e.fans??[])assert.ok(!f.name.includes("单钓将"));
+ assert.ok(Object.values(HAND_ARCHIVES).some(a=>a.hands.some(h=>h.raw.includes("单钓将"))));
+ for(const pattern of ["金钩钩","单钓将"]){const html=handAnalysisHtml(source,{tab:"fans",patternMode:"side",pattern});assert.ok(html.includes("共 26 条匹配胡牌记录"));assert.ok(!html.includes("单钓将"));}
+});
+test("atlas uses a common scale across rows and shows active drilldown",()=>{
+ const html=handAnalysisHtml(source,{tab:"fans",player:"P004",pattern:"屁胡",atlasMetric:"share"});
+ assert.ok(html.includes("0–100%尺度"));assert.ok(html.includes("合计次数"));
+ const button=html.match(/<button[^>]+aria-pressed="true"[^>]+data-ha-pattern="屁胡"[^>]+data-ha-pattern-player="P004"[^>]*>[\s\S]*?<\/button>/)?.[0];
+ assert.ok(button);assert.ok(button.includes("width:58.1%"));assert.ok(button.includes("58.12%"));
+ const count=handAnalysisHtml(source,{tab:"fans",atlasMetric:"count"});
+ const row=count.match(/<button[^>]+data-ha-pattern="屁胡"[^>]+data-ha-pattern-player="P004"[^>]*>[\s\S]*?<\/button>/)?.[0];
+ assert.ok(row.includes("width:100.0%"));
+});
+
+test("main and side atlases reconcile counts and linked receipts independently",()=>{
+ const main=buildFanAtlas(model),side=buildFanAtlas(model,"side");
+ assert.equal(main.length,16);assert.equal(side.length,11);
+ assert.equal(main.reduce((s,r)=>s+r.count,0),470);
+ assert.equal(main.reduce((s,r)=>s+r.points,0),3803);
+ assert.deepEqual(main.reduce((a,r)=>(a[r.category]=(a[r.category]??0)+1,a),{}),{common:4,high:4,special:8});
+ for(const mode of ["main","side"])for(const r of buildFanAtlas(model,mode)){
+  const q=analyzeFanPatterns(model,r.name,mode);
+  assert.equal(r.count,q.rows.length);assert.equal(r.points,q.rows.reduce((s,e)=>s+e.income,0));
+  for(const p of q.grouped){assert.equal(r.players[p.id]?.count??0,p.count);assert.equal(r.players[p.id]?.points??0,p.income);}
+ }
+ const html=handAnalysisHtml(source,{tab:"fans",atlasMode:"side",atlasMetric:"points"});
+ assert.ok(html.includes("副番达成矩阵"));assert.ok(html.includes("副番关联收益不可跨行相加"));assert.ok(html.includes('data-ha-pattern="金钩钩"'));assert.ok(html.includes("is-leading"));assert.ok(!html.includes("单钓将"));
+});
+test("archive conditions intersect and high wins remain distinct from patterns",()=>{
+ const all=analyzeFanPatterns(model).rows;
+ assert.equal(filterFanArchive(all,{archiveScope:"high"}).length,61);
+ assert.equal(filterFanArchive(all,{archiveScope:"high",archiveMethod:"点炮胡"}).length,41);
+ const q=filterFanArchive(all,{archiveBand:"8-11",archivePayer:"P005"});
+ assert.deepEqual(q,all.filter(r=>r.value>=8&&r.value<=11&&r.method==="点炮胡"&&r.payers.includes("P005")));
+ assert.equal(filterFanArchive(all,{archiveMethod:"自摸",archivePayer:"P005"}).length,0);
+ const html=handAnalysisHtml(source,{tab:"fans",archiveScope:"high",archiveMethod:"点炮胡"});
+ assert.ok(html.includes("共 41 条匹配胡牌记录"));assert.ok(html.includes("牌型原始匹配 470 条"));
+ const unavailable=handAnalysisHtml(source,{tab:"fans",pattern:"不存在的牌型"});
+ assert.ok(unavailable.includes("当前无记录"));assert.ok(unavailable.includes("共 0 条匹配胡牌记录"));
+});
+test("fan page has three sections, one archive, coverage and sticky jump controls",()=>{
+ const html=handAnalysisHtml(source,{tab:"fans"});
+ for(const id of ["summary","special","archive"])assert.ok(html.includes('id="ha-fan-'+id+'"'));
+ assert.equal((html.match(/data-ha-filter="archiveScope"/g)||[]).length,1);
+ assert.ok(html.includes("主番覆盖率"));assert.ok(html.includes("12 / 16"));assert.ok(html.includes("75.00%"));
+ assert.ok(html.includes('data-ha-scroll="filters"'));
+ assert.ok(!html.includes("主番牌型分布"));
+ const risk=handAnalysisHtml(source,{tab:"records",recordTone:"risk"});
+ assert.ok(risk.includes("单局最低净积分"));assert.ok(risk.includes("单场最大回撤"));assert.ok(!risk.includes("单次最高番数"));
+ const neutral=handAnalysisHtml(source,{tab:"records",recordTone:"neutral"});
+ assert.ok(neutral.includes("一炮双响"));assert.ok(!neutral.includes("连续未胡牌"));
+});
+
+test("display vocabulary uses sessions and rounds without altering ledger totals",()=>{
+ for(const tab of ["overview","fans","deep","records"]){
+  const html=handAnalysisHtml(source,{tab,player:"P001"});
+  assert.ok(html.includes("524局"));
+  assert.ok(html.includes("488局"));
+  assert.ok(!/逐手|手数|单手|每百手|第\d+手|\d+手/.test(html));
+ }
+ const deep=handAnalysisHtml(source,{tab:"deep",match:"MOAP0073",deepGroup:"trend"});
+ assert.ok(deep.includes("逐局积分走势"));assert.ok(deep.includes("第71局"));assert.ok(deep.includes("最后5局"));
+ assert.equal(model.counts.hands,524);assert.equal(model.counts.wins,470);assert.equal(model.counts.eat,5051);
 });

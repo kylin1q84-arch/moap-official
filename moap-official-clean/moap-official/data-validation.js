@@ -88,7 +88,7 @@ export function validateMoapData(players = [], matches = [], matchups = []) {
     for (let index = 1; index < seasonMatches.length; index += 1) {
       const previous = seasonMatches[index - 1];
       const current = seasonMatches[index];
-      if (String(current.date) < String(previous.date)) dateOrderErrors.push(`${season}第${current.round}局 ${current.date} 早于第${previous.round}局 ${previous.date}`);
+      if (String(current.date) < String(previous.date)) dateOrderErrors.push(`${season}第${current.round}场 ${current.date} 早于第${previous.round}场 ${previous.date}`);
     }
   }
 
@@ -138,7 +138,7 @@ export function validateMoapData(players = [], matches = [], matchups = []) {
   const checks = [
     makeCheck("DV001", "比赛ID唯一性", duplicateMatchIds, "matches.matchId"),
     makeCheck("DV002", "赛季轮次唯一性", duplicateRounds, "season + round"),
-    makeCheck("DV003", "四/五人局参赛人数", invalidParticipants, "每场实际参赛人数"),
+    makeCheck("DV003", "四人/五人场参赛人数", invalidParticipants, "每场实际参赛人数"),
     makeCheck("DV004", "每场积分合计为0", balanceErrors, "match.results.score"),
     makeCheck("DV005", "MVP标记覆盖全部并列最高分", mvpCountErrors, "最高分牌手全部标记MVP"),
     makeCheck("DV006", "MVP等于当场最高分", mvpScoreErrors, "MVP score = max score"),
@@ -147,7 +147,7 @@ export function validateMoapData(players = [], matches = [], matchups = []) {
     makeCheck("DV009", "赛季轮次日期顺序", dateOrderErrors, "同赛季后续轮次日期不得倒退"),
     makeCheck("DV010", "精准对位方向格格式合法", [...matchupFormatErrors, ...matchupUnknownMatch, ...matchupDuplicateCells], "matchup_transfers：方向格可为正/负/0，A→B 与 B→A 独立"),
     makeCheck("DV011", "精准对位行和对应比赛总分", matchupBalanceErrors, "只累计该牌手作为行方向(from_player_id)的所有格"),
-    makeCheck("DV012", "精准对位方向矩阵完整", matchupCompletenessErrors, "五人局20格 / 四人局12格；0也必须有明确记录")
+    makeCheck("DV012", "精准对位方向矩阵完整", matchupCompletenessErrors, "五人轮换场20格 / 四人场12格；0也必须有明确记录")
   ];
   const passCount = checks.filter(check => check.result === "PASS").length;
   return {

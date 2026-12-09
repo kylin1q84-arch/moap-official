@@ -53,7 +53,7 @@ function honorRace(honor, row, season, matches) {
   return {
     ...honor, status, tone, leaders, ranking, value: leaders.length ? row.value : null, gapText,
     note: tone === "pending" ? row?.summary || "尚待确认评选结果"
-      : settledPeak ? `本赛季唯一巅峰赛已结束 · ${peakMatches[0].date} · ${peakMatches[0].matchId}。冠军已确定，不随常规局变化。`
+      : settledPeak ? `本赛季唯一巅峰赛已结束 · ${peakMatches[0].date} · ${peakMatches[0].matchId}。冠军已确定，不随常规场变化。`
       : peakHonor && !leaders.length ? (waiting ? "本赛季暂无有效巅峰赛牌局" : "巅峰赛成绩尚待正式确认")
       : waiting && !leaders.length ? "本赛季暂无已完成牌局" : "",
     settledPeak:!!settledPeak,

@@ -57,3 +57,11 @@ test("record evidence and streaks are rebuilt from the selected sequence",()=>{
   assert.equal(s2.value,40);
   assert.ok(s2.evidence.every(item=>item.matchId==="MOAP0042"));
 });
+undefined
+test("display labels preserve persisted match type enums",async()=>{
+ const {matchTypeLabel,matchFormatLabel}=await import("../match-format.js");
+ assert.equal(matchTypeLabel("四人局"),"四人场");
+ assert.equal(matchTypeLabel("五人局"),"五人轮换场");
+ assert.equal(matchFormatLabel({season:"S3",round:1}),"常规场");
+ assert.equal(matchFormatLabel({isSplitSession:true}),"巅峰赛");
+});

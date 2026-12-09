@@ -38,9 +38,9 @@ test("match 70: no result rows change; full cards render even with legacy cloud 
   assert.equal((html.match(/class="hand-log-card has-settlement"/g)||[]).length,33);
   assert.equal((html.match(/class="hand-player-settlement"/g)||[]).length,132);
   assert.equal((html.match(/class="hand-player-card"/g)||[]).length,4);
-  assert.ok(html.includes("33手完整记录"));assert.ok(!html.includes("场外"));assert.ok(!html.includes("三色同顺"));
+  assert.ok(html.includes("33局完整记录"));assert.ok(!html.includes("场外"));assert.ok(!html.includes("三色同顺"));
   assert.match(html,/十三幺 24番/);assert.match(html,/花龙 2番/);
-  if(!verifyHandArchive(m,r).settlementVerified)assert.match(html,/逐手档案已复核/);
+  if(!verifyHandArchive(m,r).settlementVerified)assert.match(html,/逐局档案已复核/);
  }
  const wrong={...original,results:original.results.map((r,i)=>i===0?{...r,score:999}:r)};
  assert.equal(applyApprovedMatch70(wrong),wrong);

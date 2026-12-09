@@ -72,7 +72,7 @@ test("match 68: correction is guarded, idempotent, and preserves the absent play
  assert.equal((html.match(/class="hand-log-card has-settlement"/g)||[]).length,33);
  assert.equal((html.match(/class="hand-player-settlement"/g)||[]).length,132);
  assert.equal((html.match(/class="hand-player-card"/g)||[]).length,4);
- assert.ok(html.includes("33手完整记录"));assert.ok(!html.includes("场外"));assert.ok(!html.includes("待核对"));assert.ok(!html.includes("陈丰"));
+ assert.ok(html.includes("33局完整记录"));assert.ok(!html.includes("场外"));assert.ok(!html.includes("待核对"));assert.ok(!html.includes("陈丰"));
  const fifteenth=html.match(/<article class="hand-log-card has-settlement" data-hand-number="15">([\s\S]*?)<\/article>/)?.[1]||"";
  assert.ok(fifteenth.includes("陈毓圣 · 自摸"));
  assert.ok(fifteenth.includes("混一色 3番"));

@@ -42,8 +42,8 @@ test("unapproved record cards do not present trial points as official",()=>{
  const match={matchId:archive.matchId,date:archive.date,matchType:"五人局",results:Object.entries(archive.officialScores).map(([playerId,score])=>({playerId,score,isAbsent:false}))};
  const rows=archive.officialDirections.map(r=>({...r,matchId:match.matchId}));
  const html=matchHandArchiveHtml(match,rows);
- assert.match(html,/逐手积分尚未通过正式核验/);
- assert.ok(!html.includes("本手净积分"));
+ assert.match(html,/逐局积分尚未通过正式核验/);
+ assert.ok(!html.includes("本局净积分"));
  assert.equal((html.match(/data-hand-number=/g)||[]).length,30);
 });
 

@@ -1,12 +1,12 @@
 import { HAND_ARCHIVES } from "./match-hand-archive.js";
-import { calculateHandSettlement } from "./hand-settlement.js";
+import { calculateHandSettlement, displayFanName } from "./hand-settlement.js";
 import { approvedHandMatch } from "./approved-match66.js";
 import { matchFormatKey } from "./match-format.js";
 
 export const HAND_NAMES=Object.freeze({P001:"罗海泓",P002:"陈丰",P003:"陈毓圣",P004:"吴韬骏",P005:"陈荣升"});
 export const HAND_CHANNELS=["自摸","点炮胡","全明杠","暗杠","单点杠","花牌","独立调整"];
-const modifiers=new Set(["自摸","门前清","单钓将","金钩钩","海底捞月","杠上开花","花上胡"]);
-const canonicalFan=name=>String(name).replace(/（副番）|\(副番\)/g,"").trim().replace(/^金钩钩$/,"单钓将");
+const modifiers=new Set(["自摸","门前清","金钩钩","海底捞月","杠上开花","花上胡"]);
+const canonicalFan=name=>displayFanName(name).replace(/（副番）|\(副番\)/g,"").trim();
 const ratio=(n,d)=>d?n/d:null;
 const sum=xs=>xs.reduce((a,b)=>a+b,0);
 const emptyChannels=()=>Object.fromEntries(HAND_CHANNELS.map(k=>[k,{income:0,expense:0,count:0}]));
@@ -29,7 +29,7 @@ export function buildHandCatalog(matches=[],archives=HAND_ARCHIVES,players=[]){
  for(const [id,archive] of Object.entries(archives).sort(([a],[b])=>a.localeCompare(b))){
   try{
    const calc=calculateHandSettlement(archive),approved=approvedHandMatch(id);
-   if(!calc?.complete||!calc.conservation||!approved||!Object.entries(approved.scores).every(([p,v])=>calc.totals[p]===v))throw Error("逐手档案未通过结算");
+   if(!calc?.complete||!calc.conservation||!approved||!Object.entries(approved.scores).every(([p,v])=>calc.totals[p]===v))throw Error("逐局档案未通过结算");
    const m=byId.get(id),actual=m?.results?.filter(r=>!r.isAbsent&&r.score!=null)??[];
    const signature=target=>actual.length===calc.ids.length&&new Set(actual.map(r=>r.playerId)).size===calc.ids.length&&actual.every(r=>Object.hasOwn(target,r.playerId)&&r.score===target[r.playerId]);
    const identityMatches=signature(approved.scores)||signature(archive.officialScores);
@@ -69,6 +69,7 @@ export function buildHandTrend(match){
  return {id,points,summaries,leaderChanges,splitAt:match.archive?.segments?Object.values(match.archive.segments)[0].hands.length:null,hasAdjustment:Object.values(adjustments).some(v=>v!==0)};
 }
 export function analyzeFanPatterns(model,pattern="all",mode="main",player="all"){
+ pattern=canonicalFan(pattern);
  const base=model.winEvents.filter(e=>player==="all"||e.id===player),rows=base.filter(e=>pattern==="all"||(mode==="side"?e.side.some(f=>f.name===pattern):e.main===pattern));
  const grouped=model.players.filter(p=>player==="all"||p.id===player).map(p=>{
   const es=rows.filter(e=>e.id===p.id),n=es.length;return {id:p.id,count:n,share:ratio(n,p.wins),self:es.filter(e=>e.method==="自摸").length,discard:es.filter(e=>e.method==="点炮胡").length,income:sum(es.map(e=>e.income)),avgFans:ratio(sum(es.map(e=>e.value)),n)};
@@ -99,7 +100,7 @@ export function analyzeHands(catalog,filters={}){
     for(const q of active)if(q!==p)pair(p,q).joint++;
     const score=h.scores[p];records.singleNet.push(evidence(id,h.number,p,score));records.singleLoss.push(evidence(id,h.number,p,score));
     for(const [k,ok] of Object.entries({win:winners.has(p),self:selfs.has(p),safe:!payers.has(p),noWin:!winners.has(p)})){
-     if(ok){if(!l.streak[k])l.start[k]=h.number;l.streak[k]++;records[{win:"streakWin",self:"streakSelf",safe:"streakSafe",noWin:"streakNoWin"}[k]].push(evidence(id,l.start[k],p,l.streak[k],"至第"+h.number+"手"));}
+     if(ok){if(!l.streak[k])l.start[k]=h.number;l.streak[k]++;records[{win:"streakWin",self:"streakSelf",safe:"streakSafe",noWin:"streakNoWin"}[k]].push(evidence(id,l.start[k],p,l.streak[k],"至第"+h.number+"局"));}
      else l.streak[k]=0;
     }
     const gain=sum(h.breakdown.filter(e=>e.recipient===p&&e.kind!=="胡牌").map(e=>e.points));
@@ -135,7 +136,7 @@ export function analyzeHands(catalog,filters={}){
   }
   for(const e of calc.calibrations??[]){get(e.recipient).channels["独立调整"].income+=e.points;get(e.payer).channels["独立调整"].expense+=e.points;counts.adjustment+=e.points;counts.gross+=e.points;}
   for(const p of roster){const l=local[p];records.matchWins.push(evidence(id,null,p,l.wins));records.matchSelf.push(evidence(id,null,p,l.self));records.matchDiscard.push(evidence(id,null,p,l.discard));records.matchDark.push(evidence(id,null,p,l.dark));records.matchFlowers.push(evidence(id,null,p,l.flowers));records.matchWinIncome.push(evidence(id,null,p,l.winIncome));records.matchPublic.push(evidence(id,null,p,l.public));records.matchHigh.push(evidence(id,null,p,l.high));
-  const t=trend.summaries.find(t=>t.id===p);records.comeback.push(evidence(id,t.lowHand||null,p,t.comeback,"最低 "+t.low+" → 末手 "+t.final));records.lead.push(evidence(id,t.leadHand||null,p,t.lead,"领先次名"));records.drawdown.push(evidence(id,t.drawdownEnd||null,p,t.drawdown,"第"+t.drawdownStart+"至"+t.drawdownEnd+"手"));if(t.reversal>0)records.reversal.push(evidence(id,t.reversalHand||null,p,t.reversal,"最终第一名"));if(l.hands>=15){records.winRate.push(evidence(id,null,p,l.wins/l.hands,"参与"+l.hands+"手"));records.lowDiscardRate.push(evidence(id,null,p,l.discardHands/l.hands,"参与"+l.hands+"手"));}}
+  const t=trend.summaries.find(t=>t.id===p);records.comeback.push(evidence(id,t.lowHand||null,p,t.comeback,"最低 "+t.low+" → 末局 "+t.final));records.lead.push(evidence(id,t.leadHand||null,p,t.lead,"领先次名"));records.drawdown.push(evidence(id,t.drawdownEnd||null,p,t.drawdown,"第"+t.drawdownStart+"至"+t.drawdownEnd+"局"));if(t.reversal>0)records.reversal.push(evidence(id,t.reversalHand||null,p,t.reversal,"最终第一名"));if(l.hands>=15){records.winRate.push(evidence(id,null,p,l.wins/l.hands,"参与"+l.hands+"局"));records.lowDiscardRate.push(evidence(id,null,p,l.discardHands/l.hands,"参与"+l.hands+"局"));}}
  }
  for(const x of Object.values(players)){
   x.winRate=ratio(x.wins,x.hands);x.selfRate=ratio(x.self,x.wins);x.discardRate=ratio(x.discardHands,x.hands);x.discardPayoutRate=ratio(x.discards,x.hands);x.avgFans=ratio(x.fanSum,x.wins);x.highRate=ratio(x.highWins,x.wins);x.avgWin=ratio(x.winIncome,x.wins);x.avgLoss=ratio(x.discardLoss,x.discards);x.avgHandLoss=ratio(x.discardLoss,x.discardHands);
@@ -149,4 +150,28 @@ export function analyzeHands(catalog,filters={}){
  for(const key of ["streakWin","streakSelf","streakSafe","streakNoWin"]){const map=new Map();for(const r of records[key]){const k=r.matchId+"|"+r.id+"|"+r.hand;if(!map.has(k)||map.get(k).value<r.value)map.set(k,r);}records[key]=[...map.values()];}
  for(const [key,p] of Object.entries(pairs)){const [a,b]=key.split("|"),q=pairs[b+"|"+a];p.discardRate=ratio(p.discard,p.joint);p.winNet=p.discardPoints+p.selfPoints-q.discardPoints-q.selfPoints;p.per100Net=p.joint?100*p.winNet/p.joint:null;p.winDiff=p.discard-q.discard;}
  return {selected,counts,players:Object.values(players),pairs,winEvents,trends,main:Object.values(globalMain),side:Object.values(globalSide),high:high.sort((a,b)=>b.value-a.value||a.matchId.localeCompare(b.matchId)||a.hand-b.hand),records,rankRecords:(key,player="all",limit=5)=>bestRecords((records[key]??[]).filter(r=>player==="all"||r.id===player).filter(r=>key==="singleLoss"?r.value<0:["lowDiscardRate","winRate"].includes(key)||r.value>0),limit,["singleLoss","lowDiscardRate"].includes(key))};
+}
+
+// The atlas counts matching win events once per pattern, including side fans.
+// Full win receipts are not additive across overlapping side patterns.
+export function buildFanAtlas(model,mode="main"){
+ const side=mode==="side",buckets=new Map();
+ for(const event of model.winEvents){
+  const list=side?[...new Set(event.side.map(f=>f.name))]:[event.main];
+  for(const name of list){
+   let row=buckets.get(name);
+   if(!row){row={name,count:0,points:0,maxBaseFans:0,players:{}};buckets.set(name,row);}
+   const p=row.players[event.id]??={count:0,points:0};
+   row.count++;row.points+=event.income;p.count++;p.points+=event.income;
+   const base=Math.max(0,...event.fans.filter(f=>f.name===name).map(f=>f.fans));
+   row.maxBaseFans=Math.max(row.maxBaseFans,base);
+  }
+ }
+ return [...buckets.values()].map(r=>({...r,category:side?"side":r.maxBaseFans>=8?"special":r.maxBaseFans>=4?"high":"common"}));
+}
+export function filterFanArchive(rows,{archiveMethod="all",archiveBand="all",archivePayer="all",archiveScope="all"}={}){
+ const bands={"1-3":[1,3],"4-7":[4,7],"8-11":[8,11],"12-15":[12,15],"16+":[16,Infinity]};
+ const range=bands[archiveBand];
+ const result=rows.filter(r=>(archiveScope!=="high"||r.value>=8)&&(!range||r.value>=range[0]&&r.value<=range[1])&&(archiveMethod==="all"||r.method===archiveMethod)&&(archivePayer==="all"||r.method==="点炮胡"&&r.payers.includes(archivePayer)));
+ return archiveScope==="high"?result.sort((a,b)=>b.value-a.value||b.matchId.localeCompare(a.matchId)||b.hand-a.hand||a.id.localeCompare(b.id)):result;
 }

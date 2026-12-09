@@ -13,7 +13,7 @@ const GOAT_NAMES={performance:"竞技表现",mvp:"MVP影响力",honors:"官方�
 const GOAT_SUB={
  performance:[["平均名次百分位","finishScore",15],["单场相对得分","relativeScore",10],["正分率","nonNegativeScore",10]],
  mvp:[["机会修正MVP","opportunityScore",10],["MVP星级质量","starQualityScore",5]],
- stability:[["有效赛季","seasonCountScore",5],["出勤率","attendanceScore",5],["跨赛季稳定性","crossSeasonScore",5],["四/五人局适应","formatAdaptabilityScore",5]]
+ stability:[["有效赛季","seasonCountScore",5],["出勤率","attendanceScore",5],["跨赛季稳定性","crossSeasonScore",5],["四/五人轮换场适应","formatAdaptabilityScore",5]]
 };
 export function buildGoatSeasonHistory(state){
  const official=[...(state.goatMatches||[])].filter(m=>!m.status||m.status==="official").sort(order);
@@ -37,7 +37,7 @@ export function goatDetailsHtml(row,methodology){
   mvp:[["实际MVP / 理论机会",fmt(m.actualMvps,0)+" / "+fmt(m.expectedMvps,2)],["机会转化率",fmt(m.opportunityRatio,2)+" 倍"],["平均星级",fmt(m.averageStar,2)]],
   honors:[["H001 / H003 / H002 / H004",[h.H001,h.H003,h.H002,h.H004].map(x=>fmt(x,0)).join(" / ")],["加权荣誉值",fmt(h.weightedValue,2)],["公式","min(20, 加权值 × 4)"]],
   records:[["S / A / B 级",[r.S,r.A,r.B].map(x=>fmt(x,0)).join(" / ")],["加权纪录值",fmt(r.weighted,2)],["公式","min(10, 3S + 2A + B)"]],
-  stability:[["有效赛季",fmt(s.validSeasons,0)],["出勤率",pct(s.attendanceRate)],["四人 / 五人局样本",fmt(s.fourGames,0)+" / "+fmt(s.fiveGames,0)]]
+  stability:[["有效赛季",fmt(s.validSeasons,0)],["出勤率",pct(s.attendanceRate)],["四人 / 五人轮换场样本",fmt(s.fourGames,0)+" / "+fmt(s.fiveGames,0)]]
  };
  const raw={performance:p,mvp:m,stability:s};
  const dimensions=Object.entries(GOAT_NAMES).map(([key,label])=>{

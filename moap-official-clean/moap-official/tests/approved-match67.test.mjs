@@ -32,7 +32,7 @@ test("match 67: only guarded official match corrected; all cards and absent play
  assert.equal((html.match(/class="hand-log-card has-settlement"/g)||[]).length,37);
  assert.equal((html.match(/class="hand-player-settlement"/g)||[]).length,148);
  assert.equal((html.match(/class="hand-player-card"/g)||[]).length,4);
- assert.ok(html.includes("37手完整记录"));assert.ok(!html.includes("场外"));assert.ok(!html.includes("待核对"));assert.ok(!html.includes("陈丰"));
+ assert.ok(html.includes("37局完整记录"));assert.ok(!html.includes("场外"));assert.ok(!html.includes("待核对"));assert.ok(!html.includes("陈丰"));
  const wrong={...original,results:original.results.map((r,i)=>i===0?{...r,score:999}:r)};
  assert.equal(applyApprovedMatch67(wrong),wrong);
 });

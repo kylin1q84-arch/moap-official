@@ -68,17 +68,17 @@ test("official match and independent screenshot cells match without claiming rec
 });
 test("mobile hand archive shows only match overview, player performance and all thirty cards",()=>{
  const html=matchHandArchiveHtml(match,rows);
- assert.match(html,/逐手胡牌记录/);
+ assert.match(html,/逐局胡牌记录/);
  assert.match(html,/本场概况/);
  assert.match(html,/本场牌手表现/);
- assert.match(html,/30手完整记录/);
- assert.match(html,/点炮率按点炮手数除以参与手数；一炮双响计1手、赔付2人次/);
+ assert.match(html,/30局完整记录/);
+ assert.match(html,/点炮率按点炮局数除以参与局数；一炮双响计1局、赔付2人次/);
  assert.ok(!html.includes("原表分值标注"));
  assert.ok(!html.includes("hand-log-source"));
- assert.match(html,/逐手积分尚未通过正式核验/);
+ assert.match(html,/逐局积分尚未通过正式核验/);
  assert.equal((html.match(/data-hand-number=/g)||[]).length,30);
  assert.equal((html.match(/class="hand-player-card"/g)||[]).length,5);
- const performance=html.split('<h4>本场牌手表现</h4>')[1].split('<h4>30手完整记录</h4>')[0];
+ const performance=html.split('<h4>本场牌手表现</h4>')[1].split('<h4>30局完整记录</h4>')[0];
  const cards=[...performance.matchAll(/<article class="hand-player-card">([\s\S]*?)<\/article>/g)].map(([,card])=>card);
  assert.equal(cards.length,5);
  for(const card of cards){
@@ -87,12 +87,12 @@ test("mobile hand archive shows only match overview, player performance and all 
   assert.ok(!card.includes("hand-player-sub"));
  }
  assert.match(cards[0],/data-metric="discardWins"><span>点炮胡<\/span><b>3<small> 次<\/small><\/b><em>50\.0%<\/em>/);
- assert.match(cards[0],/data-metric="discards"><span>点炮<\/span><b>1<small> 手<\/small><\/b><em>4\.3%<\/em>/);
+ assert.match(cards[0],/data-metric="discards"><span>点炮<\/span><b>1<small> 局<\/small><\/b><em>4\.3%<\/em>/);
  assert.ok(!html.includes("<table"));
- for(const removed of ["逐手累计吃分矩阵","逐手净对位矩阵","历史方向格","30手积分流水","已确认规则与待核对事项","逐手积分独立复算"])assert.ok(!html.includes(removed));
+ for(const removed of ["逐局累计吃分矩阵","逐局净对位矩阵","历史方向格","30局积分流水","已确认规则与待核对事项","逐局积分独立复算"])assert.ok(!html.includes(removed));
  assert.equal(matchHandArchiveHtml({...match,matchId:"MOAP0065"},rows),"");
  assert.match(matchHandArchiveHtml({...match,date:"2026-08-21",results:[]},[]),/比赛日期与原档案待核对/);
- assert.match(matchHandArchiveHtml({...match,date:"2026-08-21",results:[]},[]),/30手完整记录/);
+ assert.match(matchHandArchiveHtml({...match,date:"2026-08-21",results:[]},[]),/30局完整记录/);
  assert.match(html,/id="matchHandArchiveSection"/);
  const approvedHtml=matchHandArchiveHtml(approvedMatch,approvedRows);
  assert.equal((approvedHtml.match(/class="hand-log-card has-settlement"/g)||[]).length,30);
@@ -105,7 +105,7 @@ test("mobile hand archive shows only match overview, player performance and all 
  const resultAt=secondHand.indexOf('class="hand-log-section hand-log-result"');
  assert.ok(summaryAt>=0&&summaryAt<breakdownAt&&breakdownAt<resultAt);
  assert.match(secondHand,/番种与结算/);
- assert.match(secondHand,/本手净积分/);
+ assert.match(secondHand,/本局净积分/);
  assert.match(secondHand,/各付/);
  const styles=readFileSync(new URL("../style.css",import.meta.url),"utf8");
  assert.match(styles,/#matchModalBackdrop \.hand-log-list\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);

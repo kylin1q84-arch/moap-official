@@ -377,8 +377,8 @@ export async function openPlayerCompare(data, { playerId, sourceLabel, canOpen, 
       </div>
     </div>
     <div class="pc-scope"><label>赛季<select data-pc="season"><option value="all">全部生涯</option>${index.seasonIds.map(id=>`<option value="${escape(id)}">${escape(id)}</option>`).join("")}</select></label>
-      <label>牌局类型<select data-pc="type"><option value="all">全部</option><option value="four">四人局</option><option value="five">五人局</option></select></label>
-      <label>赛制<select data-pc="format"><option value="all">全部赛制</option><option value="regular">常规局</option><option value="split_long">巅峰赛</option></select></label>
+      <label>场次类型<select data-pc="type"><option value="all">全部</option><option value="four">四人场</option><option value="five">五人轮换场</option></select></label>
+      <label>赛制<select data-pc="format"><option value="all">全部赛制</option><option value="regular">常规场</option><option value="split_long">巅峰赛</option></select></label>
     </div><p class="pc-muted">成绩、OVR及交锋跟随全部筛选；GOAT为生涯值，荣誉仅跟随赛季。</p>
     <section class="pc-section"><h3>五维能力对比</h3><p class="pc-muted">沿用统一OVR固定锚点 · 维度0–100 · 不足${OVR_MIN_GAMES}场为暂定评分，无样本不评分。</p><div data-pc="ability"></div></section>
     <section class="pc-section"><h3>综合竞技数据</h3><p class="pc-muted">高亮表示该项更优，独输率越低越好；积分条以中央零线区分正负，差值为A减B。0分计入正分。</p>
@@ -391,10 +391,10 @@ export async function openPlayerCompare(data, { playerId, sourceLabel, canOpen, 
     </section>
     <section class="pc-section"><h3>荣誉与历史档案</h3><h4>官方荣誉对比</h4><p class="pc-muted">荣誉按赛季全量统计，不随人数及赛制筛选；进行中赛季的H001、H003暂列结果不计入已获荣誉；H002在唯一正式巅峰赛结束后计入；H004仅列已确认自然月。</p>
       <div class="pc-compare-head"><strong class="pc-a">A 方</strong><strong class="pc-b">B 方</strong></div><dl data-pc="honors"></dl>
-      <details class="pc-archive"><summary>赛季表现对比</summary><p class="pc-muted">按筛选范围统计，四人局及五人局分别显示累计／场均积分。</p><div class="pc-table-wrap" tabindex="0" role="region" aria-label="赛季表现对比表格"><table data-pc="season-table"><thead><tr>${["赛季","牌手","累计积分","场均积分","MVP","正分率","四人局","五人局"].map(label=>`<th scope="col">${label}</th>`).join("")}</tr></thead></table></div></details>
+      <details class="pc-archive"><summary>赛季表现对比</summary><p class="pc-muted">按筛选范围统计，四人场及五人轮换场分别显示累计／场均积分。</p><div class="pc-table-wrap" tabindex="0" role="region" aria-label="赛季表现对比表格"><table data-pc="season-table"><thead><tr>${["赛季","牌手","累计积分","场均积分","MVP","正分率","四人场","五人轮换场"].map(label=>`<th scope="col">${label}</th>`).join("")}</tr></thead></table></div></details>
       <details class="pc-archive"><summary>逐场交锋明细</summary><div class="pc-section-head pc-detail-head"><h4>共同参赛牌局</h4><div class="pc-filters"><label>明细筛选<select data-pc="outcome">${sharedFilters.map(([key,label])=>`<option value="${key}">${label}</option>`).join("")}</select></label></div></div>
       <p class="pc-muted" data-pc="detail-count" aria-live="polite"></p>
-      <div class="pc-table-wrap pc-detail-table" tabindex="0" role="region" aria-label="逐场对决记录表格"><table><thead><tr>${["日期","赛季","轮次","牌局编号","牌局类型","场地","A 方积分","B 方积分","积分差 A−B","对位 A→B / B→A"].map(label=>`<th scope="col">${label}</th>`).join("")}</tr></thead><tbody data-pc="details"></tbody></table></div></details>
+      <div class="pc-table-wrap pc-detail-table" tabindex="0" role="region" aria-label="逐场对决记录表格"><table><thead><tr>${["日期","赛季","轮次","牌局编号","场次类型","场地","A 方积分","B 方积分","积分差 A−B","对位 A→B / B→A"].map(label=>`<th scope="col">${label}</th>`).join("")}</tr></thead><tbody data-pc="details"></tbody></table></div></details>
     </section>`}
     </div>`;
   dialog.querySelector(".pc-close").addEventListener("click", () => dialog.close());
