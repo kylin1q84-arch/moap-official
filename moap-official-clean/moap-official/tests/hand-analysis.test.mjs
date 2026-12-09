@@ -61,8 +61,8 @@ test("all 15 trends reconcile hand scores, sitting out and independent calibrati
  for(const match of source.catalog){const t=buildHandTrend(match);assert.equal(t.points.length,match.calc.hands.length+1);for(const r of t.summaries){assert.equal(r.final+r.adjustment,r.official);assert.equal(r.official,match.calc.totals[r.id]);assert.equal(r.comeback,r.final-r.low);assert.equal(r.lastFive,r.final-t.points[Math.max(0,t.points.length-6)].totals[r.id]);}for(let i=1;i<t.points.length;i++){const p=t.points[i];if(p.sitOutId)assert.equal(p.totals[p.sitOutId],t.points[i-1].totals[p.sitOutId]);}}
  const t=model.trends.MOAP0073;assert.equal(t.summaries.find(x=>x.id==="P002").adjustment,1);assert.equal(t.summaries.find(x=>x.id==="P003").adjustment,-1);
 });
-test("25 record types, ties and real discard-hand rates",()=>{
- assert.equal(Object.keys(model.records).length,25);
+test("31 record types, ties and real discard-hand rates",()=>{
+ assert.equal(Object.keys(model.records).length,31);
  assert.deepEqual(model.rankRecords("double","all",1).map(r=>r.rank),[1,1,1]);
  assert.equal(model.rankRecords("double","all",5).length,3);
  for(const r of model.records.singleDiscardLoss){const match=source.catalog.find(m=>m.id===r.matchId);assert.equal(r.value,match.calc.hands[r.hand-1].breakdown.filter(e=>e.kind==="胡牌"&&e.label==="点炮胡"&&e.payers.includes(r.id)).reduce((n,e)=>n+e.unit,0));}
@@ -216,4 +216,22 @@ test("V5.11 profile, recent comparison, technical trend, round detail and compac
  const all=handAnalysisHtml(source,{tab:"fans"});
  assert.ok(all.includes('data-ha-pattern-player="P001"'));
  for(const html of [overview,tech,trend,atlas])assert.ok(!/NaN|undefined/.test(html));
+});
+
+test("new efficiency records use verified sample thresholds and reconcile individual sessions",()=>{
+ for(const [key,metric] of [["matchSelfShare","selfRate"],["matchAvgFans","avgFans"],["matchPer100Net","per100Net"],["matchPer100Win","per100Win"],["matchPer100KongFlower","per100KongFlower"]]){
+  assert.ok(model.records[key].length>0);
+  for(const r of model.records[key]){
+   const p=analyzeHands(source.catalog,{match:r.matchId}).players.find(p=>p.id===r.id);
+   assert.ok(Math.abs(r.value-p[metric])<1e-10);
+   assert.ok(key==="matchSelfShare"||key==="matchAvgFans"?p.wins>=5:p.hands>=15);
+  }
+ }
+ for(const r of model.records.endWinDrought){
+  const m=source.catalog.find(m=>m.id===r.matchId),h=m.calc.hands[r.hand-1];
+  assert.ok(h.breakdown.some(e=>e.kind==="胡牌"&&e.recipient===r.id));
+  let n=0;for(let i=r.hand-2;i>=0;i--){const q=m.calc.hands[i];if(q.sitOutId===r.id)continue;if(q.breakdown.some(e=>e.kind==="胡牌"&&e.recipient===r.id))break;n++;}
+  assert.equal(r.value,n);
+ }
+ assert.ok(handAnalysisHtml(source,{tab:"records",recordGroup:"efficiency"}).includes("单场最高每百局净积分"));
 });
