@@ -123,7 +123,7 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.11.2",
+  version:"v5.11.3",
   releaseStage:"番种图鉴整合版",
   releaseDate:"2026-12-09",
   currentStatus:"金钩钩 · 主副番图鉴 · 胡牌档案",
