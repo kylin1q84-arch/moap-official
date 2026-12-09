@@ -123,12 +123,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.10.0",
-  releaseStage:"牌局分析中心",
+  version:"v5.10.1",
+  releaseStage:"牌局分析中心深化版",
   releaseDate:"2026-12-09",
-  currentStatus:"逐手数据 · 番种与技战术分析",
+  currentStatus:"逐手走势 · 百手效率 · 专项纪录",
   certification:"LIVE DATA VERIFIED",
-  note:"新增牌局分析中心四个子栏目，以已核验逐手档案自动计算，不改变正式成绩及原数据库。"
+  note:"区分点炮手数与赔付人次，新增百手效率、牌型专项榜、逐手走势、净收益和23项专项纪录；正式成绩及原数据库不变。"
 });
 
 
@@ -840,13 +840,25 @@ function renderHandAnalysis(){
 }
 $("#handAnalysisContent")?.addEventListener("change",event=>{
   const control=event.target.closest("[data-ha-filter]");if(!control)return;
-  handAnalysisFilters={...handAnalysisFilters,[control.dataset.haFilter]:control.value};
   const key=control.dataset.haFilter;
+  handAnalysisFilters={...handAnalysisFilters,[key]:control.value};
+  if(["season","format","roster","match","player","patternMode","pattern"].includes(key)){handAnalysisFilters.fanPage=1;handAnalysisFilters.highPage=1;}
+  if(key==="patternMode")handAnalysisFilters.pattern="all";
+  if(key==="trendMatch")handAnalysisFilters.trendHand="last";
+  if(["season","format","roster","match"].includes(key)){handAnalysisFilters.trendMatch="latest";handAnalysisFilters.trendHand="last";}
   renderHandAnalysis();
   $("#handAnalysisContent")?.querySelector('[data-ha-filter="'+key+'"]')?.focus({preventScroll:true});
 });
 $("#handAnalysisContent")?.addEventListener("click",event=>{
-  const tab=event.target.closest("[data-ha-tab]");
+  const target=event.target;
+  if(target.closest("[data-ha-reset]")){handAnalysisFilters={...DEFAULT_HAND_FILTERS,tab:handAnalysisFilters.tab};renderHandAnalysis();return;}
+  const group=target.closest("[data-ha-metric-group]");if(group){const groupKey=group.dataset.haMetricGroup;const defaults={core:"winRate",attack:"wins",defense:"discardRate",efficiency:"per100Net"};handAnalysisFilters={...handAnalysisFilters,metricGroup:groupKey,metric:defaults[groupKey]??"winRate"};renderHandAnalysis();return;}
+  const sort=target.closest("[data-ha-sort]");if(sort){handAnalysisFilters={...handAnalysisFilters,metric:sort.dataset.haSort};renderHandAnalysis();return;}
+  const pattern=target.closest("[data-ha-pattern]");if(pattern){handAnalysisFilters={...handAnalysisFilters,patternMode:pattern.dataset.haPatternMode,pattern:pattern.dataset.haPattern,fanPage:1};renderHandAnalysis();$("#handAnalysisContent")?.querySelector('[data-ha-filter="pattern"]')?.scrollIntoView({block:"center",behavior:"auto"});return;}
+  const page=target.closest("[data-ha-page-key]");if(page&&!page.disabled){handAnalysisFilters={...handAnalysisFilters,[page.dataset.haPageKey]:Number(page.dataset.haPage)};renderHandAnalysis();return;}
+  const rg=target.closest("[data-ha-record-group]");if(rg){handAnalysisFilters={...handAnalysisFilters,recordGroup:rg.dataset.haRecordGroup};renderHandAnalysis();return;}
+  const rm=target.closest("[data-ha-record-mode]");if(rm){handAnalysisFilters={...handAnalysisFilters,recordMode:rm.dataset.haRecordMode};renderHandAnalysis();return;}
+  const tab=target.closest("[data-ha-tab]");
   if(tab){handAnalysisFilters={...handAnalysisFilters,tab:tab.dataset.haTab};renderHandAnalysis();$("#handAnalysisContent")?.querySelector('[data-ha-tab="'+tab.dataset.haTab+'"]')?.focus({preventScroll:true});return;}
   const pair=event.target.closest("[data-ha-pair-a]");
   if(pair){handAnalysisFilters={...handAnalysisFilters,pairA:pair.dataset.haPairA,pairB:pair.dataset.haPairB};renderHandAnalysis();return;}
@@ -854,6 +866,10 @@ $("#handAnalysisContent")?.addEventListener("click",event=>{
   openMatchModal(jump.dataset.haJump);
   const hand=Number(jump.dataset.haHand);
   requestAnimationFrame(()=>{const root=$("#matchModalBody");const target=hand?root?.querySelector('[data-hand-number="'+hand+'"]'):root?.querySelector("#matchHandArchiveSection");target?.scrollIntoView({block:"start",behavior:"auto"});});
+});
+$("#handAnalysisContent")?.addEventListener("keydown",event=>{
+  const jump=event.target.closest("svg [data-ha-jump]");
+  if(jump&&["Enter"," "].includes(event.key)){event.preventDefault();jump.dispatchEvent(new MouseEvent("click",{bubbles:true}));}
 });
 function renderViewContent(id){
   if(id==="overview") renderOverview();

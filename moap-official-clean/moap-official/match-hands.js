@@ -20,18 +20,20 @@ export function getHandArchive(match){
 }
 export function summarizeHands(archive){
  const counts={total:archive.hands.length,draw:0,win:0,pending:0,self:0,discard:0};
- const players=Object.keys(archive.officialScores).map(playerId=>({playerId,name:name(playerId),fourPlayer:Object.keys(archive.officialScores).length===4,hands:0,sitOut:0,wins:0,self:0,discardWins:0,discards:0}));
+ const players=Object.keys(archive.officialScores).map(playerId=>({playerId,name:name(playerId),fourPlayer:Object.keys(archive.officialScores).length===4,hands:0,sitOut:0,wins:0,self:0,discardWins:0,discards:0,discardHands:0}));
  const byId=new Map(players.map(p=>[p.playerId,p]));
  for(const hand of archive.hands){
   counts[hand.outcome]++;
   for(const player of players){if(player.playerId===hand.sitOutId)player.sitOut++;else player.hands++;}
   if(hand.outcome!=="win")continue;
+  const paid=new Set();
   for(const w of hand.wins??[hand]){
    const winner=byId.get(w.winnerId);if(!winner)continue;
    winner.wins++;
    if(w.method==="self"){winner.self++;counts.self++;}
-   if(w.method==="discard"){winner.discardWins++;counts.discard++;const payer=byId.get(w.discarderId);if(payer)payer.discards++;}
+   if(w.method==="discard"){winner.discardWins++;counts.discard++;const payer=byId.get(w.discarderId);if(payer){payer.discards++;paid.add(w.discarderId);}}
   }
+  for(const id of paid)byId.get(id).discardHands++;
  }
  return {counts,players};
 }
@@ -54,9 +56,9 @@ function playerCard(p){
   ["wins","胡牌",p.wins,rate(p.wins,p.hands)],
   ["self","自摸",p.self,rate(p.self,p.wins)],
   ["discardWins","点炮胡",p.discardWins,rate(p.discardWins,p.wins)],
-  ["discards","点炮",p.discards,rate(p.discards,p.hands)]
+  ["discards","点炮",p.discardHands,rate(p.discardHands,p.hands),p.discards!==p.discardHands?`赔付 ${p.discards} 人次`:""]
  ];
- return `<article class="hand-player-card"><header><strong>${esc(p.name)}</strong><small>参与 ${p.hands} 手${p.fourPlayer?"":" · 场外 "+p.sitOut+" 手"}</small></header><div class="hand-player-metrics">${metrics.map(([key,label,count,percentage])=>`<div class="hand-player-metric" data-metric="${key}"><span>${label}</span><b>${count}<small> 次</small></b><em>${percentage}</em></div>`).join("")}</div></article>`;
+ return `<article class="hand-player-card"><header><strong>${esc(p.name)}</strong><small>参与 ${p.hands} 手${p.fourPlayer?"":" · 场外 "+p.sitOut+" 手"}</small></header><div class="hand-player-metrics">${metrics.map(([key,label,count,percentage,extra])=>`<div class="hand-player-metric" data-metric="${key}"><span>${label}</span><b>${count}<small> ${key==="discards"?"手":"次"}</small></b><em>${percentage}</em>${extra?`<small>${esc(extra)}</small>`:""}</div>`).join("")}</div></article>`;
 }
 function handCard(h,settlement){
  const status=h.outcome==="draw"?"流局":h.outcome==="pending"?"待核对":h.wins?.length>1?"一炮双响":methodLabels[h.method]||"胡牌";
@@ -103,8 +105,8 @@ export function matchHandArchiveHtml(match,rows=[],view="full"){
  const byNumber=new Map((calc?.hands||[]).map(h=>[h.number,h]));
  return `<section id="matchHandArchiveSection" class="match-detail-focus match-hand-archive" tabindex="-1" aria-label="逐手胡牌记录"><div class="match-detail-section-heading"><div><span>HAND LOG / 比赛实录</span><h3>逐手胡牌记录</h3></div><small>${esc(match.matchId)} · ${counts.total}手</small></div>
  ${!dateMatches||!check.settlementVerified?`<p class="hand-note">${!dateMatches?"比赛日期与原档案待核对。":""}${esc(syncNote)}</p>`:""}
- <h4>本场概况</h4><div class="hand-archive-kpis hand-overview-kpis"><div><span>总手数</span><b>${counts.total}</b></div><div><span>胡牌</span><b>${counts.win}</b></div><div><span>自摸</span><b>${counts.self}</b></div><div><span>点炮胡</span><b>${counts.discard}</b></div><div><span>流局</span><b>${counts.draw}</b></div>${counts.pending?`<div><span>待核对</span><b>${counts.pending}</b></div>`:""}</div>
- <h4>本场牌手表现</h4><p class="hand-note hand-rate-note">胡牌率、点炮率按参与手数计算；自摸率、点炮胡率按胡牌次数计算。</p><div class="hand-player-grid">${players.map(playerCard).join("")}</div>
+ <h4>本场概况</h4><div class="hand-archive-kpis hand-overview-kpis"><div><span>总手数</span><b>${counts.total}</b></div><div><span>胡牌人次</span><b>${counts.self+counts.discard}</b></div><div><span>自摸</span><b>${counts.self}</b></div><div><span>点炮胡</span><b>${counts.discard}</b></div><div><span>流局</span><b>${counts.draw}</b></div>${counts.pending?`<div><span>待核对</span><b>${counts.pending}</b></div>`:""}</div>
+ <h4>本场牌手表现</h4><p class="hand-note hand-rate-note">胡牌率按胡牌人次、点炮率按点炮手数除以参与手数；一炮双响计1手、赔付2人次；自摸率、点炮胡率按胡牌人次计算。</p><div class="hand-player-grid">${players.map(playerCard).join("")}</div>
  <h4>${counts.total}手完整记录</h4><div class="hand-log-list" aria-label="逐手胡牌明细">${archive.hands.map(h=>(view==="full"&&full.segments&&(h.number===1||h.number===41)?`<h4>${h.number===1?"上半场 · 40手":"下半场 · 31手"}</h4>`:"")+handCard(h,byNumber.get(h.number))).join("")}</div>
  </section>`;
 }
