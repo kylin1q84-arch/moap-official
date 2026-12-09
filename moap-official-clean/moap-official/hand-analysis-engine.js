@@ -78,13 +78,13 @@ export function analyzeFanPatterns(model,pattern="all",mode="main",player="all")
  return {rows:rows.slice().sort((a,b)=>b.matchId.localeCompare(a.matchId)||b.hand-a.hand||a.id.localeCompare(b.id)),grouped,bands,total:base.length};
 }
 export function analyzeHands(catalog,filters={}){
- const selected=selectHandCatalog(catalog,filters),players={},pairs={},globalMain={},globalSide={},high=[],winEvents=[],trends={},records={singleNet:[],singleLoss:[],fan:[],matchWins:[],matchSelf:[],matchDiscard:[],winRate:[],lowDiscardRate:[],streakWin:[],streakSelf:[],streakSafe:[],singleKongFlower:[],matchDark:[],matchFlowers:[],double:[],winIncome:[],singleDiscardLoss:[],matchWinIncome:[],streakNoWin:[],comeback:[],lead:[],matchPublic:[],matchHigh:[],drawdown:[],reversal:[]};
+ const selected=selectHandCatalog(catalog,filters),players={},pairs={},globalMain={},globalSide={},high=[],winEvents=[],trends={},records={singleNet:[],singleLoss:[],fan:[],matchWins:[],matchSelf:[],matchDiscard:[],winRate:[],lowDiscardRate:[],streakWin:[],streakSelf:[],streakSafe:[],singleKongFlower:[],matchDark:[],matchFlowers:[],double:[],winIncome:[],singleDiscardLoss:[],matchWinIncome:[],streakNoWin:[],comeback:[],lead:[],matchPublic:[],matchHigh:[],drawdown:[],reversal:[],matchSelfShare:[],matchAvgFans:[],matchPer100Net:[],matchPer100Win:[],matchPer100KongFlower:[],endWinDrought:[]};
  const counts={matches:selected.length,hands:0,winHands:0,wins:0,self:0,discard:0,draw:0,double:0,gross:0,eat:0,eaten:0,adjustment:0};
  const get=id=>players[id]??=emptyPlayer(id),pair=(a,b)=>pairs[a+"|"+b]??=emptyPair();
  for(const m of selected){
   const {id,calc,archive,roster}=m;
   const trend=trends[id]=buildHandTrend(m);
-  const local=Object.fromEntries(roster.map(p=>[p,{hands:0,wins:0,self:0,discard:0,discardHands:0,dark:0,flowers:0,public:0,winIncome:0,high:0,streak:{win:0,self:0,safe:0,noWin:0},start:{win:0,self:0,safe:0,noWin:0}}]));
+  const local=Object.fromEntries(roster.map(p=>[p,{hands:0,wins:0,self:0,discard:0,discardHands:0,dark:0,flowers:0,public:0,winIncome:0,fanSum:0,high:0,kongFlowerNet:0,streak:{win:0,self:0,safe:0,noWin:0},start:{win:0,self:0,safe:0,noWin:0}}]));
   for(const p of roster){get(p).matches++;for(const q of roster)if(p!==q)pair(p,q);}
   counts.eat+=calc.directions.totalEat;counts.eaten+=calc.directions.totalEaten;
   for(const p of calc.directions.players){const x=get(p.id);x.eat+=p.eat;x.eaten+=p.eaten;x.net+=p.net;}
@@ -99,6 +99,7 @@ export function analyzeHands(catalog,filters={}){
     const loss=sum(wins.filter(e=>e.label==="点炮胡"&&e.payers.includes(p)).map(e=>e.unit));if(loss)records.singleDiscardLoss.push(evidence(id,h.number,p,loss));
     for(const q of active)if(q!==p)pair(p,q).joint++;
     const score=h.scores[p];records.singleNet.push(evidence(id,h.number,p,score));records.singleLoss.push(evidence(id,h.number,p,score));
+    if(winners.has(p)&&l.streak.noWin>0)records.endWinDrought.push(evidence(id,h.number,p,l.streak.noWin,"第"+l.start.noWin+"局起未胡，本局终结"));
     for(const [k,ok] of Object.entries({win:winners.has(p),self:selfs.has(p),safe:!payers.has(p),noWin:!winners.has(p)})){
      if(ok){if(!l.streak[k])l.start[k]=h.number;l.streak[k]++;records[{win:"streakWin",self:"streakSelf",safe:"streakSafe",noWin:"streakNoWin"}[k]].push(evidence(id,l.start[k],p,l.streak[k],"至第"+h.number+"局"));}
      else l.streak[k]=0;
@@ -114,9 +115,9 @@ export function analyzeHands(catalog,filters={}){
     if(e.kind==="暗杠")l.dark+=e.count;
     if(e.kind==="明杠")l.public+=e.count;
     if(e.kind==="花牌"){x.flowers+=e.count;l.flowers+=e.points;}
-    if(e.kind!=="胡牌")continue;
+    if(e.kind!=="胡牌"){l.kongFlowerNet+=e.points;for(const payer of e.payers)local[payer].kongFlowerNet-=e.unit;continue;}
     const {main,side}=mainAndSide(e.fans),fans=e.totalFans;
-    x.wins++;l.wins++;x.fanSum+=fans;x.maxFans=Math.max(x.maxFans,fans);x.winIncome+=e.points;l.winIncome+=e.points;
+    x.wins++;l.wins++;l.fanSum+=fans;x.fanSum+=fans;x.maxFans=Math.max(x.maxFans,fans);x.winIncome+=e.points;l.winIncome+=e.points;
     addPattern(x.main,main,e.points);addPattern(globalMain,main,e.points);
     for(const f of side){addPattern(x.side,f.name,f.fans);addPattern(globalSide,f.name,f.fans);}
     records.fan.push(evidence(id,h.number,e.recipient,fans,main));
@@ -136,7 +137,8 @@ export function analyzeHands(catalog,filters={}){
   }
   for(const e of calc.calibrations??[]){get(e.recipient).channels["独立调整"].income+=e.points;get(e.payer).channels["独立调整"].expense+=e.points;counts.adjustment+=e.points;counts.gross+=e.points;}
   for(const p of roster){const l=local[p];records.matchWins.push(evidence(id,null,p,l.wins));records.matchSelf.push(evidence(id,null,p,l.self));records.matchDiscard.push(evidence(id,null,p,l.discard));records.matchDark.push(evidence(id,null,p,l.dark));records.matchFlowers.push(evidence(id,null,p,l.flowers));records.matchWinIncome.push(evidence(id,null,p,l.winIncome));records.matchPublic.push(evidence(id,null,p,l.public));records.matchHigh.push(evidence(id,null,p,l.high));
-  const t=trend.summaries.find(t=>t.id===p);records.comeback.push(evidence(id,t.lowHand||null,p,t.comeback,"最低 "+t.low+" → 末局 "+t.final));records.lead.push(evidence(id,t.leadHand||null,p,t.lead,"领先次名"));records.drawdown.push(evidence(id,t.drawdownEnd||null,p,t.drawdown,"第"+t.drawdownStart+"至"+t.drawdownEnd+"局"));if(t.reversal>0)records.reversal.push(evidence(id,t.reversalHand||null,p,t.reversal,"最终第一名"));if(l.hands>=15){records.winRate.push(evidence(id,null,p,l.wins/l.hands,"参与"+l.hands+"局"));records.lowDiscardRate.push(evidence(id,null,p,l.discardHands/l.hands,"参与"+l.hands+"局"));}}
+  const t=trend.summaries.find(t=>t.id===p);records.comeback.push(evidence(id,t.lowHand||null,p,t.comeback,"最低 "+t.low+" → 末局 "+t.final));records.lead.push(evidence(id,t.leadHand||null,p,t.lead,"领先次名"));records.drawdown.push(evidence(id,t.drawdownEnd||null,p,t.drawdown,"第"+t.drawdownStart+"至"+t.drawdownEnd+"局"));if(t.reversal>0)records.reversal.push(evidence(id,t.reversalHand||null,p,t.reversal,"最终第一名"));if(l.wins>=5){records.matchSelfShare.push(evidence(id,null,p,l.self/l.wins,"胡牌"+l.wins+"次"));records.matchAvgFans.push(evidence(id,null,p,l.fanSum/l.wins,"胡牌"+l.wins+"次"));}
+  if(l.hands>=15){const label="参与"+l.hands+"局";records.matchPer100Net.push(evidence(id,null,p,100*calc.totals[p]/l.hands,label));records.matchPer100Win.push(evidence(id,null,p,100*l.winIncome/l.hands,label));records.matchPer100KongFlower.push(evidence(id,null,p,100*l.kongFlowerNet/l.hands,label));records.winRate.push(evidence(id,null,p,l.wins/l.hands,"参与"+l.hands+"局"));records.lowDiscardRate.push(evidence(id,null,p,l.discardHands/l.hands,"参与"+l.hands+"局"));}}
  }
  for(const x of Object.values(players)){
   x.winRate=ratio(x.wins,x.hands);x.selfRate=ratio(x.self,x.wins);x.discardRate=ratio(x.discardHands,x.hands);x.discardPayoutRate=ratio(x.discards,x.hands);x.avgFans=ratio(x.fanSum,x.wins);x.highRate=ratio(x.highWins,x.wins);x.avgWin=ratio(x.winIncome,x.wins);x.avgLoss=ratio(x.discardLoss,x.discards);x.avgHandLoss=ratio(x.discardLoss,x.discardHands);
@@ -149,7 +151,7 @@ export function analyzeHands(catalog,filters={}){
  // Keep only the longest streak for each start; evidence is never merged across a match boundary.
  for(const key of ["streakWin","streakSelf","streakSafe","streakNoWin"]){const map=new Map();for(const r of records[key]){const k=r.matchId+"|"+r.id+"|"+r.hand;if(!map.has(k)||map.get(k).value<r.value)map.set(k,r);}records[key]=[...map.values()];}
  for(const [key,p] of Object.entries(pairs)){const [a,b]=key.split("|"),q=pairs[b+"|"+a];p.discardRate=ratio(p.discard,p.joint);p.winNet=p.discardPoints+p.selfPoints-q.discardPoints-q.selfPoints;p.per100Net=p.joint?100*p.winNet/p.joint:null;p.winDiff=p.discard-q.discard;}
- return {selected,counts,players:Object.values(players),pairs,winEvents,trends,main:Object.values(globalMain),side:Object.values(globalSide),high:high.sort((a,b)=>b.value-a.value||a.matchId.localeCompare(b.matchId)||a.hand-b.hand),records,rankRecords:(key,player="all",limit=5)=>bestRecords((records[key]??[]).filter(r=>player==="all"||r.id===player).filter(r=>key==="singleLoss"?r.value<0:["lowDiscardRate","winRate"].includes(key)||r.value>0),limit,["singleLoss","lowDiscardRate"].includes(key))};
+ return {selected,counts,players:Object.values(players),pairs,winEvents,trends,main:Object.values(globalMain),side:Object.values(globalSide),high:high.sort((a,b)=>b.value-a.value||a.matchId.localeCompare(b.matchId)||a.hand-b.hand),records,rankRecords:(key,player="all",limit=5)=>bestRecords((records[key]??[]).filter(r=>player==="all"||r.id===player).filter(r=>key==="singleLoss"?r.value<0:["lowDiscardRate","winRate","matchSelfShare","matchAvgFans","matchPer100Net","matchPer100Win","matchPer100KongFlower"].includes(key)||r.value>0),limit,["singleLoss","lowDiscardRate"].includes(key))};
 }
 
 // The atlas counts matching win events once per pattern, including side fans.
