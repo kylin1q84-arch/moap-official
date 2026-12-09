@@ -151,3 +151,27 @@ export function analyzeHands(catalog,filters={}){
  for(const [key,p] of Object.entries(pairs)){const [a,b]=key.split("|"),q=pairs[b+"|"+a];p.discardRate=ratio(p.discard,p.joint);p.winNet=p.discardPoints+p.selfPoints-q.discardPoints-q.selfPoints;p.per100Net=p.joint?100*p.winNet/p.joint:null;p.winDiff=p.discard-q.discard;}
  return {selected,counts,players:Object.values(players),pairs,winEvents,trends,main:Object.values(globalMain),side:Object.values(globalSide),high:high.sort((a,b)=>b.value-a.value||a.matchId.localeCompare(b.matchId)||a.hand-b.hand),records,rankRecords:(key,player="all",limit=5)=>bestRecords((records[key]??[]).filter(r=>player==="all"||r.id===player).filter(r=>key==="singleLoss"?r.value<0:["lowDiscardRate","winRate"].includes(key)||r.value>0),limit,["singleLoss","lowDiscardRate"].includes(key))};
 }
+
+// The atlas counts matching win events once per pattern, including side fans.
+// Full win receipts are not additive across overlapping side patterns.
+export function buildFanAtlas(model,mode="main"){
+ const side=mode==="side",buckets=new Map();
+ for(const event of model.winEvents){
+  const list=side?[...new Set(event.side.map(f=>f.name))]:[event.main];
+  for(const name of list){
+   let row=buckets.get(name);
+   if(!row){row={name,count:0,points:0,maxBaseFans:0,players:{}};buckets.set(name,row);}
+   const p=row.players[event.id]??={count:0,points:0};
+   row.count++;row.points+=event.income;p.count++;p.points+=event.income;
+   const base=Math.max(0,...event.fans.filter(f=>f.name===name).map(f=>f.fans));
+   row.maxBaseFans=Math.max(row.maxBaseFans,base);
+  }
+ }
+ return [...buckets.values()].map(r=>({...r,category:side?"side":r.maxBaseFans>=8?"special":r.maxBaseFans>=4?"high":"common"}));
+}
+export function filterFanArchive(rows,{archiveMethod="all",archiveBand="all",archivePayer="all",archiveScope="all"}={}){
+ const bands={"1-3":[1,3],"4-7":[4,7],"8-11":[8,11],"12-15":[12,15],"16+":[16,Infinity]};
+ const range=bands[archiveBand];
+ const result=rows.filter(r=>(archiveScope!=="high"||r.value>=8)&&(!range||r.value>=range[0]&&r.value<=range[1])&&(archiveMethod==="all"||r.method===archiveMethod)&&(archivePayer==="all"||r.method==="点炮胡"&&r.payers.includes(archivePayer)));
+ return archiveScope==="high"?result.sort((a,b)=>b.value-a.value||b.matchId.localeCompare(a.matchId)||b.hand-a.hand||a.id.localeCompare(b.id)):result;
+}
