@@ -56,14 +56,43 @@ function overview(m,f){
 function winTable(m,rows){return table(["牌局","牌手","番种拆解","方式","点炮方","番数","收益"],rows.map(r=>[link(m,r),esc(name(r.id)),esc(r.fans.map(f=>f.name+f.fans+"番").join("＋")),esc(r.method),r.method==="点炮胡"?esc(name(r.payers[0])):"—",r.value,r.income]));}
 function patternButtons(rows,mode,f){return '<div class="ha-toggles">'+sortPatterns(rows).map(r=>'<button class="ha-toggle" type="button" data-ha-pattern="'+esc(r.name)+'" data-ha-pattern-mode="'+mode+'" aria-pressed="'+(f.pattern===r.name&&f.patternMode===mode)+'">'+esc(r.name)+'</button>').join("")+'</div>';}
 function atlasPanel(m,f){
- const key=["count","share","points"].includes(f.atlasMetric)?f.atlasMetric:"count",patterns=sortPatterns(m.main),players=m.players;
- const rows=patterns.map(r=>[esc(r.name),...players.map(p=>{
-  const v=p.main[r.name],n=v?.count??0,value=key==="share"?pct(rate(n,p.wins)):key==="points"?v?.points??0:n;
-  return '<button type="button" class="ha-cell" data-ha-pattern="'+esc(r.name)+'" data-ha-pattern-mode="main" data-ha-pattern-player="'+esc(p.id)+'">'+esc(value)+'</button>';
- })]);
- return panel("牌型达成图鉴","仅统计当前收录范围内的主番；0不代表生涯从未达成。点击单元格查看对应个人胡牌记录。",selectHtml("atlasMetric","展示指标",[["count","次数"],["share","个人胡牌占比"],["points","胡牌收益"]],key)+table(["主番牌型",...players.map(p=>name(p.id))],rows));
+ const key=["count","share","points"].includes(f.atlasMetric)?f.atlasMetric:"count";
+ const patterns=sortPatterns(m.main),players=m.players,totalWins=m.counts.wins??0;
+ const top=patterns[0];
+ const topShare=top&&totalWins?pct(top.count/totalWins):"—";
+ const metricOptions=[["count","次数"],["share","个人胡牌占比"],["points","胡牌收益"]];
+ const summary='<div class="ha-atlas-summary">'+
+  '<article><span>牌局覆盖</span><strong>'+m.counts.matches+'场</strong><small>'+m.counts.hands+'手逐手记录 · 当前筛选范围</small></article>'+
+  '<article><span>胡牌人次</span><strong>'+totalWins+'</strong><small>包含一炮双响的获胜人次</small></article>'+
+  '<article><span>主番种类</span><strong>'+patterns.length+'种</strong><small>每次胡牌按最高主番归类一次</small></article>'+
+  '<article class="is-featured"><span>最高频主番</span><strong>'+esc(top?.name??"暂无")+'</strong><small>'+(top?top.count+'次 · 占总胡牌 '+topShare:"当前范围暂无胡牌记录")+'</small></article>'+
+ '</div>';
+ const toolbar='<div class="ha-atlas-toolbar"><div class="ha-atlas-intro"><strong>主番分布矩阵</strong><small>横向比较各牌手的主番构成，色条表示当前指标的相对强度。</small></div>'+
+  selectHtml("atlasMetric","展示指标",metricOptions,key)+'</div>';
+ if(!patterns.length)return panel("牌型达成图鉴","按每次胡牌的最高主番归类；单元格可点击查看对应牌手的逐手记录。",summary+toolbar+empty("当前筛选范围暂无主番记录。"));
+ const maxGlobal=Math.max(1,...patterns.map(r=>r.count));
+ const head='<thead><tr><th scope="col">主番牌型</th><th scope="col">全场达成</th>'+
+  players.map(p=>'<th scope="col"><span>'+esc(name(p.id))+'</span><small>胡牌 '+p.wins+' 次</small></th>').join('')+
+  '</tr></thead>';
+ const body=patterns.map((r,index)=>{
+  const totalWidth=Math.max(0,Math.min(100,r.count/maxGlobal*100));
+  const total='<div class="ha-atlas-total"><strong>'+r.count+'次</strong><small>'+pct(rate(r.count,totalWins))+' · 全场占比</small><span class="ha-atlas-track"><i style="width:'+totalWidth.toFixed(1)+'%"></i></span></div>';
+  const cells=players.map(p=>{
+   const v=p.main[r.name],n=v?.count??0,points=v?.points??0,share=rate(n,p.wins);
+   const raw=key==="share"?(share??0):key==="points"?points:n;
+   const rowMax=Math.max(1,...players.map(q=>{const z=q.main[r.name];return key==="share"?(rate(z?.count??0,q.wins)??0):key==="points"?(z?.points??0):(z?.count??0);}));
+   const width=Math.max(0,Math.min(100,raw/rowMax*100));
+   const value=key==="share"?pct(share):key==="points"?points+"分":n+"次";
+   const sub=key==="count"?"个人占比 "+pct(share):n+"次主番胡牌";
+   const title=name(p.id)+" · "+r.name+" · "+n+"次 · 占本人胡牌 "+pct(share);
+   return '<td><button type="button" class="ha-atlas-cell '+(n?"":"is-zero")+'" title="'+esc(title)+'" aria-label="'+esc(title)+'" data-ha-pattern="'+esc(r.name)+'" data-ha-pattern-mode="main" data-ha-pattern-player="'+esc(p.id)+'"><strong>'+esc(value)+'</strong><small>'+esc(sub)+'</small><span class="ha-atlas-track"><i style="width:'+width.toFixed(1)+'%"></i></span></button></td>';
+  }).join('');
+  return '<tr><th scope="row"><div class="ha-atlas-row-label"><span class="ha-atlas-rank '+(index===0?"is-top":"")+'">'+String(index+1).padStart(2,"0")+'</span><span><strong>'+esc(r.name)+'</strong><small>'+(index===0?"当前最高频":"主番牌型")+'</small></span></div></th><td>'+total+'</td>'+cells+'</tr>';
+ }).join('');
+ const matrix='<div class="ha-atlas-scroll"><table class="ha-atlas-table">'+head+'<tbody>'+body+'</tbody></table></div>';
+ const note='<p class="ha-atlas-footnote">0表示当前筛选范围内暂无记录，不代表生涯从未达成。点击任意牌手数据，可查看对应胡牌档案。</p>';
+ return panel("牌型达成图鉴","按每次胡牌的最高主番归类；单元格可点击查看对应牌手的逐手记录。",summary+toolbar+matrix+note);
 }
-
 function fans(m,f){
  const p=m.players.find(x=>x.id===f.player);
  if(f.player!=="all"&&!p)return empty(name(f.player)+"未参与当前范围的牌局。");
