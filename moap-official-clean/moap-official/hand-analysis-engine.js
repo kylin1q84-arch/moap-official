@@ -175,3 +175,24 @@ export function filterFanArchive(rows,{archiveMethod="all",archiveBand="all",arc
  const result=rows.filter(r=>(archiveScope!=="high"||r.value>=8)&&(!range||r.value>=range[0]&&r.value<=range[1])&&(archiveMethod==="all"||r.method===archiveMethod)&&(archivePayer==="all"||r.method==="点炮胡"&&r.payers.includes(archivePayer)));
  return archiveScope==="high"?result.sort((a,b)=>b.value-a.value||b.matchId.localeCompare(a.matchId)||b.hand-a.hand||a.id.localeCompare(b.id)):result;
 }
+
+
+// Aggregate only verified archive samples; rolling windows use the latest N
+// selected table sessions, not an average of per-session percentages.
+export function buildTechnicalHistory(catalog,player,window=1){
+ const ordered=[...catalog].sort((a,b)=>a.id.localeCompare(b.id));
+ const n=[1,5,10].includes(Number(window))?Number(window):1;
+ return ordered.map((match,i)=>{
+  const sample=ordered.slice(Math.max(0,i-n+1),i+1);
+  const p=analyzeHands(sample).players.find(x=>x.id===player);
+  return {matchId:match.id,window:sample.length,player:p??null};
+ });
+}
+export function buildTechnicalProfile(catalog,player){
+ const aggregate=analyzeHands(catalog).players.find(p=>p.id===player);
+ if(!aggregate)return null;
+ const samples=buildTechnicalHistory(catalog,player).filter(x=>x.player?.hands>=15).map(x=>x.player.per100Net);
+ const mean=samples.length?sum(samples)/samples.length:null;
+ const volatility=samples.length>=2?Math.sqrt(sum(samples.map(x=>(x-mean)**2))/samples.length):null;
+ return {...aggregate,volatility,stabilitySamples:samples.length};
+}
