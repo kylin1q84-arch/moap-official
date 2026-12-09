@@ -48,7 +48,7 @@
       <section class="view active" data-view="overview">
         <div class="hero overview-masthead page-identity">
           <div class="page-identity-copy">
-            <span class="overview-masthead-kicker page-identity-eyebrow">MOAP / 牌局档案</span>
+            <span class="overview-masthead-kicker page-identity-eyebrow">MOAP / 场次档案</span>
             <h2 class="page-identity-title">数据总览</h2>
             <p class="page-identity-description">牌局数据实时更新</p>
           </div>
@@ -89,8 +89,8 @@
             <div><span class="records-kicker">数据查询</span><h3 id="dataQueryTitle">MOAP综合数据榜</h3><small>按数据类型查询，独立切换排序方式</small></div>
             <div class="records-filter-bar record-filter-row record-query-toolbar records-data-filters">
               <label>赛季<select id="dataSeasonFilter"><option value="all">全部赛季</option><option value="S1">S1</option><option value="S2">S2</option><option value="S3">S3</option></select></label>
-              <label>牌局类型<select id="dataMatchTypeFilter"><option value="all">全部</option><option value="four">四人局</option><option value="five">五人局</option></select></label>
-              <label>赛制<select id="dataFormatFilter"><option value="all">全部赛制</option><option value="regular">常规局</option><option value="split_long">巅峰赛</option></select></label>
+              <label>场次类型<select id="dataMatchTypeFilter"><option value="all">全部</option><option value="four">四人场</option><option value="five">五人轮换场</option></select></label>
+              <label>赛制<select id="dataFormatFilter"><option value="all">全部赛制</option><option value="regular">常规场</option><option value="split_long">巅峰赛</option></select></label>
               <label>数据类型<select id="dataMetricFilter"><option value="points">积分</option><option value="mvp">MVP</option><option value="positive">正分</option><option value="negative">负分</option><option value="soloWin">独赢</option><option value="soloLoss">独输</option><option value="explosion">爆发</option></select></label>
               <label>排序方式<select id="dataSortFilter"><option value="total">累计积分</option><option value="average">场均积分</option></select></label>
             </div>
@@ -107,8 +107,8 @@
               <div class="records-filter-bar record-filter-row compact record-query-toolbar records-record-filters">
                 <label>纪录类型<select id="recordSectionFilter"><option value="single" selected>单场纪录</option><option value="continuous">连续纪录</option></select></label>
                 <label>赛季<select id="recordSeasonFilter"><option value="all">全部</option><option value="S1">S1</option><option value="S2">S2</option><option value="S3">S3</option></select></label>
-                <label>牌局类型<select id="recordTypeFilter"><option value="all">全部</option><option value="four">四人局</option><option value="five">五人局</option></select></label>
-                <label>赛制<select id="recordFormatFilter"><option value="all">全部赛制</option><option value="regular">常规局</option><option value="split_long">巅峰赛</option></select></label>
+                <label>场次类型<select id="recordTypeFilter"><option value="all">全部</option><option value="four">四人场</option><option value="five">五人轮换场</option></select></label>
+                <label>赛制<select id="recordFormatFilter"><option value="all">全部赛制</option><option value="regular">常规场</option><option value="split_long">巅峰赛</option></select></label>
               </div>
               <div class="records-result-count" id="recordResultCount" aria-live="polite"><span>查询结果</span><strong>— 项纪录</strong></div>
             </div>
@@ -167,13 +167,13 @@
           </section>
         </div>
         <section class="player-observatory-panel ability-profile" id="playerAbilityProfile" aria-label="五维能力档案"></section>
-        <section class="player-observatory-panel ha-personal-profile" aria-labelledby="playerHandProfileTitle"><div class="section-head player-observatory-section-head"><div><span>逐手档案</span><h3 id="playerHandProfileTitle">逐手技术表现</h3></div></div><div id="playerHandProfileContent"></div></section>
+        <section class="player-observatory-panel ha-personal-profile" aria-labelledby="playerHandProfileTitle"><div class="section-head player-observatory-section-head"><div><span>逐局档案</span><h3 id="playerHandProfileTitle">逐局技术表现</h3></div></div><div id="playerHandProfileContent"></div></section>
         <div class="player-season-data-card player-observatory-panel">
             <div class="section-head player-season-data-head player-observatory-section-head">
               <div><span>赛季数据</span><h3>赛季个人综合数据</h3><small>各赛季 + 生涯合计 · 与综合数据榜统一统计口径</small></div>
               <div class="record-filter-row player-season-filters">
-                <label>牌局类型<select id="playerSeasonMatchType"><option value="all">全部</option><option value="four">四人局</option><option value="five">五人局</option></select></label>
-                <label>赛制<select id="playerSeasonFormat"><option value="all">全部赛制</option><option value="regular">常规局</option><option value="split_long">巅峰赛</option></select></label>
+                <label>场次类型<select id="playerSeasonMatchType"><option value="all">全部</option><option value="four">四人场</option><option value="five">五人轮换场</option></select></label>
+                <label>赛制<select id="playerSeasonFormat"><option value="all">全部赛制</option><option value="regular">常规场</option><option value="split_long">巅峰赛</option></select></label>
                 <label>数据类型<select id="playerSeasonMetric"><option value="points">积分</option><option value="mvp">MVP</option><option value="positive">正分</option><option value="negative">负分</option><option value="soloWin">独赢</option><option value="soloLoss">独输</option><option value="explosion">爆发</option></select></label>
                 <label>排名口径<select id="playerSeasonSort"><option value="total">累计积分</option><option value="average">场均积分</option></select></label>
               </div>
@@ -194,37 +194,37 @@
 
       <section class="view" data-view="matches">
         <header class="match-ledger-masthead page-identity">
-          <div class="page-identity-copy"><span class="match-ledger-kicker page-identity-eyebrow">牌局档案 / 历史记录</span><h2 class="page-identity-title">牌局中心</h2><p class="page-identity-description">逐场牌局与历史结果</p></div>
-          <div class="match-ledger-total page-identity-meta"><span>累计牌局</span><strong id="matchTotalCount">—</strong><small>历史档案</small></div>
+          <div class="page-identity-copy"><span class="match-ledger-kicker page-identity-eyebrow">场次档案 / 历史记录</span><h2 class="page-identity-title">牌局中心</h2><p class="page-identity-description">逐场比赛与历史结果</p></div>
+          <div class="match-ledger-total page-identity-meta"><span>累计场次</span><strong id="matchTotalCount">—</strong><small>历史档案</small></div>
         </header>
         <section class="match-query-stage" aria-labelledby="matchQueryTitle">
-          <header class="match-ledger-section-head"><div><span>筛选</span><h3 id="matchQueryTitle">牌局档案查询</h3></div><strong id="matchResultCount">找到 — 场牌局</strong></header>
+          <header class="match-ledger-section-head"><div><span>筛选</span><h3 id="matchQueryTitle">场次档案查询</h3></div><strong id="matchResultCount">找到 — 场比赛</strong></header>
           <div class="form-row match-query-bar">
             <label class="match-filter-season">赛季<select id="matchSeason"><option value="all">全部赛季</option><option>S1</option><option>S2</option><option>S3</option></select></label>
             <div class="match-player-filter"><span class="filter-label">牌手</span><button type="button" class="match-player-trigger" id="matchPlayerTrigger" aria-expanded="false">全部牌手</button><div class="match-player-menu" id="matchPlayerMenu" hidden><div id="matchPlayerOptions" class="match-player-options"></div><div class="match-player-footer"><span id="matchPlayerCount">已选择0人</span><button type="button" id="matchPlayerClear">清空</button></div></div></div>
-            <label class="match-filter-type">牌局类型<select id="matchType"><option value="all">全部类型</option><option>四人局</option><option>五人局</option></select></label>
-            <label class="match-filter-format">赛制<select id="matchFormat"><option value="all">全部赛制</option><option value="regular">常规局</option><option value="split_long">巅峰赛</option></select></label>
-            <label class="match-filter-query">关键词<input id="matchQuery" placeholder="牌局编号 / 场地 / 日期"></label>
+            <label class="match-filter-type">场次类型<select id="matchType"><option value="all">全部类型</option><option value="四人局">四人场</option><option value="五人局">五人轮换场</option></select></label>
+            <label class="match-filter-format">赛制<select id="matchFormat"><option value="all">全部赛制</option><option value="regular">常规场</option><option value="split_long">巅峰赛</option></select></label>
+            <label class="match-filter-query">关键词<input id="matchQuery" placeholder="场次编号 / 场地 / 日期"></label>
           </div>
         </section>
         <section class="match-ledger-stage">
           <div class="match-ledger-meta match-ledger-result-meta"><small id="matchPrecisionStartNote">按时间倒序 · 精准对位起始场同步中</small></div>
           <div class="season-match-log match-ledger" id="matchList"></div>
-          <div class="match-load-action"><button class="btn load-more" id="loadMoreBtn" type="button">加载更多牌局</button></div>
+          <div class="match-load-action"><button class="btn load-more" id="loadMoreBtn" type="button">加载更多场次</button></div>
         </section>
       </section>
 
       <section class="view" data-view="handanalysis">
-        <header class="page-identity"><div class="page-identity-copy"><span class="page-identity-eyebrow">HAND ANALYTICS / 逐手数据</span><h2 class="page-identity-title">牌局分析中心</h2><p class="page-identity-description">从胡牌、番种与收支看见每一手的表现</p></div><div class="page-identity-meta"><span>数据来源</span><strong>逐手档案</strong></div></header>
+        <header class="page-identity"><div class="page-identity-copy"><span class="page-identity-eyebrow">HAND ANALYTICS / 逐局数据</span><h2 class="page-identity-title">牌局分析中心</h2><p class="page-identity-description">从胡牌、番种与收支看见每一局的表现</p></div><div class="page-identity-meta"><span>数据来源</span><strong>逐局档案</strong></div></header>
         <div id="handAnalysisContent"></div>
       </section>
 
       <section class="view" data-view="entry">
         <header class="entry-console-masthead page-identity">
           <div>
-            <span class="entry-console-kicker page-identity-eyebrow">牌局录入 / 数据校验</span>
-            <h2 class="page-identity-title">录入牌局</h2>
-            <p class="page-identity-description">创建新的牌局记录并校验方向对位</p>
+            <span class="entry-console-kicker page-identity-eyebrow">场次录入 / 数据校验</span>
+            <h2 class="page-identity-title">录入场次</h2>
+            <p class="page-identity-description">创建新的场次记录并校验方向对位</p>
           </div>
           <div class="entry-connection-status page-identity-meta" aria-live="polite">
             <span>SUPABASE</span>
@@ -237,11 +237,11 @@
           <div class="entry-input-column">
             <section class="entry-step entry-step-metadata" aria-labelledby="entryMetadataTitle">
               <div class="entry-step-label"><span>步骤 01</span><small>基础信息</small></div>
-              <div class="entry-section-head"><div><h3 id="entryMetadataTitle">牌局信息</h3><small>确认赛季、日期、类型与场地</small></div></div>
+              <div class="entry-section-head"><div><h3 id="entryMetadataTitle">场次信息</h3><small>确认赛季、日期、类型与场地</small></div></div>
               <div class="entry-fields">
                 <label>赛季<select id="entrySeason"><option>S3</option><option>S4</option></select></label>
-                <label>牌局日期<input type="date" id="entryDate"></label>
-                <label>牌局类型<select id="entryType"><option>五人局</option><option>四人局</option></select></label>
+                <label>比赛日期<input type="date" id="entryDate"></label>
+                <label>场次类型<select id="entryType"><option value="五人局">五人轮换场</option><option value="四人局">四人场</option></select></label>
                 <label>场地<input id="entryVenue" placeholder="例如：棋牌室"></label>
               </div>
             </section>
@@ -258,7 +258,7 @@
             <details class="entry-rules" aria-labelledby="entryRulesTitle">
               <summary id="entryRulesTitle">查看录入规则</summary>
               <div class="entry-rule-list">
-                <div class="entry-rule"><b>01</b><div><strong>自动校验</strong><small>四人局必须4人参赛，五人局必须5人参赛；所有参赛积分合计必须为0。</small></div></div>
+                <div class="entry-rule"><b>01</b><div><strong>自动校验</strong><small>四人场必须4人参赛，五人轮换场必须5人参赛；所有参赛积分合计必须为0。</small></div></div>
                 <div class="entry-rule"><b>02</b><div><strong>自动MVP</strong><small>最高分牌手自动标记MVP；若并列最高，则共同MVP。</small></div></div>
                 <div class="entry-rule"><b>03</b><div><strong>精准对位</strong><small>每个方向格独立填写：A→B 与 B→A 不互相反推。正数代表吃分，负数代表被吃分，0也必须明确填写；每名牌手的整行合计必须等于本场得分。</small></div></div>
                 <div class="entry-rule"><b>04</b><div><strong>即时更新</strong><small>保存成功后，总积分、场均、正分率、MVP和新制对位中心立即重算。</small></div></div>
@@ -277,7 +277,7 @@
         <footer class="entry-commit-bar">
           <div class="entry-commit-status"><span>校验状态</span><strong id="entryCommitStatus"><span class="entry-check-icon" data-entry-check-icon hidden><svg class="semantic-icon" data-motion-icon="check-circle" viewBox="0 0 24 24" aria-hidden="true" focusable="false" pointer-events="none"><circle cx="12" cy="12" r="8.5"></circle><path d="m8 12 2.6 2.6L16.5 9"></path></svg></span><span data-entry-status-label>需要检查</span></strong></div>
           <div class="entry-actions">
-            <button class="btn primary" id="saveMatchBtn" type="button"><svg class="semantic-icon save-icon" data-motion-icon="save" viewBox="0 0 24 24" aria-hidden="true" focusable="false" pointer-events="none"><path d="M5 4h11l3 3v13H5z"></path><path d="M8 4v5h8V4M8 20v-6h8v6"></path></svg><span data-save-label>保存牌局与精准对位</span></button>
+            <button class="btn primary" id="saveMatchBtn" type="button"><svg class="semantic-icon save-icon" data-motion-icon="save" viewBox="0 0 24 24" aria-hidden="true" focusable="false" pointer-events="none"><path d="M5 4h11l3 3v13H5z"></path><path d="M8 4v5h8V4M8 20v-6h8v6"></path></svg><span data-save-label>保存场次与精准对位</span></button>
             <button class="btn" id="clearEntryBtn" type="button">清空</button>
             <button class="btn utility" id="resetDemoBtn" type="button">重新同步云端</button>
           </div>
@@ -291,8 +291,8 @@
             <h2 class="page-identity-title">对位中心</h2>
             <p class="page-identity-description">逐场记录牌手之间的方向性吃分关系</p>
           </div>
-          <div class="rival-tracked-signal page-identity-meta" aria-label="已追踪牌局">
-            <span>已记录牌局</span>
+          <div class="rival-tracked-signal page-identity-meta" aria-label="已追踪场次">
+            <span>已记录场次</span>
             <strong id="rivalTrackedMatches">0</strong>
             <small>精准对位明细</small>
           </div>
@@ -308,7 +308,7 @@
                 <h3>对位流向总览</h3>
                 <p>行 = 攻击方 · 列 = 承受方 · A→B 与 B→A 为两条独立关系</p>
               </div>
-              <div class="rival-stage-controls"><label class="rival-format-filter">赛制<select id="rivalFormatFilter"><option value="all">全部赛制</option><option value="regular">常规局</option><option value="split_long">巅峰赛</option></select></label><div class="segmented-control" id="rivalModeToggle" aria-label="对位统计口径">
+              <div class="rival-stage-controls"><label class="rival-format-filter">赛制<select id="rivalFormatFilter"><option value="all">全部赛制</option><option value="regular">常规场</option><option value="split_long">巅峰赛</option></select></label><div class="segmented-control" id="rivalModeToggle" aria-label="对位统计口径">
                 <button type="button" class="active" data-rival-mode="cumulative" aria-pressed="true">累计</button>
                 <button type="button" data-rival-mode="average" aria-pressed="false">场均</button>
               </div></div>

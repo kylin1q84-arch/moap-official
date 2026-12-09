@@ -369,11 +369,11 @@ function seasonMetrics(players, matches, season) {
 // OVR measures playing ability, not accumulated achievements. Fixed anchors are
 // deliberately shared by current seasons, archived seasons and the career scope.
 export const OVR_DIMENSIONS = Object.freeze([
-  ["得分表现","scoring",30], ["牌局质量","quality",25], ["MVP影响力","mvpImpact",20],
+  ["得分表现","scoring",30], ["场次质量","quality",25], ["MVP影响力","mvpImpact",20],
   ["爆发能力","bigStage",15], ["稳定性","stability",10]
 ]);
 export const OVR_MIN_GAMES = 10;
-export const OVR_METHODOLOGY = "统一五维能力模型（50–99分）：得分30%＝场均积分；牌局质量25%＝正分率15%＋正分场均10%；MVP影响力20%＝按四/五人局机会修正的MVP效率12%＋MVP平均星级8%；爆发15%＝爆发率10%＋爆发场均5%；稳定性10%＝极端负分率6%＋负分下行波动4%。正分含0分，爆发≥50分，极端负分≤−40分。固定评分锚点，不随其他牌手的排名变化；不足10场各维向中性50/100收缩（对应OVR约75），标记暂定；无有效场次不评分。累计积分、荣誉及参赛总量均不直接计分。历史、当前赛季与生涯共用公式；生涯按全部有效参赛牌局直接计算，不是赛季OVR平均。";
+export const OVR_METHODOLOGY = "统一五维能力模型（50–99分）：得分30%＝场均积分；场次质量25%＝正分率15%＋正分场均10%；MVP影响力20%＝按四人/五人场机会修正的MVP效率12%＋MVP平均星级8%；爆发15%＝爆发率10%＋爆发场均5%；稳定性10%＝极端负分率6%＋负分下行波动4%。正分含0分，爆发≥50分，极端负分≤−40分。固定评分锚点，不随其他牌手的排名变化；不足10场各维向中性50/100收缩（对应OVR约75），标记暂定；无有效场次不评分。累计积分、荣誉及参赛总量均不直接计分。历史、当前赛季与生涯共用公式；生涯按全部有效参赛牌局直接计算，不是赛季OVR平均。";
 const clamp01=x=>Math.max(0,Math.min(1,x));
 function ovrScale(value,anchors){
   if(value<=anchors[0][0])return anchors[0][1];
@@ -779,8 +779,8 @@ function seasonAssessment(r){
   if(perf.rank===1)label=`${perf.ratingLabel||'高水平赛季'} · 赛季综合第1`;
   else if(perf.rank===2)label=`${perf.ratingLabel||'高水平赛季'} · 争冠集团`;
   const dims=perf.dimensionScores||{};
-  const weak=Object.entries({得分表现:dims.scoring,牌局质量:dims.quality,MVP影响力:dims.mvpImpact,爆发能力:dims.bigStage,稳定性:dims.stability}).filter(([,v])=>Number.isFinite(Number(v))).sort((a,b)=>a[1]-b[1])[0];
-  const strong=Object.entries({得分表现:dims.scoring,牌局质量:dims.quality,MVP影响力:dims.mvpImpact,爆发能力:dims.bigStage,稳定性:dims.stability}).filter(([,v])=>Number.isFinite(Number(v))).sort((a,b)=>b[1]-a[1])[0];
+  const weak=Object.entries({得分表现:dims.scoring,场次质量:dims.quality,MVP影响力:dims.mvpImpact,爆发能力:dims.bigStage,稳定性:dims.stability}).filter(([,v])=>Number.isFinite(Number(v))).sort((a,b)=>a[1]-b[1])[0];
+  const strong=Object.entries({得分表现:dims.scoring,场次质量:dims.quality,MVP影响力:dims.mvpImpact,爆发能力:dims.bigStage,稳定性:dims.stability}).filter(([,v])=>Number.isFinite(Number(v))).sort((a,b)=>b[1]-a[1])[0];
   const summary=`${s.id}已出战${s.games}场，当前赛季OVR ${perf.rating??'—'}，赛季第${perf.rank||'—'}${perf.provisional?'（暂定）':''}。累计${s.total>=0?'+':''}${s.total}分，场均${s.average.toFixed(2)}分，正分率${(s.positiveRate*100).toFixed(1)}%，取得${s.mvps}次MVP；爆发${s.explosionCount}场，爆发率${(s.explosionRate*100).toFixed(1)}%。${strong?`五维中${strong[0]}最突出（${Number(strong[1]).toFixed(1)}）。`:''}`;
   const outlook=weak?`当前最需要提升的是${weak[0]}（${Number(weak[1]).toFixed(1)}）；赛季OVR只跟随${s.id}数据变化，不受历史赛季成绩影响。`:'继续积累当前赛季牌局样本。';
   return {label,summary,outlook};
@@ -831,7 +831,7 @@ export function buildMoapStatusCenter(players,matches,honors={}){
   const types=archetypes(rows);rows=rows.map(r=>({...r,label:statusLabel(r),archetype:types[r.playerId]}));rows=rows.map(r=>({...r,report:reportFor(r,rows)}));
   const hottest=rows[0],coldest=rows.at(-1),riser=[...rows].sort((a,b)=>b.movement-a.movement||b.indexChange-a.indexChange)[0],volatile=[...rows].sort((a,b)=>b.recentStd-a.recentStd)[0],overall=[...rows].sort((a,b)=>b.career.overallRating-a.career.overallRating||a.playerId.localeCompare(b.playerId))[0];
   const latest=sortedMatches(matches).at(-1);let gameRecap=null;
-  if(latest){const pp=played(latest).sort((a,b)=>num(b.score)-num(a.score)),top=pp[0],second=pp[1],bottom=pp.at(-1);gameRecap={title:`${top?.player||'本场赢家'}领跑最新一轮，${bottom?.player||'末位牌手'}承压`,meta:`${latest.season} 第${latest.round}局 · ${latest.date} · ${latest.venue||'未填写场地'}`,body:`${top?.player||'—'}以${top?`${num(top.score)>=0?'+':''}${num(top.score)}`:'—'}取得全场最高分${top?.isMvp?'并拿下MVP':''}，领先第二名${top&&second?num(top.score)-num(second.score):0}分；全场最大分差${top&&bottom?num(top.score)-num(bottom.score):0}分。`,scores:pp.map(x=>({player:x.player,score:num(x.score),isMvp:!!x.isMvp}))};}
+  if(latest){const pp=played(latest).sort((a,b)=>num(b.score)-num(a.score)),top=pp[0],second=pp[1],bottom=pp.at(-1);gameRecap={title:`${top?.player||'本场赢家'}领跑最新一轮，${bottom?.player||'末位牌手'}承压`,meta:`${latest.season} 第${latest.round}场 · ${latest.date} · ${latest.venue||'未填写场地'}`,body:`${top?.player||'—'}以${top?`${num(top.score)>=0?'+':''}${num(top.score)}`:'—'}取得全场最高分${top?.isMvp?'并拿下MVP':''}，领先第二名${top&&second?num(top.score)-num(second.score):0}分；全场最大分差${top&&bottom?num(top.score)-num(bottom.score):0}分。`,scores:pp.map(x=>({player:x.player,score:num(x.score),isMvp:!!x.isMvp}))};}
   const storylines=[`🔥 当前最火热：${hottest.player}，状态指数${hottest.powerIndex}。`,`🧊 当前最低迷：${coldest.player}，状态指数${coldest.powerIndex}。`,`🏅 生涯综合评分最高：${overall.player}，OVR ${overall.career.overallRating}。`,`📈 行情上升最快：${riser.player}，${riser.movement>0?`实力榜上升${riser.movement}位`:`指数变化${riser.indexChange>=0?'+':''}${riser.indexChange}`}。`,`🌊 近期波动最大：${volatile.player}，波动指数${volatile.recentStd.toFixed(1)}。`];
   return {rankings:rows,storylines,gameRecap,currentSeasonRating:seasonRatingSystem,methodology:`状态指数：最近5场加权净分35% + 正分率20% + MVP15% + 近期爆发表现10%（爆发率70% + 爆发场均30%）+ 走势10% + 相对当前赛季表现10%。${seasonRatingSystem.methodology} 生涯OVR采用相同固定五维标准，仅使用全部有效生涯牌局，不计荣誉。近期、赛季、生涯三套评价互相独立，均不改变积分和荣誉。`};
 }

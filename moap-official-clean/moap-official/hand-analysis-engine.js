@@ -29,7 +29,7 @@ export function buildHandCatalog(matches=[],archives=HAND_ARCHIVES,players=[]){
  for(const [id,archive] of Object.entries(archives).sort(([a],[b])=>a.localeCompare(b))){
   try{
    const calc=calculateHandSettlement(archive),approved=approvedHandMatch(id);
-   if(!calc?.complete||!calc.conservation||!approved||!Object.entries(approved.scores).every(([p,v])=>calc.totals[p]===v))throw Error("逐手档案未通过结算");
+   if(!calc?.complete||!calc.conservation||!approved||!Object.entries(approved.scores).every(([p,v])=>calc.totals[p]===v))throw Error("逐局档案未通过结算");
    const m=byId.get(id),actual=m?.results?.filter(r=>!r.isAbsent&&r.score!=null)??[];
    const signature=target=>actual.length===calc.ids.length&&new Set(actual.map(r=>r.playerId)).size===calc.ids.length&&actual.every(r=>Object.hasOwn(target,r.playerId)&&r.score===target[r.playerId]);
    const identityMatches=signature(approved.scores)||signature(archive.officialScores);
@@ -100,7 +100,7 @@ export function analyzeHands(catalog,filters={}){
     for(const q of active)if(q!==p)pair(p,q).joint++;
     const score=h.scores[p];records.singleNet.push(evidence(id,h.number,p,score));records.singleLoss.push(evidence(id,h.number,p,score));
     for(const [k,ok] of Object.entries({win:winners.has(p),self:selfs.has(p),safe:!payers.has(p),noWin:!winners.has(p)})){
-     if(ok){if(!l.streak[k])l.start[k]=h.number;l.streak[k]++;records[{win:"streakWin",self:"streakSelf",safe:"streakSafe",noWin:"streakNoWin"}[k]].push(evidence(id,l.start[k],p,l.streak[k],"至第"+h.number+"手"));}
+     if(ok){if(!l.streak[k])l.start[k]=h.number;l.streak[k]++;records[{win:"streakWin",self:"streakSelf",safe:"streakSafe",noWin:"streakNoWin"}[k]].push(evidence(id,l.start[k],p,l.streak[k],"至第"+h.number+"局"));}
      else l.streak[k]=0;
     }
     const gain=sum(h.breakdown.filter(e=>e.recipient===p&&e.kind!=="胡牌").map(e=>e.points));
@@ -136,7 +136,7 @@ export function analyzeHands(catalog,filters={}){
   }
   for(const e of calc.calibrations??[]){get(e.recipient).channels["独立调整"].income+=e.points;get(e.payer).channels["独立调整"].expense+=e.points;counts.adjustment+=e.points;counts.gross+=e.points;}
   for(const p of roster){const l=local[p];records.matchWins.push(evidence(id,null,p,l.wins));records.matchSelf.push(evidence(id,null,p,l.self));records.matchDiscard.push(evidence(id,null,p,l.discard));records.matchDark.push(evidence(id,null,p,l.dark));records.matchFlowers.push(evidence(id,null,p,l.flowers));records.matchWinIncome.push(evidence(id,null,p,l.winIncome));records.matchPublic.push(evidence(id,null,p,l.public));records.matchHigh.push(evidence(id,null,p,l.high));
-  const t=trend.summaries.find(t=>t.id===p);records.comeback.push(evidence(id,t.lowHand||null,p,t.comeback,"最低 "+t.low+" → 末手 "+t.final));records.lead.push(evidence(id,t.leadHand||null,p,t.lead,"领先次名"));records.drawdown.push(evidence(id,t.drawdownEnd||null,p,t.drawdown,"第"+t.drawdownStart+"至"+t.drawdownEnd+"手"));if(t.reversal>0)records.reversal.push(evidence(id,t.reversalHand||null,p,t.reversal,"最终第一名"));if(l.hands>=15){records.winRate.push(evidence(id,null,p,l.wins/l.hands,"参与"+l.hands+"手"));records.lowDiscardRate.push(evidence(id,null,p,l.discardHands/l.hands,"参与"+l.hands+"手"));}}
+  const t=trend.summaries.find(t=>t.id===p);records.comeback.push(evidence(id,t.lowHand||null,p,t.comeback,"最低 "+t.low+" → 末局 "+t.final));records.lead.push(evidence(id,t.leadHand||null,p,t.lead,"领先次名"));records.drawdown.push(evidence(id,t.drawdownEnd||null,p,t.drawdown,"第"+t.drawdownStart+"至"+t.drawdownEnd+"局"));if(t.reversal>0)records.reversal.push(evidence(id,t.reversalHand||null,p,t.reversal,"最终第一名"));if(l.hands>=15){records.winRate.push(evidence(id,null,p,l.wins/l.hands,"参与"+l.hands+"局"));records.lowDiscardRate.push(evidence(id,null,p,l.discardHands/l.hands,"参与"+l.hands+"局"));}}
  }
  for(const x of Object.values(players)){
   x.winRate=ratio(x.wins,x.hands);x.selfRate=ratio(x.self,x.wins);x.discardRate=ratio(x.discardHands,x.hands);x.discardPayoutRate=ratio(x.discards,x.hands);x.avgFans=ratio(x.fanSum,x.wins);x.highRate=ratio(x.highWins,x.wins);x.avgWin=ratio(x.winIncome,x.wins);x.avgLoss=ratio(x.discardLoss,x.discards);x.avgHandLoss=ratio(x.discardLoss,x.discardHands);
