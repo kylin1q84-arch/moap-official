@@ -23,5 +23,11 @@ test("production build ships the complete archive module graph",async()=>{
   assert.equal(approvedMatch72().scores.P002,36);
   assert.equal(approvedMatch73().scores.P004,119);
   assert.equal(approvedLateMatch("MOAP0080").scores.P005,-39);
+  const {buildHandCatalog,analyzeHands}=await import(pathToFileURL(join(tmp,"dist","hand-analysis-engine.js")).href);
+  const {handAnalysisHtml}=await import(pathToFileURL(join(tmp,"dist","hand-analysis.js")).href);
+  const source=buildHandCatalog([]);assert.equal(analyzeHands(source.catalog).counts.hands,524);
+  assert.ok(handAnalysisHtml(source,{tab:"fans"}).includes("番种图鉴"));
+  assert.ok((await readFile(join(tmp,"dist","index.html"),"utf8")).includes("/hand-analysis.css?v="+version));
+  assert.ok((await readFile(join(tmp,"dist","app.js"),"utf8")).includes("./hand-analysis.js?v="+version));
  }finally{await rm(tmp,{recursive:true,force:true});}
 });
