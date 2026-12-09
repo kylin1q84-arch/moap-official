@@ -48,8 +48,7 @@ function overview(m,f){
  const k=kpis([["收录场次",c.matches],["累计局数",c.hands],["胡牌局数",c.winHands],["胡牌人次",c.wins],["实际吃分",c.eat],["自摸",c.self,pct(rate(c.self,c.wins))],["点炮胡",c.discard,pct(rate(c.discard,c.wins))],["流局",c.draw,pct(rate(c.draw,c.hands))]]);
  const rankPanel=panel("全员技术排行榜","胡牌率＝胡牌人次÷参与局数；自摸占比＝自摸÷胡牌人次；点炮率＝点炮局数÷参与局数。一炮双响为1局点炮、2人次赔付。每百局指标用于统一样本比较。",toggles("data-ha-metric-group",groupOptions,f.metricGroup)+ranking);
  const kongPanel=panel("杠花专项表现","杠牌及花牌按事件统计，净收益扣除对应支出。",table(["牌手","明杠","暗杠","单点杠","杠牌净收益","花牌收益","花牌净收益","每百局杠花净收益"],m.players.map(p=>[esc(name(p.id)),p.channels["全明杠"].count,p.channels["暗杠"].count,p.channels["单点杠"].count,signed(p.kongNet),p.channels["花牌"].income,signed(p.flowerNet),scoreText(p.per100KongFlower)])));
- const archivePanel=panel("场次档案","仅收录已有逐局结算的场次；可打开对应场次。",table(["场次","类型","局数","状态"],m.selected.map(x=>[link(m,{matchId:x.id}),(x.roster.length===5?"五人轮换场":"四人场")+(x.format==="split_long"?" · 巅峰赛":""),x.calc.hands.length,x.verified?"正式成绩已关联":x.linked?"档案已核验":"独立档案"])));
- return k+rankPanel+profilePanel(m,f)+recentPanel(m)+kongPanel+'<details class="ha-fold"><summary>查看场次档案</summary>'+archivePanel+'</details>';
+ return k+rankPanel+profilePanel(m,f)+recentPanel(m)+kongPanel;
 }
 const profileAxes=[["进攻","winRate",pct,false],["防守","discardRate",pct,true],["胡牌质量","avgFans",decimal,false],["杠花效率","per100KongFlower",scoreText,false],["盈利效率","per100Net",scoreText,false],["稳定性","volatility",decimal,true]];
 function profilePanel(m,f){
