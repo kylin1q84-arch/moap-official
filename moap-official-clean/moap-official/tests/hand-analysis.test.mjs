@@ -38,7 +38,7 @@ test("four tabs render real data, record links and empty state",()=>{
 test("absent player never inherits all-player patterns; waterfall reconciles",()=>{
  const html=handAnalysisHtml(source,{tab:"fans",match:"MOAP0080",player:"P002"});
  assert.ok(html.includes("陈丰未参与当前范围"));assert.ok(!html.includes("主番牌型分布"));
- assert.ok(handAnalysisHtml(source,{tab:"deep",player:"P001"}).includes("ha-waterfall"));
+ assert.ok(handAnalysisHtml(source,{tab:"deep",player:"P001"}).includes("双人胡牌关系"));
  const duplicate={...matches[0],results:matches[0].results.map(r=>({...r,playerId:matches[0].results[0].playerId}))};
  assert.ok(buildHandCatalog([duplicate]).catalog.every(x=>!x.linked));
 });
@@ -71,9 +71,9 @@ test("optimized UI renders scope, unique sort columns, pagination, heatmap and t
  const overview=handAnalysisHtml(source,{tab:"overview"});const header=overview.match(/<thead><tr>.*?<\/tr><\/thead>/)[0];
  assert.equal((header.match(/>胡牌率/g)||[]).length,1);assert.ok(overview.includes("当前筛选：15场 · 524局"));assert.ok(overview.includes("data-ha-reset"));
  const fans=handAnalysisHtml(source,{tab:"fans",pattern:"屁胡"});assert.ok(fans.includes("共 182 条匹配胡牌记录"));assert.ok(fans.includes("data-ha-page-key"));
- const deep=handAnalysisHtml(source,{tab:"deep",match:"MOAP0073"});assert.ok(deep.includes("积分来源与去向"));assert.ok(deep.includes("胡牌专项对位"));assert.ok(deep.includes("独立调整"));
+ const deep=handAnalysisHtml(source,{tab:"deep",match:"MOAP0073"});assert.ok(deep.includes("双人胡牌关系"));assert.ok(deep.includes("胡牌专项对位"));
  assert.ok(!handAnalysisHtml(source,{tab:"deep",match:"MOAP0080"}).includes("ha-color-6"));
- assert.ok(handAnalysisHtml(source,{tab:"deep",match:"MOAP0080",player:"P002"}).includes("陈丰未参与当前范围"));
+ assert.ok(handAnalysisHtml(source,{tab:"deep",match:"MOAP0080",player:"P002"}).includes("未参与当前范围"));
  assert.ok(handAnalysisHtml(source,{tab:"records",recordGroup:"swing"}).includes("单场最大积分回升"));
 });
 
@@ -187,7 +187,7 @@ test("display vocabulary uses sessions and rounds without altering ledger totals
   assert.ok(!/逐手|手数|单手|每百手|第\d+手|\d+手/.test(html));
  }
  const deep=handAnalysisHtml(source,{tab:"deep",match:"MOAP0073"});
- assert.ok(deep.includes("独立调整"));assert.ok(deep.includes("胡牌专项对位"));
+ assert.ok(deep.includes("双人胡牌关系"));assert.ok(deep.includes("胡牌专项对位"));
  assert.equal(model.counts.hands,524);assert.equal(model.counts.wins,470);assert.equal(model.counts.eat,5051);
 });
 
@@ -207,7 +207,7 @@ test("technical rolling history uses actual round denominators and preserves off
 test("V5.11 profile, recent comparison, simplified deep analysis and compact atlas render",()=>{
  const overview=handAnalysisHtml(source);
  for(const label of ["个人技术画像","近期表现对比","胡牌局数","实际吃分","自摸占比"])assert.ok(overview.includes(label),label);
- const deep=handAnalysisHtml(source,{tab:"deep",match:"MOAP0080"});assert.ok(deep.includes("净收益效率"));
+ const deep=handAnalysisHtml(source,{tab:"deep",match:"MOAP0080"});assert.ok(deep.includes("胡牌专项对位"));
  const atlas=handAnalysisHtml(source,{tab:"fans",atlasView:"single",atlasPlayer:"P004",archiveSort:"income"});
  assert.ok(atlas.includes("ha-atlas-single"));assert.ok(atlas.includes('data-ha-pattern-player="P004"'));assert.ok(!atlas.includes('data-ha-pattern-player="P001"'));
  const all=handAnalysisHtml(source,{tab:"fans"});
@@ -233,7 +233,7 @@ test("new efficiency records use verified sample thresholds and reconcile indivi
  assert.ok(handAnalysisHtml(source,{tab:"records",recordGroup:"efficiency"}).includes("单场最高每百局净积分"));
 });
 
-test("V5.11.1 removes the three trend panels and obsolete navigation without altering records",()=>{
- for(const group of ["all","income","pair","technical","trend"]){const html=handAnalysisHtml(source,{tab:"deep",deepGroup:group});for(const removed of ["跨场技术趋势","逐局积分走势","领先者变化",'data-ha-deep-group="technical"','data-ha-deep-group="trend"',"data-ha-trend-hand"])assert.ok(!html.includes(removed),removed);if(group!=="pair")assert.ok(html.includes("积分来源与去向"));if(group!=="income")assert.ok(html.includes("胡牌专项对位"));}
+test("V5.11.1 keeps only win matchup analysis and preserves records",()=>{
+ for(const group of ["all","income","pair","technical","trend"]){const html=handAnalysisHtml(source,{tab:"deep",deepGroup:group});for(const removed of ["跨场技术趋势","逐局积分走势","领先者变化","净收益效率","积分来源与去向","净积分形成","深度分析","data-ha-deep-group","data-ha-trend-hand","ha-waterfall"])assert.ok(!html.includes(removed),removed);assert.ok(html.includes("胡牌专项对位"));assert.ok(html.includes("双人胡牌关系"));assert.ok(html.includes('data-ha-tab="deep" aria-pressed="true">胡牌对位'));}
  assert.equal(Object.keys(model.records).length,31);assert.equal(model.counts.hands,524);assert.equal(model.counts.eat,5051);
 });
