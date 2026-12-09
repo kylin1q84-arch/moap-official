@@ -22,20 +22,29 @@ function link(model,r,label){
 function bars(rows,total,withPoints=true){return rows.length?'<div class="ha-bars">'+sortPatterns(rows).map(r=>'<div class="ha-bar-row"><span>'+esc(r.name)+'</span><div class="ha-track"><i style="width:'+Math.min(100,(rate(r.count,total)??0)*100).toFixed(2)+'%"></i></div><strong>'+r.count+'次</strong><small>'+pct(rate(r.count,total))+(withPoints?' · '+r.points+'分':'')+'</small></div>').join("")+'</div>':empty("暂无牌型记录。");}
 function overview(m,f){
  const c=m.counts,metric=metricDefs.find(x=>x[0]===f.metric)??metricDefs[2],low=["discardRate","avgLoss","discards","highDiscards","eaten"].includes(metric[0]);
- const rows=m.players.slice().sort((a,b)=>a[metric[0]]==null?1:b[metric[0]]==null?-1:(low?a[metric[0]]-b[metric[0]]:b[metric[0]]-a[metric[0]])||a.id.localeCompare(b.id));
+ const rows=m.players.slice().sort((a,b)=>a[metric[0]]==null&&b[metric[0]]==null?a.id.localeCompare(b.id):a[metric[0]]==null?1:b[metric[0]]==null?-1:(low?a[metric[0]]-b[metric[0]]:b[metric[0]]-a[metric[0]])||a.id.localeCompare(b.id));
  return kpis([["收录场次",c.matches],["累计手数",c.hands],["胡牌人次",c.wins],["自摸",c.self,pct(rate(c.self,c.wins))],["点炮胡",c.discard,pct(rate(c.discard,c.wins))],["流局",c.draw,pct(rate(c.draw,c.hands))]])+
  panel("全员技术排行榜","胡牌率＝胡牌人次÷参与手数；自摸率＝自摸÷胡牌人次；点炮率＝点炮人次÷参与手数。一炮双响按两笔点炮赔付统计。",selectHtml("metric","排序指标",metricDefs.map(([k,t])=>[k,t]),metric[0])+table(["牌手",metric[1],"参与手数","胡牌率","自摸率","点炮率","净积分"],rows.map(p=>[esc(name(p.id)), '<strong class="ha-highlight">'+esc(metric[2](p[metric[0]]))+'</strong>',p.hands,pct(p.winRate),pct(p.selfRate),pct(p.discardRate),signed(p.net)])))+
  panel("进攻、防守与杠花","不设置主观综合评分；单项指标按实际样本展示。",table(["牌手","平均番数","平均胡牌收益","高番胡牌率","点炮损失","被自摸损失","高番点炮","全明杠","暗杠","单点杠","花牌收益"],m.players.map(p=>[esc(name(p.id)),decimal(p.avgFans),decimal(p.avgWin),pct(p.highRate),p.discardLoss,p.selfLoss,p.highDiscards,p.channels["全明杠"].count,p.channels["暗杠"].count,p.channels["单点杠"].count,p.channels["花牌"].income])))+
  panel("牌局档案","仅收录已有逐手结算的场次；可打开对应牌局。",table(["场次","类型","手数","状态"],m.selected.map(x=>[link(m,{matchId:x.id}),x.roster.length+"人"+(x.format==="split_long"?" · 巅峰赛":""),x.calc.hands.length,x.verified?"正式成绩已关联":x.linked?"档案已核验":"独立档案"])));
 }
 function fans(m,f){
- const p=m.players.find(x=>x.id===f.player),main=p?Object.values(p.main):m.main,side=p?Object.values(p.side):m.side,total=p?p.wins:m.counts.wins;
+ const chosen=m.players.find(x=>x.id===f.player);if(f.player!=="all"&&!chosen)return empty(name(f.player)+"未参与当前范围的牌局。");
+ const p=chosen,main=p?Object.values(p.main):m.main,side=p?Object.values(p.side):m.side,total=p?p.wins:m.counts.wins;
  const profiles=m.players.map(x=>[esc(name(x.id)),esc(sortPatterns(Object.values(x.main))[0]?.name??"—"),esc(Object.values(x.main).sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name))[0]?.name??"—"),decimal(x.avgFans),pct(x.highRate),x.maxFans||"—"]);
  const high=m.high.filter(r=>f.player==="all"||r.id===f.player);
  return panel("主番牌型分布", "每次胡牌按最高主番归类一次；并列按档案顺序。副番不重复计入主番。收益为原始胡牌收益。",bars(main,total))+
  panel("副番专项","自摸及门前清等附加番独立统计；占比以胡牌人次为分母，合计可超过100%。",bars(side,total,false))+
  panel("个人牌型画像","高番胡牌定义为一次胡牌有效番数≥8番（含副番）。",table(["牌手","最常胡","最高收益主番","平均番数","高番占比","最高番数"],profiles))+
- panel("高番胡牌档案","共 "+high.length+" 次 · 当前展示前30条，按有效番数降序。",table(["牌局","牌手","番种拆解","方式","番数","收益"],high.slice(0,30).map(r=>[link(m,r),esc(name(r.id)),esc(r.fans.map(f=>f.name+f.fans+"番").join("＋")),esc(r.method),r.value,r.income])));
+ panel("高番胡牌档案","共 "+high.length+" 次 · 按有效番数降序。",table(["牌局","牌手","番种拆解","方式","番数","收益"],high.map(r=>[link(m,r),esc(name(r.id)),esc(r.fans.map(f=>f.name+f.fans+"番").join("＋")),esc(r.method),r.value,r.income])));
+}
+function waterfall(p){
+ const values=HAND_CHANNELS.map(k=>p.channels[k].income-p.channels[k].expense),ends=[0];
+ for(const v of values)ends.push(ends.at(-1)+v);
+ const lo=Math.min(0,...ends),hi=Math.max(0,...ends),span=Math.max(1,hi-lo),y=n=>18+(hi-n)*126/span;
+ const items=values.map((v,i)=>({v,from:ends[i],to:ends[i+1],label:HAND_CHANNELS[i]}));items.push({v:p.net,from:0,to:p.net,label:"净积分"});
+ const bars=items.map((r,i)=>{const x=34+i*76,top=Math.min(y(r.from),y(r.to)),h=Math.max(1,Math.abs(y(r.from)-y(r.to)));return '<g><rect x="'+x+'" y="'+top.toFixed(2)+'" width="40" height="'+h.toFixed(2)+'" rx="3" class="'+(i===items.length-1?"ha-wf-total":r.v>=0?"ha-wf-plus":"ha-wf-minus")+'"><title>'+esc(r.label+" "+signed(r.v))+'</title></rect><text x="'+(x+20)+'" y="'+Math.max(12,top-5).toFixed(2)+'" text-anchor="middle">'+esc(signed(r.v))+'</text><text x="'+(x+20)+'" y="170" text-anchor="middle">'+esc(r.label)+'</text>'+(i<items.length-2?'<path d="M'+(x+40)+' '+y(r.to).toFixed(2)+' H'+(x+76)+'" class="ha-wf-link"/>':'')+'</g>';}).join("");
+ return '<div class="ha-waterfall"><svg viewBox="0 0 650 180" role="img" aria-label="'+esc(name(p.id)+"各类收支净额瀑布图，最终净积分"+signed(p.net))+'"><path d="M20 '+y(0).toFixed(2)+' H635" class="ha-wf-zero"/>'+bars+'</svg></div>';
 }
 function deep(m,f){
  const focus=f.player==="all"?m.players[0]:m.players.find(p=>p.id===f.player);
@@ -46,7 +55,7 @@ function deep(m,f){
  const x=m.pairs[a+"|"+b],y=m.pairs[b+"|"+a],metric=f.matrix==="points"?"discardPoints":"discard";
  const matrix=table(["胡牌方＼点炮方",...ids.map(name)],ids.map(i=>[esc(name(i)),...ids.map(j=>i===j?"—":'<button type="button" class="ha-cell" data-ha-pair-a="'+esc(i)+'" data-ha-pair-b="'+esc(j)+'">'+num(m.pairs[i+"|"+j]?.[metric]??0)+'</button>')]));
  return panel("积分来源与去向","按原始事件收支分类；与同手抵消后的实际吃分不同，分项净额与正式净积分一致。",'<div class="ha-legend">'+HAND_CHANNELS.map((k,i)=>'<span><i class="ha-color-'+i+'"></i>'+esc(k)+'</span>').join("")+'</div><div class="ha-stacks">'+stack+'</div>'+table(["牌手","类别","收入","支出","净额"],channelRows))+
- (focus?panel(name(focus.id)+" · 净积分形成","分项净额逐步累加；独立调整不伪造具体手数。",table(["收支类别","本项净额","累计净积分"],(()=>{let s=0;return HAND_CHANNELS.map(k=>{const v=focus.channels[k].income-focus.channels[k].expense;s+=v;return [esc(k),signed(v),signed(s)];});})())+kpis([["实际吃分",focus.eat],["实际被吃分",focus.eaten],["正式净积分",signed(focus.net)]])):"")+
+ (focus?panel(name(focus.id)+" · 净积分形成","分项净额逐步累加；独立调整不伪造具体手数。",waterfall(focus)+table(["收支类别","本项净额","累计净积分"],(()=>{let s=0;return HAND_CHANNELS.map(k=>{const v=focus.channels[k].income-focus.channels[k].expense;s+=v;return [esc(k),signed(v),signed(s)];});})())+kpis([["实际吃分",focus.eat],["实际被吃分",focus.eaten],["正式净积分",signed(focus.net)]])):"")+
  panel("胡牌专项对位","矩阵按胡牌方为行、点炮方为列；次数与实际赔付均独立累计，不要求对称。",selectHtml("matrix","矩阵口径",[["count","点炮次数"],["points","点炮积分"]],f.matrix)+matrix)+
  panel("双人胡牌关系","共同在场手数；仅统计两人之间胡牌收支，不包含杠花。",'<div class="ha-pair-filters">'+selectHtml("pairA","牌手A",ids.map(i=>[i,name(i)]),a)+selectHtml("pairB","牌手B",ids.filter(i=>i!==a).map(i=>[i,name(i)]),b)+'</div>'+(x&&y?kpis([["共同参与",x.joint+"手"],[name(a)+"胡"+name(b),x.discard+"次",x.discardPoints+"分"],[name(b)+"胡"+name(a),y.discard+"次",y.discardPoints+"分"]])+table(["关系","点炮胡收益","自摸来自对方","最常胡牌型"],[[esc(name(a)+"→"+name(b)),x.discardPoints,x.selfPoints,esc(sortPatterns(Object.values(x.patterns))[0]?.name??"—")],[esc(name(b)+"→"+name(a)),y.discardPoints,y.selfPoints,esc(sortPatterns(Object.values(y.patterns))[0]?.name??"—")]]):empty("当前范围无共同在场记录。")));
 }

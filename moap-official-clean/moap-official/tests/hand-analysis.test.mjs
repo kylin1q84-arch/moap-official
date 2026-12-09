@@ -34,3 +34,11 @@ test("four tabs render real data, record links and empty state",()=>{
  assert.ok(handAnalysisHtml(source,{tab:"deep"}).includes("data-ha-pair-a"));
  assert.ok(model.rankRecords("winRate").every(r=>Number(r.label.match(/\d+/)[0])>=15));
 });
+
+test("absent player never inherits all-player patterns; waterfall reconciles",()=>{
+ const html=handAnalysisHtml(source,{tab:"fans",match:"MOAP0080",player:"P002"});
+ assert.ok(html.includes("陈丰未参与当前范围"));assert.ok(!html.includes("主番牌型分布"));
+ assert.ok(handAnalysisHtml(source,{tab:"deep",player:"P001"}).includes("ha-waterfall"));
+ const duplicate={...matches[0],results:matches[0].results.map(r=>({...r,playerId:matches[0].results[0].playerId}))};
+ assert.ok(buildHandCatalog([duplicate]).catalog.every(x=>!x.linked));
+});

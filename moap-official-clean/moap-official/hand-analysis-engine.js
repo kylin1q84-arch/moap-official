@@ -30,9 +30,10 @@ export function buildHandCatalog(matches=[],archives=HAND_ARCHIVES){
    const calc=calculateHandSettlement(archive),approved=approvedHandMatch(id);
    if(!calc?.complete||!calc.conservation||!approved||!Object.entries(approved.scores).every(([p,v])=>calc.totals[p]===v))throw Error("逐手档案未通过结算");
    const m=byId.get(id),actual=m?.results?.filter(r=>!r.isAbsent&&r.score!=null)??[];
-   const identityMatches=actual.length===calc.ids.length&&actual.every(r=>Object.hasOwn(approved.scores,r.playerId))&&actual.every(r=>r.score===approved.scores[r.playerId]||r.score===archive.officialScores[r.playerId]);
+   const signature=target=>actual.length===calc.ids.length&&new Set(actual.map(r=>r.playerId)).size===calc.ids.length&&actual.every(r=>Object.hasOwn(target,r.playerId)&&r.score===target[r.playerId]);
+   const identityMatches=signature(approved.scores)||signature(archive.officialScores);
    const linked=Boolean(m&&identityMatches);
-   catalog.push({id,archive,calc,linked,verified:linked&&!!m.approvedHandSettlement,season:linked?m.season??"":"",date:linked?m.date??"":"",roster:calc.ids,format:archive.segments?"split_long":linked?matchFormatKey(m):"regular"});
+   catalog.push({id,archive,calc,linked,verified:linked&&!!m.approvedHandSettlement&&signature(approved.scores),season:linked?m.season??"":"",date:linked?m.date??"":"",roster:calc.ids,format:archive.segments?"split_long":linked?matchFormatKey(m):"regular"});
   }catch(e){issues.push({id,reason:String(e.message??e)});}
  }
  return {catalog,issues};
