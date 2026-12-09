@@ -237,3 +237,11 @@ test("V5.11.1 keeps only win matchup analysis and preserves records",()=>{
  for(const group of ["all","income","pair","technical","trend"]){const html=handAnalysisHtml(source,{tab:"deep",deepGroup:group});for(const removed of ["跨场技术趋势","逐局积分走势","领先者变化","净收益效率","积分来源与去向","净积分形成","深度分析","data-ha-deep-group","data-ha-trend-hand","ha-waterfall"])assert.ok(!html.includes(removed),removed);assert.ok(html.includes("胡牌专项对位"));assert.ok(html.includes("双人胡牌关系"));assert.ok(html.includes('data-ha-tab="deep" aria-pressed="true">胡牌对位'));}
  assert.equal(Object.keys(model.records).length,31);assert.equal(model.counts.hands,524);assert.equal(model.counts.eat,5051);
 });
+
+test("V5.11.4 pattern ranking hides trivial shares for all patterns and retains selected pattern shares",()=>{
+ const rankTable=(filters)=>{const html=handAnalysisHtml(source,{tab:"fans",...filters});const start=html.indexOf("牌型专项榜"),end=html.indexOf("个人牌型画像",start);assert.ok(start>=0&&end>start);const table=html.slice(start,end).match(/<table>[\s\S]*?<\/table>/);assert.ok(table);return table[0];};
+ for(const mode of ["main","side"]){const all=rankTable({pattern:"all",patternMode:mode});assert.ok(!all.includes("个人胡牌占比"));assert.ok(!all.includes("个人牌型占比"));assert.ok(!all.includes("个人副番占比"));assert.ok(!all.includes("100.00%"));assert.equal((all.match(/<th scope="col">/g)||[]).length,6);assert.equal((all.match(/<td>/g)||[]).length,30);}
+ for(const [mode,pattern,label] of [["main","屁胡","个人牌型占比"],["side","金钩钩","个人副番占比"]]){const selected=rankTable({pattern,patternMode:mode});assert.ok(selected.includes(label));assert.equal((selected.match(/<th scope="col">/g)||[]).length,7);assert.equal((selected.match(/<td>/g)||[]).length,35);for(const r of analyzeFanPatterns(model,pattern,mode).grouped){assert.ok(selected.includes("<td>"+(r.share*100).toFixed(2)+"%</td>"));}}
+ const personal=rankTable({pattern:"all",player:"P001"});assert.equal((personal.match(/<td>/g)||[]).length,6);assert.ok(!personal.includes("100.00%"));
+ assert.equal(model.counts.wins,470);assert.equal(model.counts.eat,5051);
+});
