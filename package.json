@@ -1,6 +1,6 @@
 {
   "name": "moap-cloud-v2",
-  "version": "5.10.3",
+  "version": "5.11.0",
   "private": true,
   "type": "module",
   "scripts": {
