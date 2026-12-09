@@ -33,6 +33,7 @@ const sourceFiles = [
   'match-insights.js',
   'match-hand-archive.js',
   'match-72-73-data.js',
+  'match-74-80-data.js',
   'match-hands.js',
   'hand-settlement.js',
   'approved-match66.js',

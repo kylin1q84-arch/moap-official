@@ -17,8 +17,11 @@ test("production build ships the complete archive module graph",async()=>{
   const {HAND_ARCHIVES}=await import(pathToFileURL(join(tmp,"dist","match-hand-archive.js")).href);
   assert.equal(HAND_ARCHIVES.MOAP0072.hands.length,33);
   assert.equal(HAND_ARCHIVES.MOAP0073.hands.length,71);
-  const {approvedMatch72,approvedMatch73}=await import(pathToFileURL(join(tmp,"dist","approved-match66.js")).href);
+  assert.ok(archiveText.includes("./match-74-80-data.js?v="+version));
+  assert.equal(Object.entries(HAND_ARCHIVES).filter(([id])=>id>="MOAP0074"&&id<="MOAP0080").reduce((n,[,a])=>n+a.hands.length,0),223);
+  const {approvedMatch72,approvedMatch73,approvedLateMatch}=await import(pathToFileURL(join(tmp,"dist","approved-match66.js")).href);
   assert.equal(approvedMatch72().scores.P002,36);
   assert.equal(approvedMatch73().scores.P004,119);
+  assert.equal(approvedLateMatch("MOAP0080").scores.P005,-39);
  }finally{await rm(tmp,{recursive:true,force:true});}
 });
