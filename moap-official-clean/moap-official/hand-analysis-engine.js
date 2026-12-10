@@ -10,7 +10,7 @@ const canonicalFan=name=>displayFanName(name).replace(/（副番）|\(副番\)/g
 const ratio=(n,d)=>d?n/d:null;
 const sum=xs=>xs.reduce((a,b)=>a+b,0);
 const emptyChannels=()=>Object.fromEntries(HAND_CHANNELS.map(k=>[k,{income:0,expense:0,count:0}]));
-const emptyPlayer=id=>({id,matches:0,hands:0,wins:0,self:0,discardWins:0,discards:0,discardHands:0,fanSum:0,highWins:0,maxFans:0,winIncome:0,discardLoss:0,selfLoss:0,highDiscards:0,eat:0,eaten:0,net:0,channels:emptyChannels(),main:{},side:{},flowers:0});
+const emptyPlayer=id=>({id,matches:0,hands:0,wins:0,self:0,discardWins:0,discards:0,discardHands:0,fanSum:0,highWins:0,maxFans:0,winIncome:0,discardLoss:0,selfLoss:0,highDiscards:0,eat:0,eaten:0,net:0,channels:emptyChannels(),main:{},side:{},flowers:0,flowerCounts:{4:0,5:0,6:0,7:0,8:0}});
 const emptyPair=()=>({joint:0,discard:0,discardPoints:0,selfPoints:0,patterns:{}});
 const addPattern=(bucket,name,points)=>{const p=bucket[name]??={name,count:0,points:0};p.count++;p.points+=points;};
 const chan=e=>e.kind==="胡牌"?(e.label==="自摸"?"自摸":"点炮胡"):e.kind==="明杠"?"全明杠":e.kind;
@@ -114,7 +114,7 @@ export function analyzeHands(catalog,filters={}){
     for(const p of e.payers)get(p).channels[key].expense+=e.unit;
     if(e.kind==="暗杠")l.dark+=e.count;
     if(e.kind==="明杠")l.public+=e.count;
-    if(e.kind==="花牌"){x.flowers+=e.count;l.flowers+=e.points;}
+    if(e.kind==="花牌"){x.flowers+=e.count;x.flowerCounts[e.count]=(x.flowerCounts[e.count]??0)+1;l.flowers+=e.points;}
     if(e.kind!=="胡牌"){l.kongFlowerNet+=e.points;for(const payer of e.payers)local[payer].kongFlowerNet-=e.unit;continue;}
     const {main,side}=mainAndSide(e.fans),fans=e.totalFans;
     x.wins++;l.wins++;l.fanSum+=fans;x.fanSum+=fans;x.maxFans=Math.max(x.maxFans,fans);x.winIncome+=e.points;l.winIncome+=e.points;
@@ -143,7 +143,7 @@ export function analyzeHands(catalog,filters={}){
  for(const x of Object.values(players)){
   x.winRate=ratio(x.wins,x.hands);x.selfRate=ratio(x.self,x.wins);x.discardRate=ratio(x.discardHands,x.hands);x.discardPayoutRate=ratio(x.discards,x.hands);x.avgFans=ratio(x.fanSum,x.wins);x.highRate=ratio(x.highWins,x.wins);x.avgWin=ratio(x.winIncome,x.wins);x.avgLoss=ratio(x.discardLoss,x.discards);x.avgHandLoss=ratio(x.discardLoss,x.discardHands);
   const nc=k=>x.channels[k].income-x.channels[k].expense;
-  x.winNet=nc("自摸")+nc("点炮胡");x.kongNet=nc("全明杠")+nc("暗杠")+nc("单点杠");x.flowerNet=nc("花牌");x.adjustmentNet=nc("独立调整");x.kongFlowerNet=x.kongNet+x.flowerNet;
+  x.winNet=nc("自摸")+nc("点炮胡");x.kongIncome=sum(["全明杠","暗杠","单点杠"].map(k=>x.channels[k].income));x.kongExpense=sum(["全明杠","暗杠","单点杠"].map(k=>x.channels[k].expense));x.kongNet=nc("全明杠")+nc("暗杠")+nc("单点杠");x.flowerNet=nc("花牌");x.adjustmentNet=nc("独立调整");x.kongFlowerNet=x.kongNet+x.flowerNet;
   x.per100Net=x.hands?100*x.net/x.hands:null;x.per100Win=x.hands?100*x.winIncome/x.hands:null;x.per100DiscardLoss=x.hands?100*x.discardLoss/x.hands:null;x.per100KongFlower=x.hands?100*x.kongFlowerNet/x.hands:null;
   const rawNet=sum(Object.values(x.channels).map(c=>c.income-c.expense));if(rawNet!==x.net)throw Error("收益分项不平衡 "+x.id);
  }

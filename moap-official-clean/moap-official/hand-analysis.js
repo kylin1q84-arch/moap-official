@@ -47,7 +47,11 @@ function overview(m,f){
  const ranking='<div class="ha-table-wrap"><table><thead><tr><th scope="col">牌手</th>'+headers+'</tr></thead><tbody>'+rowHtml+'</tbody></table></div>';
  const k=kpis([["收录场次",c.matches],["累计局数",c.hands],["胡牌局数",c.winHands],["胡牌人次",c.wins],["实际吃分",c.eat],["自摸",c.self,pct(rate(c.self,c.wins))],["点炮胡",c.discard,pct(rate(c.discard,c.wins))],["流局",c.draw,pct(rate(c.draw,c.hands))]]);
  const rankPanel=panel("全员技术排行榜","胡牌率＝胡牌人次÷参与局数；自摸占比＝自摸÷胡牌人次；点炮率＝点炮局数÷参与局数。一炮双响为1局点炮、2人次赔付。每百局指标用于统一样本比较。",toggles("data-ha-metric-group",groupOptions,f.metricGroup)+ranking);
- const kongPanel=panel("杠花专项表现","杠牌及花牌按事件统计，净收益扣除对应支出。",table(["牌手","明杠","暗杠","单点杠","杠牌净收益","花牌收益","花牌净收益","每百局杠花净收益"],m.players.map(p=>[esc(name(p.id)),p.channels["全明杠"].count,p.channels["暗杠"].count,p.channels["单点杠"].count,signed(p.kongNet),p.channels["花牌"].income,signed(p.flowerNet),scoreText(p.per100KongFlower)])));
+ const flowerSizes=[4,5,6,7,8],sumPlayers=fn=>m.players.reduce((n,p)=>n+fn(p),0);
+ const kongTable=table(["牌手","明杠次数","暗杠次数","单点杠次数","杠牌总收益","杠牌支出","杠牌净收益"],m.players.map(p=>[esc(name(p.id)),p.channels["全明杠"].count,p.channels["暗杠"].count,p.channels["单点杠"].count,p.kongIncome,p.kongExpense,signed(p.kongNet)]));
+ const flowerTable=table(["牌手","花牌总张数","花牌事件次数","花牌×4","花牌×5","花牌×6","花牌×7","花牌×8","花牌总收益","花牌净收益"],m.players.map(p=>[esc(name(p.id)),p.flowers,p.channels["花牌"].count,...flowerSizes.map(n=>p.flowerCounts[n]??0),p.channels["花牌"].income,signed(p.flowerNet)]));
+ const efficiencyTable=table(["牌手","杠花净收益","每百局杠花净收益"],m.players.map(p=>[esc(name(p.id)),signed(p.kongFlowerNet),scoreText(p.per100KongFlower)]));
+ const kongPanel=panel("杠花专项表现","按当前筛选的已核验逐局结算事件统计；收益为未扣除支出的收入，净收益为收入减支出。花牌张数仅统计已记录的4至8张花牌事件，不代表所有摸到的花牌。",'<div class="ha-kong-section"><h4>杠牌收益统计</h4>'+kongTable+'</div><div class="ha-kong-section"><h4>花牌专项统计</h4>'+kpis([["花牌事件",sumPlayers(p=>p.channels["花牌"].count)+"次"],["花牌总张数",sumPlayers(p=>p.flowers)+"张"],["花牌×8",sumPlayers(p=>p.flowerCounts[8]??0)+"次"]])+flowerTable+'<p class="ha-note">4至8张花牌按单次结算时的花牌张数分类；没有记录显示0次。</p></div><div class="ha-kong-section"><h4>杠花综合效率</h4>'+efficiencyTable+'</div>');
  return k+rankPanel+profilePanel(m,f)+recentPanel(m)+kongPanel;
 }
 const profileAxes=[["进攻","winRate",pct,false],["防守","discardRate",pct,true],["胡牌质量","avgFans",decimal,false],["杠花效率","per100KongFlower",scoreText,false],["盈利效率","per100Net",scoreText,false],["稳定性","volatility",decimal,true]];

@@ -245,3 +245,12 @@ test("V5.11.4 pattern ranking hides trivial shares for all patterns and retains 
  const personal=rankTable({pattern:"all",player:"P001"});assert.equal((personal.match(/<td>/g)||[]).length,6);assert.ok(!personal.includes("100.00%"));
  assert.equal(model.counts.wins,470);assert.equal(model.counts.eat,5051);
 });
+
+test("V5.11.5 kong and flower breakdown reconciles confirmed settlement events",()=>{
+ const expected={P001:[347,429,127,29,20,7,2,0,0],P002:[219,219,88,21,18,2,1,0,0],P003:[407,387,155,36,27,8,0,1,0],P004:[433,348,125,29,23,3,3,0,0],P005:[311,334,97,23,18,5,0,0,0]};
+ for(const p of model.players){assert.deepEqual([p.kongIncome,p.kongExpense,p.flowers,p.channels["花牌"].count,...[4,5,6,7,8].map(n=>p.flowerCounts[n])],expected[p.id]);assert.equal(p.kongIncome-p.kongExpense,p.kongNet);assert.equal(Object.values(p.flowerCounts).reduce((n,c)=>n+c,0),p.channels["花牌"].count);assert.equal(Object.entries(p.flowerCounts).reduce((n,[k,c])=>n+Number(k)*c,0),p.flowers);}
+ assert.equal(model.players.reduce((n,p)=>n+p.flowers,0),592);assert.equal(model.players.reduce((n,p)=>n+p.channels["花牌"].count,0),138);assert.deepEqual([4,5,6,7,8].map(k=>model.players.reduce((n,p)=>n+p.flowerCounts[k],0)),[106,25,6,1,0]);
+ for(const match of source.catalog){const filtered=analyzeHands(source.catalog,{match:match.id});for(const p of filtered.players){const events=match.calc.hands.flatMap(h=>h.breakdown).filter(e=>e.kind==="花牌"&&e.recipient===p.id);for(const size of [4,5,6,7,8])assert.equal(p.flowerCounts[size],events.filter(e=>e.count===size).length);}}
+ const html=handAnalysisHtml(source,{tab:"overview"});for(const label of ["杠花专项表现","杠牌收益统计","杠牌总收益","杠牌支出","花牌专项统计","花牌总张数","花牌事件次数","花牌×4","花牌×5","花牌×6","花牌×7","花牌×8","花牌总收益","花牌净收益","每百局杠花净收益","138次","592张"])assert.ok(html.includes(label),label);
+ assert.ok(!html.includes("朵花"));assert.equal(model.counts.eat,5051);assert.equal(model.counts.gross,6055);
+});
