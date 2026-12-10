@@ -265,3 +265,15 @@ test("V5.12.0 detailed event evidence and independent technical audit",()=>{
  const overview=handAnalysisHtml(source,{tab:"overview",eventPlayer:"P003",eventKind:"flower:7",recentWindow:"10"});assert.ok(overview.includes("共 1 条结算事件"));assert.ok(overview.includes("花牌×7"));assert.ok(overview.includes("花牌支出"));assert.ok(overview.includes("近10场局数"));assert.ok(overview.includes('data-ha-event-kind="flower:7"'));
  const x=model.pairs["P001|P003"];const pair=handAnalysisHtml(source,{tab:"deep",pairA:"P001",pairB:"P003",pairDirection:"ab"});assert.ok(pair.includes("共 "+x.discard+" 条点炮胡记录"));assert.ok(pair.includes("双人点炮胡明细"));assert.ok(personalHandSummaryHtml(source,"P001").includes('data-ha-personal-tab="deep"'));
 });
+
+test("V5.12.1 compact flower tables keep each label aligned with its data and share the same sort",()=>{
+ const html=handAnalysisHtml(source,{tab:"overview",flowerSort:"cards"});
+ const section=html.slice(html.indexOf("<h4>花牌专项统计</h4>"),html.indexOf("<h4>杠花综合效率</h4>"));
+ const tables=[...section.matchAll(/<table>[\s\S]*?<\/table>/g)].map(x=>x[0]);assert.equal(tables.length,2);
+ const read=(t,tag)=>[...t.matchAll(new RegExp("<"+tag+"(?: [^>]*)?>([\\s\\S]*?)</"+tag+">","g"))].map(x=>x[1].replace(/<[^>]+>/g,""));
+ assert.deepEqual(read(tables[0],"th"),["牌手","花牌×4","花牌×5","花牌×6","花牌×7","花牌×8"]);
+ assert.deepEqual(read(tables[1],"th"),["牌手","花牌总张数","花牌事件次数","花牌总收益","花牌支出","花牌净收益"]);
+ const ordered=[...model.players].sort((a,b)=>b.flowers-a.flowers||a.id.localeCompare(b.id));
+ for(const [index,t] of tables.entries()){const rows=[...t.matchAll(/<tbody>[\s\S]*?<\/tbody>/g)][0][0].match(/<tr>[\s\S]*?<\/tr>/g);assert.equal(rows.length,ordered.length);for(const [i,row] of rows.entries()){const p=ordered[i],cells=read(row,"td");assert.equal(cells.length,6);assert.equal(cells[0],source.names[p.id]);const expected=index===0?[4,5,6,7,8].map(n=>p.flowerCounts[n]):[p.flowers,p.channels["花牌"].count,p.channels["花牌"].income,p.channels["花牌"].expense,p.flowerNet];assert.deepEqual(cells.slice(1).map(Number),expected);}}
+ assert.ok(section.includes("ha-flower-compact ha-flower-distribution"));assert.ok(section.includes("ha-flower-compact ha-flower-income"));assert.ok(section.includes('data-ha-event-kind="flower:7"'));assert.equal(model.counts.eat,5051);
+});
