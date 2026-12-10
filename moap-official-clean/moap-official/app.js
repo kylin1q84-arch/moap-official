@@ -24,7 +24,7 @@ import { matchFormatKey, matchFormatLabel, matchTypeLabel, filterMatchesByFormat
 let monthlyHonorSupport;
 const monthlyHonorReady = Promise.all([
   import("./monthly-honor-engine.js?v=h004-v2-five-criteria"),
-  import("./monthly-honor-archive.js?v=h004-v2-2026-12-01"),
+  import("./monthly-honor-archive.js?v=h004-v2-2026-12-11"),
 ]).then(([engine, archive]) => {
   monthlyHonorSupport = { ...engine, confirmations: archive.MONTHLY_HONOR_CONFIRMATIONS };
 }).catch(error => console.error("H004 support could not be loaded", error));
@@ -123,12 +123,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.12.1",
-  releaseStage:"花牌专项移动端布局修正版",
+  version:"v5.12.2",
+  releaseStage:"荣誉档案同步修正版",
   releaseDate:"2026-12-11",
-  currentStatus:"花牌次数分布 · 花牌数量与收支",
+  currentStatus:"H004月最佳 · 正式成绩与荣誉确认同步",
   certification:"LIVE DATA VERIFIED",
-  note:"花牌专项统计拆分为次数分布及数量与收支两张紧凑表格，移除该区固定列遮挡，保留排序与事件明细；历史数据及统计公式不变。"
+  note:"重新核验并同步2026年8、9、11月H004确认档案，获奖者不变；保留原评选规则和严格证据校验，荣誉统计及GOAT按现有公式重算。"
 });
 
 
