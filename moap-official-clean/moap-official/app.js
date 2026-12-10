@@ -99,7 +99,7 @@ let playerSeasonFormat = "all";
 let playerSeasonMetric = "points";
 let playerSeasonSort = "total";
 let rivalMode = "cumulative";
-let rivalFormat = "all";
+let rivalFormat = "all", rivalSeason="all", rivalRoster="all";
 let selectedRivalPair = null;
 const recordFormatCache=createDatasetCache(3),rivalFormatCache=createDatasetCache(3);
 const groupedLeaderboardCache=createDatasetCache(64),monthlyBriefCache=createDatasetCache(12),precisionCache=createDatasetCache(2);
@@ -979,7 +979,7 @@ function renderMonthlyReport(){
   const fmtIndex=n=>n==null?"—":Number(n).toFixed(1);
   const rankText=r=>r==null?"暂定":"#"+r;
   const goatRows=brief.goatRows.map(r=>`<tr><td>${escapeHtml(r.player)}</td><td>${fmtIndex(r.startIndex)}</td><td><b>${fmtIndex(r.endIndex)}</b></td><td class="${r.change==null?"":scoreClass(r.change)}">${r.change==null?"—":(r.change>0?"+":"")+r.change.toFixed(1)}</td><td>${escapeHtml(r.startGames===0&&r.endGames===0?"—":r.startRank==null&&r.endRank==null?"暂定":r.endRank==null?rankText(r.startRank)+" → 暂定":monthlyRankChange(r.startRank,r.endRank))}</td></tr>`).join("");
-  const events=brief.events.map(e=>`<span><b>${escapeHtml(e.type)}</b> · ${escapeHtml(e.players)} · ${escapeHtml(e.name)} ${escapeHtml(e.value)} <small>${escapeHtml(e.date)} · ${escapeHtml(e.matchId)}</small></span>`).join("");
+  const events=brief.events.map(e=>`<span><b>${escapeHtml(e.type)}</b> · ${escapeHtml(e.players)} · ${escapeHtml(e.name)} ${escapeHtml(e.value)} <small>${escapeHtml(e.date)} · <button type="button" class="site-evidence-link" data-site-match="${escapeHtml(e.matchId)}">${escapeHtml(e.matchId)}</button></small></span>`).join("");
   holder.innerHTML=`${monthlyHonorPanelHtml(award,month)}
   <div class="monthly-section monthly-brief-section"><div class="monthly-brief-heading"><h4>月度积分榜</h4><small>正式场次 ${brief.matchCount} 场</small></div><div class="table-scroll"><table><thead><tr><th>排名</th><th>牌手</th><th>场次</th><th>积分</th><th>场均</th><th>赛季排名变化</th></tr></thead><tbody>${standingRows}</tbody></table></div></div>
   <div class="monthly-section monthly-brief-section"><div class="monthly-brief-heading"><h4>GOAT 月度变化</h4><small>截至 ${escapeHtml(brief.lastDate)}</small></div><div class="table-scroll"><table><thead><tr><th>牌手</th><th>月初</th><th>月末 / 最新</th><th>指数变化</th><th>历史排名变化</th></tr></thead><tbody>${goatRows}</tbody></table></div><p class="monthly-brief-note">按现行 GOAT 规则，以月初前和月内最后一场正式场次为截点回算；仅纳入截点所属月份及以前已正式确认的月最佳，赛季荣誉按截点牌局重新计算。并非当时保存的指数；不足20场不列正式排名。</p></div>
@@ -1073,6 +1073,7 @@ function formatRecordValue(record,value=record?.value){
   const number=Number(value),unit=record?.unit||"";const prefix=record?.forcePlus&&number>0?"+":"";
   if(unit==="分/场")return `${prefix}${number.toFixed(2)} 分/场`;if(unit==="%")return `${(number*100).toFixed(2)}%`;return `${prefix}${number.toFixed(Number.isInteger(number)?0:2)}${unit?` ${unit}`:""}`;
 }
+document.addEventListener("click",e=>{const match=e.target.closest("[data-site-match]");if(match){e.preventDefault();openMatchModal(match.dataset.siteMatch);}});
 function recordHolderText(record){return record?.holderNames?.length?record.holderNames.join(" / "):"暂无纪录";}
 function recordCurrentHolders(record){return (record?.ranking||[]).filter(row=>row.rank===1);}
 function recordFirstHolder(record){return [...recordCurrentHolders(record)].sort((a,b)=>String(a.createdAt||"9999").localeCompare(String(b.createdAt||"9999"))||String(a.playerId).localeCompare(String(b.playerId)))[0]||null;}
@@ -1225,6 +1226,7 @@ function updateMatchPlayerTrigger(){
 function populateSelects(){
   const opts=state.players.map(p=>`<option value="${p.playerId}">${p.name}</option>`).join("");
   $("#playerSelect").innerHTML=opts;
+  const rivalSeasonSelect=$("#rivalSeasonFilter");if(rivalSeasonSelect){const options=scoredSeasonIds(state.matches||[]);rivalSeasonSelect.innerHTML='<option value="all">全部赛季</option>'+options.map(season=>`<option value="${escapeHtml(season)}">${escapeHtml(season)}</option>`).join("");if(!options.includes(rivalSeason))rivalSeason="all";rivalSeasonSelect.value=rivalSeason;}
   const holder=$("#recordHolderFilter");if(holder){const prior=holder.value;holder.innerHTML='<option value="all">全部牌手</option>'+(state.players||[]).map(p=>`<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join("");holder.value=[...holder.options].some(o=>o.value===prior)?prior:"all";}
 
   renderMatchPlayerOptions();
@@ -1800,10 +1802,11 @@ $("#systemRefreshBtn")?.addEventListener("click",manualCloudSync);
 
 function fmtRivalValue(n){const v=Number(n||0);return rivalMode==="average"?`${v>0?"+":""}${v.toFixed(2)}`:fmtScore(v);}
 function fmtRivalEaten(n){const v=Number(n||0);if(!v)return rivalMode==="average"?"0.00":"0";return rivalMode==="average"?`-${v.toFixed(2)}`:`-${Number.isInteger(v)?v:v.toFixed(2)}`;}
+function scopedRivalMatches(){return filterMatchesByFormat(state.matches||[],rivalFormat).filter(m=>(rivalSeason==="all"||m.season===rivalSeason)&&(rivalRoster==="all"||String((m.results||[]).filter(r=>!r.isAbsent&&r.score!=null).length)===rivalRoster));}
 function activeRivalData(){
-  if(rivalFormat==="all")return state;
-  return rivalFormatCache.get(state,rivalFormat,()=>{
-    const matches=filterMatchesByFormat(state.matches||[],rivalFormat);
+  if(rivalFormat==="all"&&rivalSeason==="all"&&rivalRoster==="all")return state;
+  return rivalFormatCache.get(state,[rivalFormat,rivalSeason,rivalRoster].join("|"),()=>{
+    const matches=scopedRivalMatches();
     const matchIds=new Set(matches.map(match=>match.matchId));
     const rows=(state.matchups||[]).filter(row=>matchIds.has(row.matchId));
     return buildRivalData(state.players||[],matches,rows);
@@ -1856,15 +1859,15 @@ function rivalSummaryForMode(){
   });
 }
 function renderRival(){
-  rivalFormat=$("#rivalFormatFilter")?.value||rivalFormat;
+  rivalFormat=$("#rivalFormatFilter")?.value||rivalFormat;rivalSeason=$("#rivalSeasonFilter")?.value||rivalSeason;rivalRoster=$("#rivalRosterFilter")?.value||rivalRoster;
   const matrix=rivalDisplayMatrix();
   renderMatrix($("#netMatrix"),matrix,true);
   $("#netMatrix")?.querySelectorAll('[data-rival-a]').forEach(b=>b.addEventListener("click",()=>showRivalDetail(b.dataset.rivalA,b.dataset.rivalB)));
   const data=activeRivalData(),meta=data.rivalryMeta||{startDate:null,trackedMatches:0,entries:0};
   const evidenceNote=$('.view[data-view="rival"] .rival-direction-note small');
   if(evidenceNote){
-    const selectedCount=filterMatchesByFormat(state.matches||[],rivalFormat).length;
-    evidenceNote.textContent=rivalFormat!=="all"&&selectedCount>meta.trackedMatches
+    const selectedCount=scopedRivalMatches().length;
+    evidenceNote.textContent=selectedCount>meta.trackedMatches
       ?`所选 ${selectedCount} 场中仅 ${meta.trackedMatches} 场有精准对位记录；缺失数据不推算。`
       :"点击有数据的方向格查看双方关系；方向矩阵不要求对称。";
   }
@@ -1902,6 +1905,7 @@ function setRivalMode(mode){
   });
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-rival-mode]");if(b)setRivalMode(b.dataset.rivalMode);});
+for(const id of ["rivalSeasonFilter","rivalRosterFilter"])$("#"+id)?.addEventListener("change",()=>renderRival());
 $("#rivalFormatFilter")?.addEventListener("change",e=>{
   const nextFormat=e.target.value,root=$('.view[data-view="rival"]');
   closeRivalDetailModal();
