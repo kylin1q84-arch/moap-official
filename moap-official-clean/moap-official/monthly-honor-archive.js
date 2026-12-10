@@ -3,6 +3,8 @@
 // { "YYYY-MM": { policyVersion, confirmedAt, winnerId, evidence } }
 // Use winnerId: null to confirm a month with no award.
 // H004 V2: replayed from previously confirmed, unchanged match evidence on 2026-12-01.
+// 2026-12-11: re-confirmed Aug, Sep and Nov after approved hand-ledger score corrections.
+// Original award holders and H004 V2 criteria remain unchanged.
 export const MONTHLY_HONOR_CONFIRMATIONS = Object.freeze({
   "2024-04": {
     "policyVersion": 2,
@@ -90,15 +92,15 @@ export const MONTHLY_HONOR_CONFIRMATIONS = Object.freeze({
   },
   "2026-08": {
     "policyVersion": 2,
-    "confirmedAt": "2026-12-01",
+    "confirmedAt": "2026-12-11",
     "winnerId": "P001",
-    "evidence": "[[\"MOAP0066\",\"2026-08-06\",\"S3\",19,\"五人局\",[\"MOAP0067\"],[[\"P001\",36,false,true],[\"P002\",-25,false,false],[\"P003\",1,false,false],[\"P004\",-13,false,false],[\"P005\",1,false,false]]],[\"MOAP0067\",\"2026-08-10\",\"S3\",20,\"四人局\",[\"MOAP0068\"],[[\"P001\",12,false,false],[\"P002\",null,true,false],[\"P003\",-13,false,false],[\"P004\",67,false,true],[\"P005\",-66,false,false]]],[\"MOAP0068\",\"2026-08-20\",\"S3\",21,\"四人局\",[\"MOAP0069\"],[[\"P001\",17,false,false],[\"P002\",null,true,false],[\"P003\",28,false,true],[\"P004\",7,false,false],[\"P005\",-52,false,false]]],[\"MOAP0069\",\"2026-08-28\",\"S3\",22,\"四人局\",[\"MOAP0070\"],[[\"P001\",63,false,true],[\"P002\",null,true,false],[\"P003\",-22,false,false],[\"P004\",-2,false,false],[\"P005\",-39,false,false]]]]"
+    "evidence": "[[\"MOAP0066\",\"2026-08-06\",\"S3\",19,\"五人局\",[\"MOAP0067\"],[[\"P001\",37,false,true],[\"P002\",-25,false,false],[\"P003\",1,false,false],[\"P004\",-13,false,false],[\"P005\",0,false,false]]],[\"MOAP0067\",\"2026-08-10\",\"S3\",20,\"四人局\",[\"MOAP0068\"],[[\"P001\",13,false,false],[\"P002\",null,true,false],[\"P003\",-11,false,false],[\"P004\",65,false,true],[\"P005\",-67,false,false]]],[\"MOAP0068\",\"2026-08-20\",\"S3\",21,\"四人局\",[\"MOAP0069\"],[[\"P001\",18,false,false],[\"P002\",null,true,false],[\"P003\",27,false,true],[\"P004\",7,false,false],[\"P005\",-52,false,false]]],[\"MOAP0069\",\"2026-08-28\",\"S3\",22,\"四人局\",[\"MOAP0070\"],[[\"P001\",63,false,true],[\"P002\",null,true,false],[\"P003\",-22,false,false],[\"P004\",-2,false,false],[\"P005\",-39,false,false]]]]"
   },
   "2026-09": {
     "policyVersion": 2,
-    "confirmedAt": "2026-12-01",
+    "confirmedAt": "2026-12-11",
     "winnerId": "P001",
-    "evidence": "[[\"MOAP0070\",\"2026-09-11\",\"S3\",23,\"四人局\",[\"MOAP0071\"],[[\"P001\",44,false,true],[\"P002\",-27,false,false],[\"P003\",1,false,false],[\"P004\",-18,false,false],[\"P005\",null,true,false]]],[\"MOAP0071\",\"2026-09-17\",\"S3\",24,\"四人局\",[\"MOAP0072\"],[[\"P001\",-52,false,false],[\"P002\",null,true,false],[\"P003\",10,false,false],[\"P004\",30,false,true],[\"P005\",12,false,false]]],[\"MOAP0072\",\"2026-09-24\",\"S3\",25,\"四人局\",[\"MOAP0073\"],[[\"P001\",-7,false,false],[\"P002\",35,false,true],[\"P003\",7,false,false],[\"P004\",null,true,false],[\"P005\",-35,false,false]]]]"
+    "evidence": "[[\"MOAP0070\",\"2026-09-11\",\"S3\",23,\"四人局\",[\"MOAP0071\"],[[\"P001\",44,false,true],[\"P002\",-27,false,false],[\"P003\",1,false,false],[\"P004\",-18,false,false],[\"P005\",null,true,false]]],[\"MOAP0071\",\"2026-09-17\",\"S3\",24,\"四人局\",[\"MOAP0072\"],[[\"P001\",-52,false,false],[\"P002\",null,true,false],[\"P003\",9,false,false],[\"P004\",31,false,true],[\"P005\",12,false,false]]],[\"MOAP0072\",\"2026-09-24\",\"S3\",25,\"四人局\",[\"MOAP0073\"],[[\"P001\",-5,false,false],[\"P002\",36,false,true],[\"P003\",10,false,false],[\"P004\",null,true,false],[\"P005\",-41,false,false]]]]"
   },
   "2026-10": {
     "policyVersion": 2,
@@ -108,8 +110,8 @@ export const MONTHLY_HONOR_CONFIRMATIONS = Object.freeze({
   },
   "2026-11": {
     "policyVersion": 2,
-    "confirmedAt": "2026-12-01",
+    "confirmedAt": "2026-12-11",
     "winnerId": "P002",
-    "evidence": "[[\"MOAP0076\",\"2026-11-04\",\"S3\",29,\"五人局\",[\"MOAP0078\"],[[\"P001\",26,false,true],[\"P002\",8,false,false],[\"P003\",-9,false,false],[\"P004\",-10,false,false],[\"P005\",-15,false,false]]],[\"MOAP0077\",\"2026-11-10\",\"S3\",30,\"五人局\",[\"MOAP0079\"],[[\"P001\",44,false,false],[\"P002\",9,false,false],[\"P003\",66,false,true],[\"P004\",-48,false,false],[\"P005\",-71,false,false]]],[\"MOAP0078\",\"2026-11-19\",\"S3\",31,\"四人局\",[\"MOAP0080\"],[[\"P001\",-47,false,false],[\"P002\",83,false,true],[\"P003\",-67,false,false],[\"P004\",31,false,false],[\"P005\",null,true,false]]],[\"MOAP0079\",\"2026-11-23\",\"S3\",32,\"五人局\",[\"MOAP0081\"],[[\"P001\",-4,false,false],[\"P002\",-16,false,false],[\"P003\",-24,false,false],[\"P004\",31,false,true],[\"P005\",13,false,false]]]]"
+    "evidence": "[[\"MOAP0076\",\"2026-11-04\",\"S3\",29,\"五人局\",[\"MOAP0078\"],[[\"P001\",26,false,true],[\"P002\",8,false,false],[\"P003\",-9,false,false],[\"P004\",-10,false,false],[\"P005\",-15,false,false]]],[\"MOAP0077\",\"2026-11-10\",\"S3\",30,\"五人局\",[\"MOAP0079\"],[[\"P001\",44,false,false],[\"P002\",9,false,false],[\"P003\",66,false,true],[\"P004\",-48,false,false],[\"P005\",-71,false,false]]],[\"MOAP0078\",\"2026-11-19\",\"S3\",31,\"四人局\",[\"MOAP0080\"],[[\"P001\",-47,false,false],[\"P002\",83,false,true],[\"P003\",-67,false,false],[\"P004\",31,false,false],[\"P005\",null,true,false]]],[\"MOAP0079\",\"2026-11-23\",\"S3\",32,\"五人局\",[\"MOAP0081\"],[[\"P001\",-3,false,false],[\"P002\",-17,false,false],[\"P003\",-25,false,false],[\"P004\",31,false,true],[\"P005\",14,false,false]]]]"
   }
 });
