@@ -7245,3 +7245,6 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
  justify-content:space-between;
  flex-wrap:wrap;
 }
+
+/* V5.12.0 supplemental query controls */
+.match-extra-filters,.record-extra-filters{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:end}.match-extra-filters label,.record-extra-filters label{flex:1;min-width:130px}.match-extra-filters button{white-space:nowrap}.system-hand-audit .system-audit-list{margin-top:12px}.system-hand-audit .system-manifest{margin-top:12px}
