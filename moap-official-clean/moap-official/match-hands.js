@@ -107,7 +107,7 @@ export function matchHandArchiveHtml(match,rows=[],view="full"){
  return `<section id="matchHandArchiveSection" class="match-detail-focus match-hand-archive" tabindex="-1" aria-label="逐局胡牌记录"><div class="match-detail-section-heading"><div><span>HAND LOG / 比赛实录</span><h3>逐局胡牌记录</h3></div><small>${esc(match.matchId)} · ${counts.total}局</small></div>
  ${!dateMatches||!check.settlementVerified?`<p class="hand-note">${!dateMatches?"比赛日期与原档案待核对。":""}${esc(syncNote)}</p>`:""}
  <h4>本场概况</h4><div class="hand-archive-kpis hand-overview-kpis"><div><span>总局数</span><b>${counts.total}</b></div><div><span>胡牌人次</span><b>${counts.self+counts.discard}</b></div><div><span>自摸</span><b>${counts.self}</b></div><div><span>点炮胡</span><b>${counts.discard}</b></div><div><span>流局</span><b>${counts.draw}</b></div>${counts.pending?`<div><span>待核对</span><b>${counts.pending}</b></div>`:""}</div>
- <h4>本场牌手表现</h4><p class="hand-note hand-rate-note">胡牌率按胡牌人次、点炮率按点炮局数除以参与局数；一炮双响计1局、赔付2人次；自摸率、点炮胡率按胡牌人次计算。</p><div class="hand-player-grid">${players.map(playerCard).join("")}</div>
+ <h4>本场牌手表现</h4><p class="hand-note hand-rate-note">胡牌率按胡牌人次、点炮率按点炮局数除以参与局数；一炮双响计1局、赔付2人次；自摸占比、点炮胡占比按胡牌人次计算。</p><div class="hand-player-grid">${players.map(playerCard).join("")}</div>
  <h4>${counts.total}局完整记录</h4><div class="hand-log-list" aria-label="逐局胡牌明细">${archive.hands.map(h=>(view==="full"&&full.segments&&(h.number===1||h.number===41)?`<h4>${h.number===1?"上半场 · 40局":"下半场 · 31局"}</h4>`:"")+handCard(h,byNumber.get(h.number))).join("")}</div>
  </section>`;
 }
