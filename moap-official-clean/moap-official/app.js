@@ -10,9 +10,9 @@ import { fetchAllRows } from "./cloud-pagination.js";
 import { normalizeSeasonStatuses } from "./season-status.js";
 import { buildMatchInsights, matchRecordEvents, matchInsightsHtml } from "./match-insights.js";
 import { getHandArchive, matchHandArchiveHtml } from "./match-hands.js";
-import { buildHandCatalog, handAnalysisHtml, personalHandSummaryHtml, DEFAULT_HAND_FILTERS } from "./hand-analysis.js";
+import { buildHandCatalog, handAnalysisHtml, personalHandSummaryHtml, buildHandAudit, DEFAULT_HAND_FILTERS } from "./hand-analysis.js";
 import { currentCompetitionSeason, buildSeasonRace, seasonHonorSummaryHtml } from "./season-race.js";
-import { createDatasetCache, groupByMatchId, debounceLatest } from "./experience-runtime.js";
+import { createDatasetCache, groupByMatchId, debounceLatest, matchesParticipantSelection, fastestStatusRise } from "./experience-runtime.js";
 import { renderAbilityProfile, goatDetailsHtml } from "./scoring-transparency.js";
 import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
 import { MOAP_CONFIG } from "./config.js";
@@ -123,12 +123,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.11.5",
-  releaseStage:"番种图鉴整合版",
-  releaseDate:"2026-12-09",
-  currentStatus:"金钩钩 · 主副番图鉴 · 胡牌档案",
+  version:"v5.12.0",
+  releaseStage:"全站规范与体验优化版",
+  releaseDate:"2026-12-11",
+  currentStatus:"比赛筛选 · 逐局审计 · 杠花与胡牌证据查询",
   certification:"LIVE DATA VERIFIED",
-  note:"统一金钩钩名称，整合番种总览、牌型专项及胡牌档案，新增主副番矩阵、档案多条件筛选和纪录分类；正式成绩与原始档案不变。"
+  note:"优化比赛及纪录查询、个人技术联动、杠花与胡牌明细、技术专项审计和移动端表格；正式成绩、原始档案与评分规则不变。"
 });
 
 
@@ -845,6 +845,8 @@ $("#handAnalysisContent")?.addEventListener("change",event=>{
   handAnalysisFilters={...handAnalysisFilters,[key]:control.value};
   if(["season","format","roster","match","player","patternMode","pattern","archiveScope","archiveMethod","archiveBand","archivePayer","archiveSort"].includes(key)){handAnalysisFilters.fanPage=1;handAnalysisFilters.highPage=1;}
   if(key==="patternMode")handAnalysisFilters.pattern="all";
+  if(["season","format","roster","match","eventPlayer","eventKind"].includes(key))handAnalysisFilters.eventPage=1;
+  if(["season","format","roster","match","pairA","pairB","pairDirection"].includes(key))handAnalysisFilters.pairPage=1;
   if(key==="archivePayer"&&control.value!=="all")handAnalysisFilters.archiveMethod="点炮胡";
   if(key==="archiveMethod"&&control.value==="自摸")handAnalysisFilters.archivePayer="all";
   if(["season","format","roster"].includes(key))handAnalysisFilters.match="all";
@@ -854,6 +856,7 @@ $("#handAnalysisContent")?.addEventListener("change",event=>{
 $("#handAnalysisContent")?.addEventListener("click",event=>{
   const target=event.target;
   if(target.closest("[data-ha-reset]")){handAnalysisFilters={...DEFAULT_HAND_FILTERS,tab:handAnalysisFilters.tab};renderHandAnalysis();return;}
+  const eventLink=target.closest("[data-ha-event-player]");if(eventLink){handAnalysisFilters={...handAnalysisFilters,eventPlayer:eventLink.dataset.haEventPlayer,eventKind:eventLink.dataset.haEventKind,eventPage:1};renderHandAnalysis();$("#ha-kong-events")?.scrollIntoView({block:"start",behavior:"auto"});return;}
   const group=target.closest("[data-ha-metric-group]");if(group){const groupKey=group.dataset.haMetricGroup;const defaults={core:"winRate",attack:"wins",defense:"discardRate",efficiency:"per100Net"};handAnalysisFilters={...handAnalysisFilters,metricGroup:groupKey,metric:defaults[groupKey]??"winRate"};renderHandAnalysis();return;}
   const sort=target.closest("[data-ha-sort]");if(sort){handAnalysisFilters={...handAnalysisFilters,metric:sort.dataset.haSort};renderHandAnalysis();return;}
   const scroll=target.closest("[data-ha-scroll]");if(scroll){const section=scroll.dataset.haScroll;if(["filters","summary","special","archive"].includes(section))$("#ha-fan-"+section)?.scrollIntoView({block:"start",behavior:"auto"});return;}
@@ -867,7 +870,7 @@ $("#handAnalysisContent")?.addEventListener("click",event=>{
   const tab=target.closest("[data-ha-tab]");
   if(tab){handAnalysisFilters={...handAnalysisFilters,tab:tab.dataset.haTab};renderHandAnalysis();$("#handAnalysisContent")?.querySelector('[data-ha-tab="'+tab.dataset.haTab+'"]')?.focus({preventScroll:true});return;}
   const pair=event.target.closest("[data-ha-pair-a]");
-  if(pair){handAnalysisFilters={...handAnalysisFilters,pairA:pair.dataset.haPairA,pairB:pair.dataset.haPairB};renderHandAnalysis();return;}
+  if(pair){handAnalysisFilters={...handAnalysisFilters,pairA:pair.dataset.haPairA,pairB:pair.dataset.haPairB,pairDirection:"all",pairPage:1};renderHandAnalysis();return;}
   const jump=event.target.closest("[data-ha-jump]");if(!jump)return;
   openMatchModal(jump.dataset.haJump);
   const hand=Number(jump.dataset.haHand);
@@ -1029,7 +1032,7 @@ function statusStateLabel(label){
 
 function renderStatus(){
   const center=state.statusCenter||{rankings:[],storylines:[],methodology:"",gameRecap:null},rows=center.rankings||[];
-  const hot=rows[0],cold=rows.at(-1),up=[...rows].sort((a,b)=>b.movement-a.movement||b.indexChange-a.indexChange)[0];
+  const hot=rows[0],cold=rows.at(-1),up=fastestStatusRise(rows);
   const volatile=[...rows].sort((a,b)=>(b.recentStd||0)-(a.recentStd||0))[0];
   const relative=[...rows].sort((a,b)=>Math.abs(b.vsSeason||0)-Math.abs(a.vsSeason||0))[0];
   const recentMvp=[...rows].map(r=>({row:r,count:(r.recent||[]).filter(x=>x.isMvp).length})).sort((a,b)=>b.count-a.count||(b.row.powerIndex||0)-(a.row.powerIndex||0))[0];
@@ -1041,7 +1044,7 @@ function renderStatus(){
   const signals=[
     {key:"hot",eyebrow:"当前状态",label:"当前最火热",player:hot?.player||"—",value:hot?.powerIndex??"—",meta:hot?"状态指数":"暂无"},
     {key:"cold",eyebrow:"低迷状态",label:"当前最低迷",player:cold?.player||"—",value:cold?.powerIndex??"—",meta:cold?"状态指数":"暂无"},
-    {key:"rise",eyebrow:"上升最快",label:"上升最快",player:up?.player||"—",value:up?movementText(up):"—",meta:up?`指数 ${up.indexChange>=0?"+":""}${up.indexChange}`:"暂无"}
+    {key:"rise",eyebrow:"上升最快",label:"上升最快",player:up?.player||"暂无上升",value:up?movementText(up):"—",meta:up?`指数 ${up.indexChange>=0?"+":""}${up.indexChange}`:"本轮无排名上升"}
   ];
   $("#statusKpis").innerHTML=signals.map(signal=>`<div class="status-signal-cell is-${signal.key}"><div class="status-signal-label"><span>${signal.eyebrow}</span><small>${signal.label}</small></div><div class="status-signal-value"><strong>${escapeHtml(signal.player)}</strong><b>${escapeHtml(signal.value)}</b></div><p>${escapeHtml(signal.meta)}</p></div>`).join("");
   $("#powerRanking").innerHTML=rows.map(r=>{
@@ -1149,7 +1152,8 @@ function renderRecords({includeLeaderboard=true}={}){
   if(formatSel){recordFormat=formatSel.value||recordFormat;formatSel.value=recordFormat;}
   const center=activeRecordCenter();
   const calculatedRecords=center.views?.[recordSeason]?.[recordType]?.[recordSection]||[];
-  const records=calculatedRecords.some(record=>record.value!=null)?calculatedRecords:[];
+  const keyword=($("#recordQuery")?.value||"").trim().toLowerCase(),holder=$("#recordHolderFilter")?.value||"all";
+  const records=(calculatedRecords.some(record=>record.value!=null)?calculatedRecords:[]).filter(record=>(holder==="all"||(record.holderNames||[]).includes(holder))&&(!keyword||[record.name,record.rule,recordHolderText(record)].join(" ").toLowerCase().includes(keyword)));
   const resultCount=$("#recordResultCount"),methodNote=$("#recordMethodNote");
   if(resultCount)resultCount.innerHTML=`<span>查询结果</span><strong>${records.length} 项纪录</strong>`;
   if(methodNote)methodNote.textContent=String(center.methodology||"").replaceAll("单场记录","单场纪录").replaceAll("连续记录","连续纪录").replaceAll("连续参赛记录","连续参赛纪录");
@@ -1195,6 +1199,8 @@ $("#recordSectionFilter")?.addEventListener("change",e=>refreshRecordResults(()=
 $("#recordSeasonFilter")?.addEventListener("change",e=>refreshRecordResults(()=>{recordSeason=e.target.value;}));
 $("#recordTypeFilter")?.addEventListener("change",e=>refreshRecordResults(()=>{recordType=e.target.value;}));
 $("#recordFormatFilter")?.addEventListener("change",e=>refreshRecordResults(()=>{recordFormat=e.target.value;}));
+$("#recordHolderFilter")?.addEventListener("change",()=>renderRecords({includeLeaderboard:false}));
+$("#recordQuery")?.addEventListener("input",()=>renderRecords({includeLeaderboard:false}));
 $("#dataSeasonFilter")?.addEventListener("change",e=>refreshDataLeaderboard(()=>{dataSeason=e.target.value;}));
 $("#dataMatchTypeFilter")?.addEventListener("change",e=>refreshDataLeaderboard(()=>{dataMatchType=e.target.value;}));
 $("#dataFormatFilter")?.addEventListener("change",e=>refreshDataLeaderboard(()=>{dataFormat=e.target.value;}));
@@ -1219,6 +1225,8 @@ function updateMatchPlayerTrigger(){
 function populateSelects(){
   const opts=state.players.map(p=>`<option value="${p.playerId}">${p.name}</option>`).join("");
   $("#playerSelect").innerHTML=opts;
+  const holder=$("#recordHolderFilter");if(holder){const prior=holder.value;holder.innerHTML='<option value="all">全部牌手</option>'+(state.players||[]).map(p=>`<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join("");holder.value=[...holder.options].some(o=>o.value===prior)?prior:"all";}
+
   renderMatchPlayerOptions();
   const seasons=(state.seasons||[]).map(s=>s.id);
   const querySeasons = scoredSeasonIds(state.matches);
@@ -1341,7 +1349,7 @@ function renderPlayer(){
   if(ability){try{renderAbilityProfile(ability,state,pid,abilityScope);}catch(error){console.error("Ability profile",error);ability.textContent="能力档案暂时无法加载，请重新同步后重试。";}}
 }
 
-$("#playerHandProfileContent")?.addEventListener("click",event=>{const button=event.target.closest("[data-ha-personal]");if(!button)return;handAnalysisFilters={...DEFAULT_HAND_FILTERS,tab:"fans",player:button.dataset.haPersonal};showView("handanalysis",{forceRender:true});});
+$("#playerHandProfileContent")?.addEventListener("click",event=>{const button=event.target.closest("[data-ha-personal]");if(!button)return;const id=button.dataset.haPersonal,tab=button.dataset.haPersonalTab||"fans";handAnalysisFilters={...DEFAULT_HAND_FILTERS,tab,player:id,focusPlayer:id,atlasPlayer:id,atlasView:"single",pairA:id,pairB:(state.players||[]).find(p=>p.playerId!==id)?.playerId||"P001"};showView("handanalysis",{forceRender:true});});
 
 $("#openPlayerCompare")?.addEventListener("click", async event => {
   const trigger = event.currentTarget;
@@ -1537,7 +1545,7 @@ function openMatchModal(matchId){
   const preciseAvailable=hasPreciseMatchup(match);
   const handArchive=getHandArchive(match);
   const badge=hasSegments?"分段场次":preciseAvailable?"精准对位已记录":"成绩档案";
-  const header=`<header class="rival-detail-modal-header match-detail-modal-header"><div><p>场次档案 / ${escapeHtml(match.season)} · 第${match.round}场 · ${escapeHtml(matchTypeLabel(match.matchType))}${format}</p><h2 id="matchModalTitle">${escapeHtml(match.matchId)} 场次详情</h2><strong>${escapeHtml(match.date)} · ${escapeHtml(match.venue||"未填写场地")}</strong></div><div><span class="match-detail-header-badge">${badge}</span>${handArchive?`<button type="button" class="match-detail-header-badge" data-hand-archive-jump style="display:block;margin-top:8px;cursor:pointer">查看${handArchive.hands.length}手胡牌记录 ↓</button>`:""}</div></header>`;
+  const header=`<header class="rival-detail-modal-header match-detail-modal-header"><div><p>场次档案 / ${escapeHtml(match.season)} · 第${match.round}场 · ${escapeHtml(matchTypeLabel(match.matchType))}${format}</p><h2 id="matchModalTitle">${escapeHtml(match.matchId)} 场次详情</h2><strong>${escapeHtml(match.date)} · ${escapeHtml(match.venue||"未填写场地")}</strong></div><div><span class="match-detail-header-badge">${badge}</span>${handArchive?`<button type="button" class="match-detail-header-badge" data-hand-archive-jump style="display:block;margin-top:8px;cursor:pointer">查看${handArchive.hands.length}局胡牌记录 ↓</button>`:""}</div></header>`;
   matchDetailSegmentMatchId=hasSegments?match.matchId:null;
   matchDetailSegmentView="full";
   if(hasSegments){
@@ -1558,7 +1566,7 @@ function openMatchModal(matchId){
 
 function filteredMatches(){
   const season=$("#matchSeason").value,type=$("#matchType").value,format=$("#matchFormat").value,q=$("#matchQuery").value.trim().toLowerCase();
-  const selected=[...selectedMatchPlayers];
+  const selected=[...selectedMatchPlayers],mode=$("#matchPlayerMode")?.value||"common",archive=$("#matchArchiveFilter")?.value||"all";
   return [...state.matches].reverse().filter(m=>{
     if(season!=="all"&&m.season!==season)return false;
     if(type!=="all"&&m.matchType!==type)return false;
@@ -1566,9 +1574,10 @@ function filteredMatches(){
     if(selected.length){
       const participants=m.results.filter(r=>!r.isAbsent&&r.score!=null).map(r=>r.playerId);
       const participantSet=new Set(participants);
-      if(selected.length===1){if(!participantSet.has(selected[0]))return false;}
-      else if(participantSet.size!==selected.length||!selected.every(playerId=>participantSet.has(playerId)))return false;
+      if(!matchesParticipantSelection(participantSet,selected,mode))return false;
     }
+    if(archive==="yes"&&!getHandArchive(m))return false;
+    if(archive==="no"&&getHandArchive(m))return false;
     if(q&&!`${m.matchId} ${m.date} ${m.venue} ${m.season} ${m.round} 第${m.round}场 ${m.matchType} ${matchTypeLabel(m.matchType)} ${getHandArchive(m)?`第${Number(m.matchId.slice(4))}场 逐局 逐手 胡牌 ${getHandArchive(m).hands.length}局 ${getHandArchive(m).hands.length}手`:""}`.toLowerCase().includes(q))return false;
     return true;
   });
@@ -1593,7 +1602,8 @@ function refreshMatches(){
   const root=$('.view[data-view="matches"]'),target=$("#matchList");
   transitionMatchContent({target,update:()=>renderMatches(true),onUpdated:()=>animateNumbers(root,{duration:.52})});
 }
-["matchSeason","matchType","matchFormat"].forEach(id=>$("#"+id).addEventListener("change",refreshMatches));
+["matchSeason","matchType","matchFormat","matchPlayerMode","matchArchiveFilter"].forEach(id=>$("#"+id).addEventListener("change",refreshMatches));
+$("#matchResetFilters")?.addEventListener("click",()=>{for(const [id,value] of [["matchSeason","all"],["matchType","all"],["matchFormat","all"],["matchPlayerMode","common"],["matchArchiveFilter","all"],["matchQuery",""]])$("#"+id).value=value;selectedMatchPlayers.clear();renderMatchPlayerOptions();syncPremiumDropdowns();refreshMatches();});
 $("#matchQuery").addEventListener("input",event=>{if(!event.isComposing)scheduleMatchSearch();});
 $("#matchQuery").addEventListener("compositionend",scheduleMatchSearch);
 $("#matchQuery").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.isComposing)refreshMatches();});
@@ -2216,7 +2226,7 @@ function renderSystem(){
   const healthScore=meta.healthScore;
   const healthScoreNumber=Number(healthScore);
   const healthValue=healthScore===undefined||healthScore===null||healthScore===""?"—":`${present(healthScore)}%`;
-  const healthVerified=healthScoreNumber===100;
+  const healthVerified=totalChecks>0&&healthScoreNumber===100;
   const matchesCount=Array.isArray(state.matches)?state.matches.length:0;
   const resultCount=meta.results===undefined||meta.results===null||meta.results===""?"—":`${present(meta.results)} 条牌局成绩`;
   $("#systemHealthValue").textContent=healthValue;
@@ -2227,7 +2237,7 @@ function renderSystem(){
     ["系统版本",present(version.version),"数据平台版本","version"],
     ["数据认证",present(version.certification),`公式校验：${present(version.formulaIntegrity)}`,"certification"],
     ["牌局数据",`${matchesCount} 场`,resultCount,"dataset"],
-    ["审计通过",`${passCount} / ${totalChecks}`,passCount===totalChecks?"全部检查通过":`存在 ${totalChecks-passCount} 项异常`,"integrity"]
+    ["审计通过",`${passCount} / ${totalChecks}`,totalChecks===0?"暂无审计数据":passCount===totalChecks?"全部检查通过":`存在 ${totalChecks-passCount} 项异常`,"integrity"]
   ].map(([label,value,metaText,kind])=>`<div class="system-signal" data-signal="${kind}"><span class="system-signal-label">${label}</span><strong class="system-signal-value">${value}</strong><small class="system-signal-meta">${metaText}</small></div>`).join("");
   const healthList=$("#healthList");
   healthList.innerHTML=checks.length?checks.map((health,index)=>{
@@ -2240,6 +2250,7 @@ function renderSystem(){
     return `<article class="system-audit-row ${resultClass}" data-check-index="${index}"><div class="system-audit-row-main"><div class="system-audit-row-title"><span class="system-audit-id">${present(health?.id)}</span><strong>${present(health?.item)}</strong></div><div class="system-audit-result ${resultClass}">${result==="PASS"?iconSvg("audit-check","system-audit-check-icon"):""}<span>${present(result)}</span></div><p class="system-audit-evidence">${present(health?.evidence)}</p><small class="system-audit-found">${foundText}</small>${detailMarkup}</div></article>`;
   }).join(""):"<div class=\"system-audit-empty\"><strong>暂无可用审计检查</strong><span>暂无可用数据检查</span></div>";
   $("#systemAuditPassCount").textContent=`${passCount} / ${totalChecks} 通过`;
+  const auditHolder=$("#systemHandAudit");if(auditHolder){try{const audit=buildHandAudit(currentHandCatalog()),c=audit.counts;const rows=[["收录场次",c.matches+"场"],["正式成绩已关联",audit.linked+"场"],["正式结算已关联",audit.verified+"场"],["累计局数",c.hands+"局"],["胡牌局数",c.winHands+"局"],["胡牌人次",c.wins+"次"],["自摸",c.self+"次"],["点炮胡",c.discard+"次"],["流局",c.draw+"局"],["一炮双响",c.double+"局"],["实际吃分",c.eat+"分"],["花牌事件",audit.flowerEvents+"次"],["花牌总张数",audit.flowerCards+"张"]];auditHolder.innerHTML='<dl class="system-manifest">'+rows.map(([label,value])=>'<div class="system-manifest-row"><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value)+'</dd></div>').join("")+'</dl><div class="system-audit-list">'+audit.checks.map(check=>'<article class="system-audit-row '+(check.ok?"is-pass":"is-issue")+'"><div class="system-audit-row-main"><strong>'+escapeHtml(check.label)+'</strong><div class="system-audit-result '+(check.ok?"is-pass":"is-issue")+'">'+(check.ok?"通过":"需要检查")+'</div></div></article>').join("")+'</div>'+audit.issues.map(i=>'<p class="muted">'+escapeHtml(i.id+"："+i.reason)+'</p>').join("");}catch(error){auditHolder.textContent="逐局专项审计无法完成："+String(error.message||error);}}
   $("#versionInfo").innerHTML=[
     ["发布日期",version.releaseDate],["发布阶段",version.releaseStage],["当前状态",version.currentStatus],
     ["GOAT 模型",state.goatMethodology||"GOAT 五维固定评分模型"],["版本说明",version.note]
