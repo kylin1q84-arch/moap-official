@@ -93,3 +93,5 @@
 /* V5.11.5: separate kong, flower and combined efficiency tables */
 .ha-kong-section{min-width:0;margin-top:16px}.ha-kong-section+.ha-kong-section{padding-top:14px;border-top:1px solid var(--ha-border)}.ha-kong-section h4{font-size:14px;color:var(--ha-gold);margin:0 0 10px}.ha-kong-section .ha-kpis{margin-bottom:10px}.ha-kong-section .ha-table-wrap th,.ha-kong-section .ha-table-wrap td{padding:9px 10px}
 @media(max-width:540px){.ha-kong-section .ha-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ha-kong-section .ha-kpis article{padding:9px 6px}.ha-kong-section .ha-kpis strong{font-size:18px}.ha-kong-section .ha-kpis span{font-size:10px}}
+
+.ha-personal-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ha-kong-section>.ha-filter{max-width:260px;margin-bottom:8px}.ha-table-wrap th:first-child,.ha-table-wrap td:first-child{box-shadow:3px 0 6px rgba(0,0,0,.12)}.ha-kong-section .ha-link{min-width:28px;text-align:center}

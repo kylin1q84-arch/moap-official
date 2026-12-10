@@ -23,3 +23,10 @@ export function debounceLatest(fn,delay=120){
  run.cancel=()=>{if(timer!==null)clearTimeout(timer);timer=null;};
  return run;
 }
+
+// A one-player selection always means participation; multiple players may be inclusive or exact.
+export function matchesParticipantSelection(participants,selected,mode="common"){
+ const actual=new Set(participants),required=new Set(selected);
+ return !required.size||([...required].every(id=>actual.has(id))&&(mode!=="exact"||required.size===1||actual.size===required.size));
+}
+export function fastestStatusRise(rows=[]){return rows.filter(r=>Number(r.movement)>0).sort((a,b)=>b.movement-a.movement||b.indexChange-a.indexChange)[0]??null;}

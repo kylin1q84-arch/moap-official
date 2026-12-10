@@ -7,11 +7,11 @@
   <title>MOAP｜五人麻将数据系统</title>
   <meta name="description" content="MOAP 五人麻将数据系统 · 实时分析，记录牌局、牌手表现、历史纪录与对位数据。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061411'/%3E%3Cpath d='M16 46V18h7l9 13 9-13h7v28h-7V29l-9 13-9-13v17z' fill='%23f2d990'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/style.css?v=5.11.5">
-  <link rel="stylesheet" href="/season-race.css?v=5.11.5">
-  <link rel="stylesheet" href="/scoring-transparency.css?v=5.11.5">
-  <link rel="stylesheet" href="/experience.css?v=5.11.5">
-  <link rel="stylesheet" href="/hand-analysis.css?v=5.11.5">
+  <link rel="stylesheet" href="/style.css?v=5.12.0">
+  <link rel="stylesheet" href="/season-race.css?v=5.12.0">
+  <link rel="stylesheet" href="/scoring-transparency.css?v=5.12.0">
+  <link rel="stylesheet" href="/experience.css?v=5.12.0">
+  <link rel="stylesheet" href="/hand-analysis.css?v=5.12.0">
 </head>
 <body>
 
@@ -41,7 +41,7 @@
   <div class="layout">
     <aside class="sidebar">
       <nav id="sidebarNav"></nav>
-      <div class="side-footer"><span><i aria-hidden="true"></i>SUPABASE · 云端数据</span><small>MOAP v5.11.5</small></div>
+      <div class="side-footer"><span><i aria-hidden="true"></i>SUPABASE · 云端数据</span><small>MOAP v5.12.0</small></div>
     </aside>
 
     <main>
@@ -110,6 +110,7 @@
                 <label>场次类型<select id="recordTypeFilter"><option value="all">全部</option><option value="four">四人场</option><option value="five">五人轮换场</option></select></label>
                 <label>赛制<select id="recordFormatFilter"><option value="all">全部赛制</option><option value="regular">常规场</option><option value="split_long">巅峰赛</option></select></label>
               </div>
+              <div class="record-extra-filters"><label>保持者<select id="recordHolderFilter"><option value="all">全部牌手</option></select></label><label>纪录搜索<input id="recordQuery" placeholder="纪录名称 / 规则 / 牌手"></label></div>
               <div class="records-result-count" id="recordResultCount" aria-live="polite"><span>查询结果</span><strong>— 项纪录</strong></div>
             </div>
           </header>
@@ -206,6 +207,7 @@
             <label class="match-filter-format">赛制<select id="matchFormat"><option value="all">全部赛制</option><option value="regular">常规场</option><option value="split_long">巅峰赛</option></select></label>
             <label class="match-filter-query">关键词<input id="matchQuery" placeholder="场次编号 / 场地 / 日期"></label>
           </div>
+          <div class="match-extra-filters"><label>牌手匹配<select id="matchPlayerMode"><option value="common">共同参赛</option><option value="exact">精确阵容</option></select></label><label>逐局档案<select id="matchArchiveFilter"><option value="all">全部场次</option><option value="yes">已有逐局档案</option><option value="no">尚未收录</option></select></label><button class="btn utility" type="button" id="matchResetFilters">重置筛选</button></div>
         </section>
         <section class="match-ledger-stage">
           <div class="match-ledger-meta match-ledger-result-meta"><small id="matchPrecisionStartNote">按时间倒序 · 精准对位起始场同步中</small></div>
@@ -308,7 +310,7 @@
                 <h3>对位流向总览</h3>
                 <p>行 = 攻击方 · 列 = 承受方 · A→B 与 B→A 为两条独立关系</p>
               </div>
-              <div class="rival-stage-controls"><label class="rival-format-filter">赛制<select id="rivalFormatFilter"><option value="all">全部赛制</option><option value="regular">常规场</option><option value="split_long">巅峰赛</option></select></label><div class="segmented-control" id="rivalModeToggle" aria-label="对位统计口径">
+              <div class="rival-stage-controls"><label class="rival-format-filter">赛季<select id="rivalSeasonFilter"><option value="all">全部赛季</option></select></label><label class="rival-format-filter">场次类型<select id="rivalRosterFilter"><option value="all">全部类型</option><option value="4">四人场</option><option value="5">五人轮换场</option></select></label><label class="rival-format-filter">赛制<select id="rivalFormatFilter"><option value="all">全部赛制</option><option value="regular">常规场</option><option value="split_long">巅峰赛</option></select></label><div class="segmented-control" id="rivalModeToggle" aria-label="对位统计口径">
                 <button type="button" class="active" data-rival-mode="cumulative" aria-pressed="true">累计</button>
                 <button type="button" data-rival-mode="average" aria-pressed="false">场均</button>
               </div></div>
@@ -362,6 +364,7 @@
           <div class="system-audit-list" id="healthList"></div>
         </section>
 
+        <section class="system-audit-stage system-hand-audit" aria-labelledby="systemHandAuditTitle"><header class="system-section-head"><div><span>逐局数据</span><h3 id="systemHandAuditTitle">技术数据专项审计</h3></div><small>独立于全站完整性评分</small></header><div id="systemHandAudit"></div></section>
         <section class="system-release-stage" aria-labelledby="systemReleaseTitle">
           <header class="system-section-head">
             <div><span>版本</span><h3 id="systemReleaseTitle">版本与发布清单</h3></div>
@@ -378,6 +381,6 @@
 <div class="toast" id="toast"></div>
 
 
-  <script type="module" src="/app.js?v=5.11.5"></script>
+  <script type="module" src="/app.js?v=5.12.0"></script>
 </body>
 </html>

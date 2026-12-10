@@ -198,3 +198,14 @@ export function buildTechnicalProfile(catalog,player){
  const volatility=samples.length>=2?Math.sqrt(sum(samples.map(x=>(x-mean)**2))/samples.length):null;
  return {...aggregate,volatility,stabilitySamples:samples.length};
 }
+
+// Evidence comes from the same verified settlement breakdown as the totals.
+export function kongFlowerEvents(model,{player="all",kind="all"}={}){
+ return model.selected.flatMap(m=>m.calc.hands.flatMap(h=>h.breakdown.filter(e=>e.kind!=="胡牌"&&(player==="all"||e.recipient===player)&&(kind==="all"||(kind.startsWith("flower:")?e.kind==="花牌"&&e.count===Number(kind.slice(7)):e.kind===kind))).map(e=>({matchId:m.id,hand:h.number,id:e.recipient,kind:e.kind,count:e.count??1,points:e.points,payers:e.payers.slice()})))).sort((a,b)=>b.matchId.localeCompare(a.matchId)||b.hand-a.hand);
+}
+export function buildHandAudit(source){
+ const m=analyzeHands(source.catalog),events=kongFlowerEvents(m,{kind:"花牌"}),total=fn=>m.players.reduce((n,p)=>n+fn(p),0),counts=m.counts;
+ const flowers=[4,5,6,7,8].map(k=>events.filter(e=>e.count===k).length);
+ const checks=[{label:"逐局档案结算验证",ok:source.issues.length===0&&counts.matches>0},{label:"胡牌与流局局数一致",ok:counts.winHands+counts.draw===counts.hands},{label:"胡牌方式人次一致",ok:counts.self+counts.discard===counts.wins},{label:"全部牌手收支平衡",ok:total(p=>p.net)===0&&counts.eat===counts.eaten},{label:"杠花收支与事件一致",ok:m.players.every(p=>p.kongIncome-p.kongExpense===p.kongNet&&p.channels["花牌"].income-p.channels["花牌"].expense===p.flowerNet&&Object.values(p.flowerCounts).reduce((n,x)=>n+x,0)===p.channels["花牌"].count)&&events.length===total(p=>p.channels["花牌"].count)&&events.length===flowers.reduce((n,x)=>n+x,0)&&events.reduce((n,e)=>n+e.count,0)===total(p=>p.flowers)}];
+ return {counts,linked:source.catalog.filter(m=>m.linked).length,verified:source.catalog.filter(m=>m.verified).length,issues:source.issues,flowerEvents:events.length,flowerCards:total(p=>p.flowers),flowers,checks};
+}

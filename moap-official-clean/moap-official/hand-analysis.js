@@ -1,5 +1,5 @@
-import { HAND_NAMES,buildHandCatalog,analyzeHands,analyzeFanPatterns,buildFanAtlas,filterFanArchive,buildTechnicalProfile } from "./hand-analysis-engine.js";
-export const DEFAULT_HAND_FILTERS={tab:"overview",season:"all",format:"all",roster:"all",match:"all",player:"all",metric:"winRate",metricGroup:"core",matrix:"count",pairA:"P001",pairB:"P003",patternMode:"main",pattern:"all",fanPage:1,highPage:1,recordGroup:"all",recordMode:"leaders",focusPlayer:"P001",atlasMetric:"count",atlasMode:"main",atlasCategory:"all",archiveScope:"all",archiveMethod:"all",archiveBand:"all",archivePayer:"all",recordTone:"all",atlasView:"all",atlasPlayer:"P001",atlasSort:"count",archiveSort:"default"};
+import { HAND_NAMES,buildHandCatalog,analyzeHands,analyzeFanPatterns,buildFanAtlas,filterFanArchive,buildTechnicalProfile,kongFlowerEvents,buildHandAudit } from "./hand-analysis-engine.js";
+export const DEFAULT_HAND_FILTERS={tab:"overview",season:"all",format:"all",roster:"all",match:"all",player:"all",metric:"winRate",metricGroup:"core",matrix:"count",pairA:"P001",pairB:"P003",patternMode:"main",pattern:"all",fanPage:1,highPage:1,recordGroup:"all",recordMode:"leaders",focusPlayer:"P001",atlasMetric:"count",atlasMode:"main",atlasCategory:"all",archiveScope:"all",archiveMethod:"all",archiveBand:"all",archivePayer:"all",recordTone:"all",atlasView:"all",atlasPlayer:"P001",atlasSort:"count",archiveSort:"default",kongSort:"default",flowerSort:"default",eventPlayer:"all",eventKind:"all",eventPage:1,pairDirection:"all",pairPage:1,recentWindow:"5"};
 function createRenderer(names){
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const name=id=>names[id]??HAND_NAMES[id]??id;
@@ -48,11 +48,17 @@ function overview(m,f){
  const k=kpis([["收录场次",c.matches],["累计局数",c.hands],["胡牌局数",c.winHands],["胡牌人次",c.wins],["实际吃分",c.eat],["自摸",c.self,pct(rate(c.self,c.wins))],["点炮胡",c.discard,pct(rate(c.discard,c.wins))],["流局",c.draw,pct(rate(c.draw,c.hands))]]);
  const rankPanel=panel("全员技术排行榜","胡牌率＝胡牌人次÷参与局数；自摸占比＝自摸÷胡牌人次；点炮率＝点炮局数÷参与局数。一炮双响为1局点炮、2人次赔付。每百局指标用于统一样本比较。",toggles("data-ha-metric-group",groupOptions,f.metricGroup)+ranking);
  const flowerSizes=[4,5,6,7,8],sumPlayers=fn=>m.players.reduce((n,p)=>n+fn(p),0);
- const kongTable=table(["牌手","明杠次数","暗杠次数","单点杠次数","杠牌总收益","杠牌支出","杠牌净收益"],m.players.map(p=>[esc(name(p.id)),p.channels["全明杠"].count,p.channels["暗杠"].count,p.channels["单点杠"].count,p.kongIncome,p.kongExpense,signed(p.kongNet)]));
- const flowerTable=table(["牌手","花牌总张数","花牌事件次数","花牌×4","花牌×5","花牌×6","花牌×7","花牌×8","花牌总收益","花牌净收益"],m.players.map(p=>[esc(name(p.id)),p.flowers,p.channels["花牌"].count,...flowerSizes.map(n=>p.flowerCounts[n]??0),p.channels["花牌"].income,signed(p.flowerNet)]));
+ const sortRows=(key,defs)=>{const fn=defs.find(x=>x[0]===key)?.[2];return fn?[...m.players].sort((a,b)=>fn(b)-fn(a)||a.id.localeCompare(b.id)):m.players;};
+ const kongDefs=[["default","默认顺序"],["public","明杠次数",p=>p.channels["全明杠"].count],["dark","暗杠次数",p=>p.channels["暗杠"].count],["single","单点杠次数",p=>p.channels["单点杠"].count],["income","杠牌总收益",p=>p.kongIncome],["expense","杠牌支出",p=>p.kongExpense],["net","杠牌净收益",p=>p.kongNet]];
+ const flowerDefs=[["default","默认顺序"],["cards","花牌总张数",p=>p.flowers],["events","花牌事件次数",p=>p.channels["花牌"].count],...flowerSizes.map(n=>["flower:"+n,"花牌×"+n,p=>p.flowerCounts[n]??0]),["income","花牌总收益",p=>p.channels["花牌"].income],["expense","花牌支出",p=>p.channels["花牌"].expense],["net","花牌净收益",p=>p.flowerNet]];
+ const eventLink=(p,kind,n)=>n?'<button type="button" class="ha-link" data-ha-event-player="'+esc(p.id)+'" data-ha-event-kind="'+esc(kind)+'" aria-label="'+esc(name(p.id)+' 查看'+kind.replace("flower:","花牌×")+'明细')+'">'+n+'</button>':"0";
+ const kongTable=table(["牌手","明杠次数","暗杠次数","单点杠次数","杠牌总收益","杠牌支出","杠牌净收益"],sortRows(f.kongSort,kongDefs).map(p=>[esc(name(p.id)),eventLink(p,"明杠",p.channels["全明杠"].count),eventLink(p,"暗杠",p.channels["暗杠"].count),eventLink(p,"单点杠",p.channels["单点杠"].count),p.kongIncome,p.kongExpense,signed(p.kongNet)]));
+ const flowerTable=table(["牌手","花牌总张数","花牌事件次数","花牌×4","花牌×5","花牌×6","花牌×7","花牌×8","花牌总收益","花牌支出","花牌净收益"],sortRows(f.flowerSort,flowerDefs).map(p=>[esc(name(p.id)),p.flowers,eventLink(p,"花牌",p.channels["花牌"].count),...flowerSizes.map(n=>eventLink(p,"flower:"+n,p.flowerCounts[n]??0)),p.channels["花牌"].income,p.channels["花牌"].expense,signed(p.flowerNet)]));
  const efficiencyTable=table(["牌手","杠花净收益","每百局杠花净收益"],m.players.map(p=>[esc(name(p.id)),signed(p.kongFlowerNet),scoreText(p.per100KongFlower)]));
- const kongPanel=panel("杠花专项表现","按当前筛选的已核验逐局结算事件统计；收益为未扣除支出的收入，净收益为收入减支出。花牌张数仅统计已记录的4至8张花牌事件，不代表所有摸到的花牌。",'<div class="ha-kong-section"><h4>杠牌收益统计</h4>'+kongTable+'</div><div class="ha-kong-section"><h4>花牌专项统计</h4>'+kpis([["花牌事件",sumPlayers(p=>p.channels["花牌"].count)+"次"],["花牌总张数",sumPlayers(p=>p.flowers)+"张"],["花牌×8",sumPlayers(p=>p.flowerCounts[8]??0)+"次"]])+flowerTable+'<p class="ha-note">4至8张花牌按单次结算时的花牌张数分类；没有记录显示0次。</p></div><div class="ha-kong-section"><h4>杠花综合效率</h4>'+efficiencyTable+'</div>');
- return k+rankPanel+profilePanel(m,f)+recentPanel(m)+kongPanel;
+ const eventRows=kongFlowerEvents(m,{player:f.eventPlayer,kind:f.eventKind}),eventPage=pageSlice(eventRows,f.eventPage,15);
+ const eventPanel='<div class="ha-kong-section" id="ha-kong-events"><h4>杠花事件明细</h4><div class="ha-pair-filters">'+selectHtml("eventPlayer","牌手",[["all","全员"],...m.players.map(p=>[p.id,name(p.id)])],f.eventPlayer)+selectHtml("eventKind","事件类别",[["all","全部杠花"],["明杠","明杠"],["暗杠","暗杠"],["单点杠","单点杠"],["花牌","全部花牌"],...flowerSizes.map(n=>["flower:"+n,"花牌×"+n])],f.eventKind)+'</div><p class="ha-note">共 '+eventRows.length+' 条结算事件；多杠合并记录的数量保留，不拆成虚构局次。</p>'+table(["场次 / 局次","牌手","事件","收益","付款方"],eventPage.items.map(e=>[link(m,e),esc(name(e.id)),esc(e.kind+"×"+e.count),e.points,esc(e.payers.map(name).join("、"))]))+pager("eventPage",eventPage.page,eventPage.n)+'</div>';
+ const kongPanel=panel("杠花专项表现","按当前筛选的已核验逐局结算事件统计；收益为未扣除支出的收入，净收益为收入减支出。花牌张数仅统计已记录的4至8张花牌事件，不代表所有摸到的花牌。",'<div class="ha-kong-section"><h4>杠牌收益统计</h4>'+selectHtml("kongSort","排序",kongDefs,f.kongSort)+kongTable+'</div><div class="ha-kong-section"><h4>花牌专项统计</h4>'+kpis([["花牌事件",sumPlayers(p=>p.channels["花牌"].count)+"次"],["花牌总张数",sumPlayers(p=>p.flowers)+"张"],["花牌×8",sumPlayers(p=>p.flowerCounts[8]??0)+"次"]])+selectHtml("flowerSort","排序",flowerDefs,f.flowerSort)+flowerTable+'<p class="ha-note">点击次数可查看结算依据；没有记录显示0次。</p></div><div class="ha-kong-section"><h4>杠花综合效率</h4>'+efficiencyTable+'</div>'+eventPanel);
+ return k+rankPanel+profilePanel(m,f)+recentPanel(m,f)+kongPanel;
 }
 const profileAxes=[["进攻","winRate",pct,false],["防守","discardRate",pct,true],["胡牌质量","avgFans",decimal,false],["杠花效率","per100KongFlower",scoreText,false],["盈利效率","per100Net",scoreText,false],["稳定性","volatility",decimal,true]];
 function profilePanel(m,f){
@@ -70,11 +76,11 @@ function profilePanel(m,f){
  const svg='<svg class="ha-radar" viewBox="0 0 300 250" role="img" aria-label="当前样本六维相对技术画像">'+[25,50,75].map(r=>'<polygon points="'+poly(r)+'" class="ha-radar-grid"/>').join("")+scores.map((a,i)=>{const [x,y]=pt(i,75),[tx,ty]=pt(i,102);return '<path d="M150 125 L'+x+' '+y+'" class="ha-radar-grid"/><text x="'+tx+'" y="'+ty+'" text-anchor="middle">'+esc(a.label)+'</text>';}).join("")+(scores.every(a=>a.score!=null)?'<polygon class="ha-radar-value" points="'+scores.map((a,i)=>pt(i,a.score*75).join(",")).join(" ")+'"/>':"")+'</svg>';
  return panel("个人技术画像","六轴为当前全员样本的最小—最大相对位置，不是能力评分；防守及稳定性越低越好。稳定性＝单场每百局净积分标准差（每场≥15局，至少2场）。样本相同取中点，缺失时不绘制多边形。",select+'<p class="ha-note">'+esc(name(focus.id))+' · '+focus.hands+'局 · 稳定性样本 '+focus.stabilitySamples+'场</p><div class="ha-profile-layout">'+svg+kpis(scores.map((a,i)=>[a.label,a.raw,["胡牌率","点炮率","平均番数","每百局杠花净收益","每百局净积分","单场每百局净积分标准差"][i]]))+'</div>');
 }
-function recentPanel(m){
+function recentPanel(m,f){
+ const n=f.recentWindow==="10"?10:5,selected=m.selected.slice(-n),recent=analyzeHands(selected).players;
  const metrics=[["winRate","胡牌率",pct],["discardRate","点炮率",pct],["per100Net","每百局净积分",scoreText]];
- const groups=[5,10].map(n=>({n,selected:m.selected.slice(-n),data:analyzeHands(m.selected.slice(-n)).players}));
- const rows=m.players.map(p=>[esc(name(p.id)),...groups.flatMap(g=>{const q=g.data.find(x=>x.id===p.id);return [(q?.hands??0)+((q?.hands??0)<15?" · 样本少":""),...metrics.map(([k,,fmt])=>fmt(q?.[k]))];}),p.hands+(p.hands<15?" · 样本少":""),...metrics.map(([k,,fmt])=>fmt(p[k]))]);
- return panel("近期表现对比","最近5场、10场取当前筛选内最后N个已收录场次；按实际参与局数汇总，缺席不计，样本不足15局不作强弱结论。",table(["牌手",...groups.flatMap(g=>["近"+g.n+"场局数（"+g.selected.length+"场）",...metrics.map(([,label])=>"近"+g.n+"场"+label)]),"全部局数",...metrics.map(([,label])=>"全部"+label)],rows));
+ const rows=m.players.map(p=>{const q=recent.find(x=>x.id===p.id);return [esc(name(p.id)),(q?.hands??0)+((q?.hands??0)<15?" · 样本少":""),...metrics.map(([k,,fmt])=>fmt(q?.[k])),p.hands,...metrics.map(([k,,fmt])=>fmt(p[k]))];});
+ return panel("近期表现对比","按当前范围最后N个收录场次、实际参与局数汇总；不足15局谨慎比较。",selectHtml("recentWindow","近期范围",[["5","最近5场"],["10","最近10场"]],String(n))+table(["牌手","近"+n+"场局数（"+selected.length+"场）",...metrics.map(([,label])=>"近期"+label),"全部局数",...metrics.map(([,label])=>"全部"+label)],rows));
 }
 function winTable(m,rows){return table(["场次 / 局次","牌手","番种拆解","方式","点炮方","番数","收益"],rows.map(r=>[link(m,r),esc(name(r.id)),esc(r.fans.map(f=>f.name+f.fans+"番").join("＋")),esc(r.method),r.method==="点炮胡"?esc(name(r.payers[0])):"—",r.value,r.income]));}
 function patternButtons(rows,mode,f){return '<div class="ha-toggles">'+sortPatterns(rows).map(r=>'<button class="ha-toggle" type="button" data-ha-pattern="'+esc(r.name)+'" data-ha-pattern-mode="'+mode+'" aria-pressed="'+(f.pattern===r.name&&f.patternMode===mode)+'">'+esc(r.name)+'</button>').join("")+'</div>';}
@@ -143,7 +149,9 @@ function deep(m,f){
  const pairFilters='<div class="ha-pair-filters">'+selectHtml("pairA","牌手A",ids.map(i=>[i,name(i)]),a)+selectHtml("pairB","牌手B",ids.filter(i=>i!==a).map(i=>[i,name(i)]),b)+'</div>';
  const pairTable=x&&y?kpis([["共同参与",x.joint+"局"],[name(a)+"胡"+name(b),x.discard+"次",x.discardPoints+"分"],[name(b)+"胡"+name(a),y.discard+"次",y.discardPoints+"分"]])+table(["关系","点炮胡收益","自摸来自对方","对方点炮率","胡牌净对位","每百局对位净收益","点炮胡次数差","最常胡牌型"],[[esc(name(a)+"→"+name(b)),x.discardPoints,x.selfPoints,pct(x.discardRate),signed(x.winNet),scoreText(x.per100Net),signed(x.winDiff),esc(sortPatterns(Object.values(x.patterns))[0]?.name??"—")],[esc(name(b)+"→"+name(a)),y.discardPoints,y.selfPoints,pct(y.discardRate),signed(y.winNet),scoreText(y.per100Net),signed(y.winDiff),esc(sortPatterns(Object.values(y.patterns))[0]?.name??"—")]]):empty("当前范围无共同在场记录。");
  const pairPanel=panel("双人胡牌关系","共同在场局数；仅统计两人之间胡牌收支，不包含杠花。",pairFilters+(x&&x.joint<30?'<p class="ha-note">样本较少（共同参与不足30局），谨慎比较效率。</p>':"")+pairTable);
- return matrixPanel+pairPanel;
+ const pairEvents=m.winEvents.filter(e=>e.method==="点炮胡"&&((f.pairDirection!=="ba"&&e.id===a&&e.payers.includes(b))||(f.pairDirection!=="ab"&&e.id===b&&e.payers.includes(a)))).sort((u,v)=>v.matchId.localeCompare(u.matchId)||v.hand-u.hand),p=pageSlice(pairEvents,f.pairPage,15);
+ const evidencePanel=panel("双人点炮胡明细","只列两名牌手之间的点炮胡事件，不包含自摸；一炮双响按各胡牌人次分别记录。",selectHtml("pairDirection","胡牌方向",[["all","双向"],["ab",name(a)+"胡"+name(b)],["ba",name(b)+"胡"+name(a)]],f.pairDirection)+'<p class="ha-note">共 '+pairEvents.length+' 条点炮胡记录</p>'+winTable(m,p.items)+pager("pairPage",p.page,p.n));
+ return matrixPanel+pairPanel+evidencePanel;
 }
 function records(m,f){
  const chosen=recordGroups[f.recordGroup],risk=new Set(["singleLoss","singleDiscardLoss","streakNoWin","drawdown"]),neutral=new Set(["double"]),tone=f.recordTone??"all",defs=allRecords.filter(([k])=>(!chosen||chosen.includes(k))&&(tone==="all"||(tone==="risk"?risk.has(k):tone==="neutral"?neutral.has(k):!risk.has(k)&&!neutral.has(k)))),limit=f.recordMode==="top5"?5:1;
@@ -164,7 +172,7 @@ function handAnalysisHtml(source,filters=DEFAULT_HAND_FILTERS){
  const controls='<div class="ha-filters">'+selectHtml("season","赛季",[["all","全部赛季"],...seasons.map(s=>[s,s])],f.season)+selectHtml("roster","人数",[["all","全部人数"],["4","四人场"],["5","五人轮换场"]],f.roster)+selectHtml("format","赛制",[["all","全部赛制"],["regular","常规场"],["split_long","巅峰赛"]],f.format)+selectHtml("match","场次",[["all","全部收录场次"],...available.map(x=>[x.id,"第"+Number(x.id.slice(4))+"场"]),...(f.match!=="all"&&!available.some(x=>x.id===f.match)?[[f.match,"当前场次不可用"]]:[])],f.match)+selectHtml("player","个人分析对象",[["all","全员"],...[...new Set(all.flatMap(x=>x.roster))].map(id=>[id,name(id)])],f.player)+'</div>';
  const personal=model.players.find(p=>p.id===f.player);const sample=f.player!=="all"?'<p class="ha-note ha-personal-sample">'+esc(name(f.player))+" · 个人样本："+(personal?personal.matches+"场 · "+personal.hands+"局 · "+personal.wins+"次胡牌":"未参与当前范围")+'</p>':"";
  const note='<div class="ha-filter-note"><p class="ha-note">牌手选择用于技术画像、牌型专项、番数区间与个人纪录；达成矩阵、总览及胡牌对位保留全员比较。</p><button type="button" class="ha-toggle" data-ha-reset>重置筛选</button></div>';
- const nav='<nav class="ha-tabs" aria-label="牌局分析子栏目">'+tabs.map(([id,t])=>'<button type="button" data-ha-tab="'+id+'" aria-pressed="'+(f.tab===id)+'">'+t+'</button>').join("")+'</nav>';
+ const nav='<nav class="ha-tabs" aria-label="技术分析子栏目">'+tabs.map(([id,t])=>'<button type="button" data-ha-tab="'+id+'" aria-pressed="'+(f.tab===id)+'">'+t+'</button>').join("")+'</nav>';
  const body=!model.selected.length?empty():({overview,fans,deep,records}[f.tab]??overview)(model,f);
  return coverage+'<div id="ha-fan-filters">'+controls+sample+note+'</div>'+nav+'<div class="ha-body">'+body+'</div>';
 }
@@ -172,7 +180,7 @@ return handAnalysisHtml;
 }
 
 export function handAnalysisHtml(source,filters=DEFAULT_HAND_FILTERS){return createRenderer(source.names??HAND_NAMES)(source,filters);}
-export {buildHandCatalog};
+export {buildHandCatalog,buildHandAudit};
 
 export function personalHandSummaryHtml(source,id){
  const p=analyzeHands(source.catalog).players.find(p=>p.id===id);
@@ -180,5 +188,5 @@ export function personalHandSummaryHtml(source,id){
  const pct=n=>n==null?"—":(n*100).toFixed(2)+"%";
  if(!p)return '<p class="ha-note">暂无该牌手的逐局档案；未收录比赛不参与统计。</p>';
  const items=[["参与局数",p.hands],["胡牌率",pct(p.winRate)],["自摸占比",pct(p.selfRate)],["点炮率",pct(p.discardRate)],["平均番数",p.avgFans?.toFixed(2)??"—"],["每百局净积分",(p.per100Net>0?"+":"")+p.per100Net.toFixed(2)]];
- return '<p class="ha-note">覆盖 '+p.matches+'场 · '+p.hands+'局；仅统计已收录逐局档案。</p><div class="ha-kpis">'+items.map(([label,v])=>'<article><span>'+esc(label)+'</span><strong>'+esc(v)+'</strong></article>').join("")+'</div><button class="btn" type="button" data-ha-personal="'+esc(id)+'">查看个人专项分析</button>';
+ return '<p class="ha-note">覆盖 '+p.matches+'场 · '+p.hands+'局；仅统计已收录逐局档案。</p><div class="ha-kpis">'+items.map(([label,v])=>'<article><span>'+esc(label)+'</span><strong>'+esc(v)+'</strong></article>').join("")+'</div><button class="btn" type="button" data-ha-personal="'+esc(id)+'">查看个人番种图鉴</button><div class="ha-personal-links"><button class="btn" type="button" data-ha-personal-tab="overview" data-ha-personal="'+esc(id)+'">技术画像</button><button class="btn" type="button" data-ha-personal-tab="deep" data-ha-personal="'+esc(id)+'">胡牌对位</button><button class="btn" type="button" data-ha-personal-tab="records" data-ha-personal="'+esc(id)+'">专项纪录</button></div>';
 }

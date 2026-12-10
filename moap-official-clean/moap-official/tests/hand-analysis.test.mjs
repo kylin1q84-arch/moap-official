@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildHandCatalog,analyzeHands,selectHandCatalog,HAND_CHANNELS,analyzeFanPatterns,buildHandTrend,buildFanAtlas,filterFanArchive,buildTechnicalHistory,buildTechnicalProfile} from "../hand-analysis-engine.js";
+import {buildHandCatalog,analyzeHands,selectHandCatalog,HAND_CHANNELS,analyzeFanPatterns,buildHandTrend,buildFanAtlas,filterFanArchive,buildTechnicalHistory,buildTechnicalProfile,kongFlowerEvents,buildHandAudit} from "../hand-analysis-engine.js";
 import {handAnalysisHtml,personalHandSummaryHtml} from "../hand-analysis.js";
 import {HAND_ARCHIVES} from "../match-hand-archive.js";
 import {approvedHandMatch} from "../approved-match66.js";
@@ -253,4 +253,15 @@ test("V5.11.5 kong and flower breakdown reconciles confirmed settlement events",
  for(const match of source.catalog){const filtered=analyzeHands(source.catalog,{match:match.id});for(const p of filtered.players){const events=match.calc.hands.flatMap(h=>h.breakdown).filter(e=>e.kind==="花牌"&&e.recipient===p.id);for(const size of [4,5,6,7,8])assert.equal(p.flowerCounts[size],events.filter(e=>e.count===size).length);}}
  const html=handAnalysisHtml(source,{tab:"overview"});for(const label of ["杠花专项表现","杠牌收益统计","杠牌总收益","杠牌支出","花牌专项统计","花牌总张数","花牌事件次数","花牌×4","花牌×5","花牌×6","花牌×7","花牌×8","花牌总收益","花牌净收益","每百局杠花净收益","138次","592张"])assert.ok(html.includes(label),label);
  assert.ok(!html.includes("朵花"));assert.equal(model.counts.eat,5051);assert.equal(model.counts.gross,6055);
+});
+
+import {matchesParticipantSelection,fastestStatusRise} from "../experience-runtime.js";
+test("V5.12.0 inclusive and exact match selection, no fictitious rank rise",()=>{
+ const players=["P001","P002","P003","P004"];assert.ok(matchesParticipantSelection(players,["P001","P002"]));assert.ok(!matchesParticipantSelection(players,["P001","P002"],"exact"));assert.ok(matchesParticipantSelection(players,players,"exact"));assert.ok(matchesParticipantSelection(players,["P001"],"exact"));assert.ok(!matchesParticipantSelection(players,["P005"]));assert.equal(fastestStatusRise([{movement:0,indexChange:9},{movement:-1,indexChange:2}]),null);assert.equal(fastestStatusRise([{movement:1,indexChange:2},{movement:2,indexChange:-1}]).movement,2);
+});
+test("V5.12.0 detailed event evidence and independent technical audit",()=>{
+ const audit=buildHandAudit(source);assert.ok(audit.checks.every(c=>c.ok));assert.equal(audit.verified,15);assert.deepEqual(audit.flowers,[106,25,6,1,0]);assert.equal(audit.flowerCards,592);assert.equal(audit.flowerEvents,138);assert.equal(audit.counts.hands,524);assert.equal(buildHandAudit({catalog:[],issues:[]}).checks[0].ok,false);
+ for(const p of model.players){for(const n of [4,5,6,7,8])assert.equal(kongFlowerEvents(model,{player:p.id,kind:"flower:"+n}).length,p.flowerCounts[n]);for(const [kind,key] of [["明杠","全明杠"],["暗杠","暗杠"],["单点杠","单点杠"]])assert.equal(kongFlowerEvents(model,{player:p.id,kind}).reduce((n,e)=>n+e.count,0),p.channels[key].count);}
+ const overview=handAnalysisHtml(source,{tab:"overview",eventPlayer:"P003",eventKind:"flower:7",recentWindow:"10"});assert.ok(overview.includes("共 1 条结算事件"));assert.ok(overview.includes("花牌×7"));assert.ok(overview.includes("花牌支出"));assert.ok(overview.includes("近10场局数"));assert.ok(overview.includes('data-ha-event-kind="flower:7"'));
+ const x=model.pairs["P001|P003"];const pair=handAnalysisHtml(source,{tab:"deep",pairA:"P001",pairB:"P003",pairDirection:"ab"});assert.ok(pair.includes("共 "+x.discard+" 条点炮胡记录"));assert.ok(pair.includes("双人点炮胡明细"));assert.ok(personalHandSummaryHtml(source,"P001").includes('data-ha-personal-tab="deep"'));
 });
