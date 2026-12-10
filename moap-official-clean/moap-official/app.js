@@ -123,12 +123,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.12.0",
-  releaseStage:"全站规范与体验优化版",
+  version:"v5.12.1",
+  releaseStage:"花牌专项移动端布局修正版",
   releaseDate:"2026-12-11",
-  currentStatus:"比赛筛选 · 逐局审计 · 杠花与胡牌证据查询",
+  currentStatus:"花牌次数分布 · 花牌数量与收支",
   certification:"LIVE DATA VERIFIED",
-  note:"优化比赛及纪录查询、个人技术联动、杠花与胡牌明细、技术专项审计和移动端表格；正式成绩、原始档案与评分规则不变。"
+  note:"花牌专项统计拆分为次数分布及数量与收支两张紧凑表格，移除该区固定列遮挡，保留排序与事件明细；历史数据及统计公式不变。"
 });
 
 
