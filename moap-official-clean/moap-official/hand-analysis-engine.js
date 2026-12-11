@@ -1,5 +1,5 @@
 import { HAND_ARCHIVES } from "./match-hand-archive.js";
-import { calculateHandSettlement, displayFanName } from "./hand-settlement.js";
+import { calculateHandSettlement, displayFanName, REGISTERED_FAN_VALUES } from "./hand-settlement.js";
 import { approvedHandMatch } from "./approved-match66.js";
 import { matchFormatKey } from "./match-format.js";
 
@@ -158,6 +158,8 @@ export function analyzeHands(catalog,filters={}){
 // Full win receipts are not additive across overlapping side patterns.
 export function buildFanAtlas(model,mode="main"){
  const side=mode==="side",buckets=new Map();
+ // Registered but not yet achieved main patterns are selectable with true zero counts.
+ if(!side)for(const [name,fans] of Object.entries(REGISTERED_FAN_VALUES))buckets.set(name,{name,count:0,points:0,maxBaseFans:fans,players:{}});
  for(const event of model.winEvents){
   const list=side?[...new Set(event.side.map(f=>f.name))]:[event.main];
   for(const name of list){
