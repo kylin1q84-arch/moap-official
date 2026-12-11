@@ -142,10 +142,10 @@ test("atlas uses a common scale across rows and shows active drilldown",()=>{
 
 test("main and side atlases reconcile counts and linked receipts independently",()=>{
  const main=buildFanAtlas(model),side=buildFanAtlas(model,"side");
- assert.equal(main.length,16);assert.equal(side.length,11);
+ assert.equal(main.length,17);assert.equal(main.filter(r=>r.count>0).length,16);assert.equal(side.length,11);
  assert.equal(main.reduce((s,r)=>s+r.count,0),470);
  assert.equal(main.reduce((s,r)=>s+r.points,0),3803);
- assert.deepEqual(main.reduce((a,r)=>(a[r.category]=(a[r.category]??0)+1,a),{}),{common:4,high:4,special:8});
+ assert.deepEqual(main.reduce((a,r)=>(a[r.category]=(a[r.category]??0)+1,a),{}),{common:5,high:4,special:8});
  for(const mode of ["main","side"])for(const r of buildFanAtlas(model,mode)){
   const q=analyzeFanPatterns(model,r.name,mode);
   assert.equal(r.count,q.rows.length);assert.equal(r.points,q.rows.reduce((s,e)=>s+e.income,0));
@@ -276,4 +276,13 @@ test("V5.12.1 compact flower tables keep each label aligned with its data and sh
  const ordered=[...model.players].sort((a,b)=>b.flowers-a.flowers||a.id.localeCompare(b.id));
  for(const [index,t] of tables.entries()){const rows=[...t.matchAll(/<tbody>[\s\S]*?<\/tbody>/g)][0][0].match(/<tr>[\s\S]*?<\/tr>/g);assert.equal(rows.length,ordered.length);for(const [i,row] of rows.entries()){const p=ordered[i],cells=read(row,"td");assert.equal(cells.length,6);assert.equal(cells[0],source.names[p.id]);const expected=index===0?[4,5,6,7,8].map(n=>p.flowerCounts[n]):[p.flowers,p.channels["花牌"].count,p.channels["花牌"].income,p.channels["花牌"].expense,p.flowerNet];assert.deepEqual(cells.slice(1).map(Number),expected);}}
  assert.ok(section.includes("ha-flower-compact ha-flower-distribution"));assert.ok(section.includes("ha-flower-compact ha-flower-income"));assert.ok(section.includes('data-ha-event-kind="flower:7"'));assert.equal(model.counts.eat,5051);
+});
+
+test("V5.12.3 three-color straight is a registered 2-fan main pattern with no fabricated historical wins",()=>{
+ const row=buildFanAtlas(model).find(r=>r.name==="三色同顺");assert.deepEqual(row,{name:"三色同顺",count:0,points:0,maxBaseFans:2,players:{},category:"common"});
+ assert.equal(analyzeFanPatterns(model,"三色同顺").rows.length,0);assert.equal(analyzeFanPatterns(model,"三色同顺","side").rows.length,0);
+ assert.equal(model.main.length,16);assert.equal(model.counts.wins,470);
+ const html=handAnalysisHtml(source,{tab:"fans",pattern:"三色同顺",atlasCategory:"common"});assert.ok(html.includes('data-ha-pattern="三色同顺"'));assert.ok(html.includes('value="三色同顺"'));assert.ok(html.includes("共 0 条匹配胡牌记录"));assert.ok(html.includes("16种"));
+ const self=source.catalog.find(m=>m.id==="MOAP0070").calc.hands[3].breakdown.find(e=>e.kind==="胡牌");assert.deepEqual(self.fans.map(f=>f.name),["屁胡","自摸","花上胡"]);
+ const mixed=source.catalog.find(m=>m.id==="MOAP0073").calc.hands[0].breakdown.find(e=>e.kind==="胡牌");assert.equal(mixed.totalFans,5);assert.equal(mixed.points,15);assert.ok(mixed.fans.some(f=>f.name==="混一色"));
 });
