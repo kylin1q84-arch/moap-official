@@ -24,10 +24,10 @@ export function applyApprovedMatch66(db){
 
 // Match 67: approved 2026-12-08 after independent 37-hand replay.
 // Keep database source rows intact; correct the normalized runtime view only.
-export const APPROVED_MATCH67_SCORES=Object.freeze({P001:13,P003:-11,P004:65,P005:-67});
+export const APPROVED_MATCH67_SCORES=Object.freeze({P001:13,P003:-12,P004:66,P005:-67});
 export function approvedMatch67(){
  const archive=HAND_ARCHIVES.MOAP0067,calc=calculateHandSettlement(archive);
- if(!calc.complete||!calc.conservation||calc.directions.totalEat!==372||!Object.entries(APPROVED_MATCH67_SCORES).every(([id,v])=>calc.totals[id]===v))throw Error("Match 67 approved ledger mismatch");
+ if(!calc.complete||!calc.conservation||calc.directions.totalEat!==373||!Object.entries(APPROVED_MATCH67_SCORES).every(([id,v])=>calc.totals[id]===v))throw Error("Match 67 approved ledger mismatch");
  return {scores:APPROVED_MATCH67_SCORES,netDirections:calc.ids.flatMap(from=>calc.ids.filter(to=>to!==from).map(to=>({fromPlayerId:from,toPlayerId:to,points:calc.directions.net.get(from+"|"+to),eatPoints:calc.directions.eat.get(from+"|"+to),eatenPoints:calc.directions.eat.get(to+"|"+from)})))};
 }
 export function approvedHandMatch(id){return id==="MOAP0066"?approvedMatch66():id==="MOAP0067"?approvedMatch67():id==="MOAP0068"?approvedMatch68():id==="MOAP0069"?approvedMatch69():id==="MOAP0070"?approvedMatch70():id==="MOAP0071"?approvedMatch71():id==="MOAP0072"?approvedMatch72():id==="MOAP0073"?approvedMatch73():Object.hasOwn(LATE_EXPECTED,id)?approvedLateMatch(id):null;}
@@ -37,7 +37,7 @@ export function applyApprovedMatch67(db){
  const approved=approvedMatch67(),old=HAND_ARCHIVES.MOAP0067.officialScores;
  const rows=db.results.filter(r=>r.match_id===m.id), active=rows.filter(r=>!r.is_absent);
  const same=target=>active.length===4&&Object.entries(target).every(([id,v])=>active.filter(r=>r.player_id===id&&r.score!=null&&String(r.score).trim()!==""&&Number(r.score)===v).length===1)&&rows.every(r=>!r.is_absent||r.player_id==="P002")&&rows.length<=5;
- if(!same(old)&&!same(approved.scores))return db;
+ if(!same(old)&&!same({P001:13,P003:-11,P004:65,P005:-67})&&!same(approved.scores))return db;
  const prev=new Map((db.matchups||[]).filter(r=>r.match_id===m.id).map(r=>[r.from_player_id+"|"+r.to_player_id,r]));
  const corrected=approved.netDirections.map(r=>({...prev.get(r.fromPlayerId+"|"+r.toPlayerId),id:prev.get(r.fromPlayerId+"|"+r.toPlayerId)?.id||m.id+":approved:"+r.fromPlayerId+":"+r.toPlayerId,match_id:m.id,from_player_id:r.fromPlayerId,to_player_id:r.toPlayerId,points:r.points,eat_points:r.eatPoints,eaten_points:r.eatenPoints}));
  return {...db,matches:db.matches.map(row=>row.id===m.id?{...row,approvedHandSettlement:true}:row),results:db.results.map(row=>row.match_id===m.id&&Object.hasOwn(approved.scores,row.player_id)?{...row,score:approved.scores[row.player_id],is_mvp:row.player_id==="P004"}:row),matchups:[...(db.matchups||[]).filter(r=>r.match_id!==m.id),...corrected]};

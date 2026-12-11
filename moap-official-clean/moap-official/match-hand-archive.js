@@ -431,7 +431,7 @@ export const HAND_ARCHIVES = Object.freeze({...lateArchives,MOAP0072:archive72,M
   "MOAP0067": {
   "matchId": "MOAP0067",
   "date": null,
-  "source": "用户提供第67场37手原始记录及2026-12-08独立复算确认；比赛日期采用系统场次日期。原方向格为此前复核记录。",
+  "source": "用户提供第67场37手原始记录及2026-12-08独立复算确认；2026-12-11用户确认增加吴韬骏收陈毓圣单点杠1分，暂归第37局；比赛日期采用系统场次日期。原方向格为此前复核记录。",
   "rulesVersion": "老铁门国标麻将番种特供版",
   "pointsPerFan": 1,
   "officialScores": {

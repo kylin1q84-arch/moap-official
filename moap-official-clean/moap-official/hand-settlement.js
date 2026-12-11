@@ -78,7 +78,7 @@ const EVENTS67=[
  [kong(S),kong(W),kong(G),flowers(G,4),win(["一色三步高",4],["混一色（副番）",1])],
  [concealed(W),fart()],
  [win(["屁胡",1],["门前清",1],["自摸",1])],
- [flowers(L,5),directKong(G,S)]
+ [flowers(L,5),directKong(G,S),{...directKong(W,G),audit:"用户确认增加单点杠，暂归第37局；原始接龙保留"}]
 ];
 const EVENTS68=[
  [concealed(L),concealed(S),win(["混一色",3])],
@@ -304,6 +304,8 @@ export function calculateHandSettlement(archive){
   for(const match of annotations.matchAll(/(老罗|陈丰|阿鬼|韬骏|升哥)\+(\d+)/g))recorded[aliases[match[1]]]+=Number(match[2]);
   // Explicit user correction to source annotation; preserve raw text.
   if(is71&&n===3&&recorded[L]===18)recorded[L]=15;
+  // User-approved additional single-payer kong; original raw annotations remain immutable.
+  if(is67&&n===37)recorded[W]+=1;
   const credited=Object.fromEntries(ids.map(id=>[id,0]));
   for(const e of breakdown)credited[e.recipient]+=e.points;
   if(!isNew&&!is70&&ids.some(id=>credited[id]!==recorded[id]))handIssues.push("番种拆解与原始收益不一致"); // Match 70 source has no gross annotations; validate against original net scores and directions.

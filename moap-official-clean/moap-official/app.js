@@ -123,12 +123,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.12.3",
-  releaseStage:"三色同顺番种新增版",
+  version:"v5.12.4",
+  releaseStage:"第67场单点杠修正版",
   releaseDate:"2026-12-11",
-  currentStatus:"三色同顺2番 · 番种图鉴及结算支持",
+  currentStatus:"第67场 · 单点杠与对位同步",
   certification:"LIVE DATA VERIFIED",
-  note:"新增三色同顺2番，恢复第70场第4局及第73场上半场第1局原牌型；第73场按4番自摸重新结算，补录罗海泓一个全明杠（暂归上半场第25局）；两场正式积分及净对位保持不变。"
+  note:"第67场增加吴韬骏收陈毓圣单点杠1分，正式积分修正为吴韬骏+66、陈毓圣-12，相关对位、技术统计与8月荣誉依据同步。"
 });
 
 
