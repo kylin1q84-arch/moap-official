@@ -7,13 +7,13 @@ import {matchHandArchiveHtml,verifyHandArchive,summarizeHands} from "../match-ha
 test("match 67: all 37 source hands balance and preserve gross evidence",()=>{
  const a=HAND_ARCHIVES.MOAP0067,c=calculateHandSettlement(a);
  assert.equal(c.complete,true);assert.equal(c.conservation,true);assert.equal(c.balancedHands,37);
- assert.deepEqual(c.totals,{P001:13,P003:-11,P004:65,P005:-67});
- assert.equal(c.directions.totalEat,372);assert.equal(c.directions.totalEaten,372);
- assert.equal(c.hands.flatMap(h=>h.breakdown).reduce((s,e)=>s+e.points,0),446);
+ assert.deepEqual(c.totals,{P001:13,P003:-12,P004:66,P005:-67});
+ assert.equal(c.directions.totalEat,373);assert.equal(c.directions.totalEaten,373);
+ assert.equal(c.hands.flatMap(h=>h.breakdown).reduce((s,e)=>s+e.points,0),447);
  assert.deepEqual(c.hands[17].scores,{P001:-5,P003:-17,P004:40,P005:-18});
  assert.equal(c.hands[17].breakdown.filter(e=>e.recipient==="P004").reduce((s,e)=>s+e.points,0),43);
  const d=c.directions.net;
- assert.deepEqual(c.ids.map(x=>c.ids.map(y=>x===y?0:d.get(x+"|"+y))),[[0,3,-8,18],[-3,0,-22,14],[8,22,0,35],[-18,-14,-35,0]]);
+ assert.deepEqual(c.ids.map(x=>c.ids.map(y=>x===y?0:d.get(x+"|"+y))),[[0,3,-8,18],[-3,0,-23,14],[8,23,0,35],[-18,-14,-35,0]]);
  assert.equal(summarizeHands(a).counts.draw,3);
  assert.equal(summarizeHands(a).counts.win,34);
  assert.ok(summarizeHands(a).players.every(p=>p.hands===37&&p.sitOut===0));
@@ -35,4 +35,9 @@ test("match 67: only guarded official match corrected; all cards and absent play
  assert.ok(html.includes("37局完整记录"));assert.ok(!html.includes("场外"));assert.ok(!html.includes("待核对"));assert.ok(!html.includes("陈丰"));
  const wrong={...original,results:original.results.map((r,i)=>i===0?{...r,score:999}:r)};
  assert.equal(applyApprovedMatch67(wrong),wrong);
+});
+test("V5.12.4 approved single-point kong preserves the raw hand and corrects both directions",()=>{
+ const a=HAND_ARCHIVES.MOAP0067,c=calculateHandSettlement(a),h=c.hands[36],event=h.breakdown.find(e=>e.kind==="单点杠"&&e.recipient==="P004");
+ assert.equal(h.raw,"老罗五朵花，阿鬼点升哥一个杠，流局；老罗+6，阿鬼+1");assert.equal(event.points,1);assert.deepEqual(event.payers,["P003"]);assert.equal(h.balance,0);assert.ok(event.audit.includes("原始接龙保留"));
+ const id=a.matchId,previous={P001:13,P003:-11,P004:65,P005:-67};const db={matches:[{id,status:"official"}],results:Object.entries(previous).map(([player_id,score])=>({match_id:id,player_id,score,is_absent:false})),matchups:[]};const fixed=applyApprovedMatch67(db);assert.deepEqual(Object.fromEntries(fixed.results.map(r=>[r.player_id,r.score])),approvedMatch67().scores);assert.equal(fixed.matchups.find(r=>r.from_player_id==="P004"&&r.to_player_id==="P003").points,23);assert.deepEqual(applyApprovedMatch67(fixed),fixed);assert.ok(!matchHandArchiveHtml({matchId:id,results:[]},[]).includes("暂归第37局"));
 });
