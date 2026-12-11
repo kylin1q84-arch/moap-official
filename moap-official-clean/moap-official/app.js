@@ -128,7 +128,7 @@ const MOAP_RELEASE = Object.freeze({
   releaseDate:"2026-12-11",
   currentStatus:"三色同顺2番 · 番种图鉴及结算支持",
   certification:"LIVE DATA VERIFIED",
-  note:"登记三色同顺为2番基础主番，支持牌型查询及逐局结算；保留既往两处牌型更正，未达成显示0次，历史积分和评分规则不变。"
+  note:"新增三色同顺2番，恢复第70场第4局及第73场上半场第1局原牌型；第70场积分不变，第73场按4番自摸重新结算并同步10月荣誉证据。"
 });
 
 
