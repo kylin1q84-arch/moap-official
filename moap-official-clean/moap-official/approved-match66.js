@@ -136,12 +136,12 @@ export function approvedMatch72(){
 }
 export function approvedMatch73(){
  const archive=HAND_ARCHIVES.MOAP0073;
- for(const [key,count,eat] of [["first_half",40,385],["second_half",31,281]]){
+ for(const [key,count,eat] of [["first_half",40,382],["second_half",31,281]]){
   const a=archive.segments[key],c=calculateHandSettlement(a);
   if(!c.complete||!c.conservation||c.balancedHands!==count||c.directions.totalEat!==eat||!Object.entries(a.officialScores).every(([id,v])=>c.totals[id]===v)||!a.officialDirections.every(r=>c.directions.net.get(r.fromPlayerId+"|"+r.toPlayerId)===r.points))throw Error("Peak half mismatch "+key);
  }
  const calc=calculateHandSettlement(archive);
- if(!calc.complete||!calc.conservation||calc.balancedHands!==71||calc.directions.totalEat!==666||!Object.entries(archive.officialScores).every(([id,v])=>calc.totals[id]===v)||!archive.officialDirections.every(r=>calc.directions.net.get(r.fromPlayerId+"|"+r.toPlayerId)===r.points))throw Error("Peak full mismatch");
+ if(!calc.complete||!calc.conservation||calc.balancedHands!==71||calc.directions.totalEat!==663||!Object.entries(archive.officialScores).every(([id,v])=>calc.totals[id]===v)||!archive.officialDirections.every(r=>calc.directions.net.get(r.fromPlayerId+"|"+r.toPlayerId)===r.points))throw Error("Peak full mismatch");
  return {scores:archive.officialScores,netDirections:netRows(calc)};
 }
 function sameApprovedScores(rows,target,absent){
@@ -162,11 +162,17 @@ export function applyApprovedMatch72(db){
 export function applyApprovedMatch73(db,segments=[]){
  const m=db.matches.find(r=>r.id==="MOAP0073");if(!m||m.status!=="official"||!m.isSplitSession||m.sourceMatchIds?.join("|")!=="MOAP0074|MOAP0075")return db;
  const archive=HAND_ARCHIVES.MOAP0073,approved=approvedMatch73();
- if(!sameApprovedScores(db.results.filter(r=>r.match_id===m.id),approved.scores,null))return db;
+ const rows=db.results.filter(r=>r.match_id===m.id);
+ if(!sameApprovedScores(rows,approved.scores,null)&&!sameApprovedScores(rows,archive.priorConfirmedScores,null))return db;
+ const updates=[];
  for(const [key,a] of Object.entries(archive.segments)){
   const s=segments.find(x=>x.match_id===m.id&&x.segment_key===key);
-  if(!s||!sameApprovedScores(s.results,a.officialScores,null)||s.matchups.length!==a.officialDirections.length||!a.officialDirections.every(r=>s.matchups.some(x=>x.from_player_id===r.fromPlayerId&&x.to_player_id===r.toPlayerId&&Number(x.points)===r.points)))return db;
+  const matches=(scores,directions)=>s&&scores&&directions&&sameApprovedScores(s.results,scores,null)&&s.matchups.length===directions.length&&directions.every(r=>s.matchups.some(x=>x.from_player_id===r.fromPlayerId&&x.to_player_id===r.toPlayerId&&Number(x.points)===r.points));
+  if(!matches(a.officialScores,a.officialDirections)&&!matches(a.priorConfirmedScores,a.priorConfirmedDirections))return db;
+  const calc=calculateHandSettlement(a),newRows=netRows(calc);
+  updates.push({s,results:s.results.map(r=>({...r,score:a.officialScores[r.player_id],is_mvp:a.officialScores[r.player_id]===Math.max(...Object.values(a.officialScores))})),matchups:s.matchups.map(r=>{const d=newRows.find(x=>x.fromPlayerId===r.from_player_id&&x.toPlayerId===r.to_player_id);return {...r,points:d.points,eat_points:d.eatPoints,eaten_points:d.eatenPoints};})});
  }
+ for(const u of updates){u.s.results=u.results;u.s.matchups=u.matchups;}
  return applyNewLedger(db,m,approved,"P004");
 }
 
