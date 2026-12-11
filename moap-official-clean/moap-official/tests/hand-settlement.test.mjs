@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {HAND_ARCHIVES} from "../match-hand-archive.js";
-import {calculateHandSettlement,compareHandSettlement,accumulateHandDirections} from "../hand-settlement.js";
+import {calculateHandSettlement,compareHandSettlement,accumulateHandDirections,REGISTERED_FAN_VALUES} from "../hand-settlement.js";
 import {matchHandArchiveHtml} from "../match-hands.js";
 const archive=HAND_ARCHIVES.MOAP0066;
 test("independent provisional ledger has thirty balanced hands and preserves every official target",()=>{
@@ -130,4 +130,14 @@ test("hand 3 user confirmed fart hand and self draw are not inferred",()=>{
  assert.equal(h.confirmed,true);
  assert.deepEqual(h.breakdown[0].fans.map(f=>[f.name,f.fans,f.inferred]),[["屁胡",1,false],["门前清",1,false],["自摸",1,false]]);
  assert.deepEqual(h.scores,{P001:-3,P002:0,P003:-3,P004:-3,P005:9});
+});
+
+test("V5.12.3 three-color straight: 2-fan discard and 3-fan self draw with self fan; incorrect fan value rejected",()=>{
+ assert.equal(REGISTERED_FAN_VALUES["三色同顺"],2);
+ const fixture=structuredClone(HAND_ARCHIVES.MOAP0074),recipient="P001",payer="P002";
+ fixture.events[0]=[{kind:"胡牌",recipient,method:"discard",payer,fans:[{name:"三色同顺",fans:2}]}];
+ let calc=calculateHandSettlement(fixture),event=calc.hands[0].breakdown[0];assert.equal(event.totalFans,2);assert.equal(event.points,2);assert.equal(calc.hands[0].scores[payer],-2);assert.equal(calc.hands[0].balance,0);
+ fixture.events[0]=[{kind:"胡牌",recipient,method:"self",fans:[{name:"三色同顺",fans:2},{name:"自摸",fans:1}]}];
+ calc=calculateHandSettlement(fixture);event=calc.hands[0].breakdown[0];assert.equal(event.totalFans,3);assert.equal(event.points,9);assert.equal(calc.hands[0].balance,0);
+ fixture.events[0][0].fans[0].fans=3;calc=calculateHandSettlement(fixture);assert.equal(calc.complete,false);assert.ok(calc.hands[0].issues.includes("三色同顺必须按2番结算"));
 });
