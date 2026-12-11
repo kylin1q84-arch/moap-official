@@ -123,12 +123,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.12.2",
-  releaseStage:"荣誉档案同步修正版",
+  version:"v5.12.3",
+  releaseStage:"三色同顺番种新增版",
   releaseDate:"2026-12-11",
-  currentStatus:"H004月最佳 · 正式成绩与荣誉确认同步",
+  currentStatus:"三色同顺2番 · 番种图鉴及结算支持",
   certification:"LIVE DATA VERIFIED",
-  note:"重新核验并同步2026年8、9、11月H004确认档案，获奖者不变；保留原评选规则和严格证据校验，荣誉统计及GOAT按现有公式重算。"
+  note:"登记三色同顺为2番基础主番，支持牌型查询及逐局结算；保留既往两处牌型更正，未达成显示0次，历史积分和评分规则不变。"
 });
 
 
