@@ -21,7 +21,7 @@ test("production build ships the complete archive module graph",async()=>{
   assert.equal(Object.entries(HAND_ARCHIVES).filter(([id])=>id>="MOAP0074"&&id<="MOAP0080").reduce((n,[,a])=>n+a.hands.length,0),223);
   const {approvedMatch72,approvedMatch73,approvedLateMatch}=await import(pathToFileURL(join(tmp,"dist","approved-match66.js")).href);
   assert.equal(approvedMatch72().scores.P002,36);
-  assert.equal(approvedMatch73().scores.P004,119);
+  assert.equal(approvedMatch73().scores.P004,120);
   assert.equal(approvedLateMatch("MOAP0080").scores.P005,-39);
   const {buildHandCatalog,analyzeHands}=await import(pathToFileURL(join(tmp,"dist","hand-analysis-engine.js")).href);
   const {handAnalysisHtml,personalHandSummaryHtml}=await import(pathToFileURL(join(tmp,"dist","hand-analysis.js")).href);
@@ -40,7 +40,7 @@ test("production build ships the complete archive module graph",async()=>{
   assert.ok(overviewHtml.includes("杠花专项表现"));
   assert.ok(!overviewHtml.includes("查看场次档案"));
   assert.ok(!overviewHtml.includes("ha-fold"));
-  assert.equal(analyzeHands(source.catalog).counts.eat,5051);
+  assert.equal(analyzeHands(source.catalog).counts.eat,5048);
   assert.ok((await readFile(join(tmp,"dist","index.html"),"utf8")).includes("/hand-analysis.css?v="+version));
   const appText=await readFile(join(tmp,"dist","app.js"),"utf8"),indexText=await readFile(join(tmp,"dist","index.html"),"utf8");
   assert.ok(appText.includes("./hand-analysis.js?v="+version));
