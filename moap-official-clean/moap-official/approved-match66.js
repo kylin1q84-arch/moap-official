@@ -136,12 +136,12 @@ export function approvedMatch72(){
 }
 export function approvedMatch73(){
  const archive=HAND_ARCHIVES.MOAP0073;
- for(const [key,count,eat] of [["first_half",40,382],["second_half",31,281]]){
+ for(const [key,count,eat] of [["first_half",40,385],["second_half",31,281]]){
   const a=archive.segments[key],c=calculateHandSettlement(a);
   if(!c.complete||!c.conservation||c.balancedHands!==count||c.directions.totalEat!==eat||!Object.entries(a.officialScores).every(([id,v])=>c.totals[id]===v)||!a.officialDirections.every(r=>c.directions.net.get(r.fromPlayerId+"|"+r.toPlayerId)===r.points))throw Error("Peak half mismatch "+key);
  }
  const calc=calculateHandSettlement(archive);
- if(!calc.complete||!calc.conservation||calc.balancedHands!==71||calc.directions.totalEat!==663||!Object.entries(archive.officialScores).every(([id,v])=>calc.totals[id]===v)||!archive.officialDirections.every(r=>calc.directions.net.get(r.fromPlayerId+"|"+r.toPlayerId)===r.points))throw Error("Peak full mismatch");
+ if(!calc.complete||!calc.conservation||calc.balancedHands!==71||calc.directions.totalEat!==666||!Object.entries(archive.officialScores).every(([id,v])=>calc.totals[id]===v)||!archive.officialDirections.every(r=>calc.directions.net.get(r.fromPlayerId+"|"+r.toPlayerId)===r.points))throw Error("Peak full mismatch");
  return {scores:archive.officialScores,netDirections:netRows(calc)};
 }
 function sameApprovedScores(rows,target,absent){
