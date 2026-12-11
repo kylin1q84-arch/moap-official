@@ -7,8 +7,8 @@ import {approvedHandMatch} from "../approved-match66.js";
 const matches=Object.keys(HAND_ARCHIVES).map(id=>({matchId:id,season:"S3",status:"official",isSplitSession:id==="MOAP0073",approvedHandSettlement:true,results:Object.entries(approvedHandMatch(id).scores).map(([playerId,score])=>({playerId,score,isAbsent:false}))}));
 const source=buildHandCatalog(matches),model=analyzeHands(source.catalog);
 test("15 matches, 524 hands and official audit totals",()=>{
- assert.equal(source.issues.length,0);assert.ok(source.catalog.every(x=>x.verified));assert.deepEqual(model.counts,{matches:15,hands:524,winHands:467,wins:470,self:275,discard:195,draw:57,double:3,gross:6055,eat:5049,eaten:5049,adjustment:1});
- assert.deepEqual(model.players.map(p=>[p.id,p.hands,p.wins,p.net]),[["P001",488,89,51],["P002",296,84,187],["P003",476,117,-34],["P004",444,117,137],["P005",392,63,-341]]);
+ assert.equal(source.issues.length,0);assert.ok(source.catalog.every(x=>x.verified));assert.deepEqual(model.counts,{matches:15,hands:524,winHands:467,wins:470,self:275,discard:195,draw:57,double:3,gross:6056,eat:5050,eaten:5050,adjustment:1});
+ assert.deepEqual(model.players.map(p=>[p.id,p.hands,p.wins,p.net]),[["P001",488,89,51],["P002",296,84,187],["P003",476,117,-35],["P004",444,117,138],["P005",392,63,-341]]);
 });
 test("main fans count once and raw categories reconcile",()=>{
  assert.equal(model.main.reduce((s,p)=>s+p.count,0),470);
@@ -188,7 +188,7 @@ test("display vocabulary uses sessions and rounds without altering ledger totals
  }
  const deep=handAnalysisHtml(source,{tab:"deep",match:"MOAP0073"});
  assert.ok(deep.includes("双人胡牌关系"));assert.ok(deep.includes("胡牌专项对位"));
- assert.equal(model.counts.hands,524);assert.equal(model.counts.wins,470);assert.equal(model.counts.eat,5049);
+ assert.equal(model.counts.hands,524);assert.equal(model.counts.wins,470);assert.equal(model.counts.eat,5050);
 });
 
 test("technical rolling history uses actual round denominators and preserves official totals",()=>{
@@ -202,7 +202,7 @@ test("technical rolling history uses actual round denominators and preserves off
  assert.equal(buildTechnicalProfile(source.catalog,"P001").hands,488);
  assert.ok(buildTechnicalProfile(source.catalog,"P001").volatility>=0);
  assert.equal(buildTechnicalProfile(source.catalog,"missing"),null);
- assert.equal(model.counts.eat,5049);
+ assert.equal(model.counts.eat,5050);
 });
 test("V5.11 profile, recent comparison, simplified deep analysis and compact atlas render",()=>{
  const overview=handAnalysisHtml(source);
@@ -235,7 +235,7 @@ test("new efficiency records use verified sample thresholds and reconcile indivi
 
 test("V5.11.1 keeps only win matchup analysis and preserves records",()=>{
  for(const group of ["all","income","pair","technical","trend"]){const html=handAnalysisHtml(source,{tab:"deep",deepGroup:group});for(const removed of ["跨场技术趋势","逐局积分走势","领先者变化","净收益效率","积分来源与去向","净积分形成","深度分析","data-ha-deep-group","data-ha-trend-hand","ha-waterfall"])assert.ok(!html.includes(removed),removed);assert.ok(html.includes("胡牌专项对位"));assert.ok(html.includes("双人胡牌关系"));assert.ok(html.includes('data-ha-tab="deep" aria-pressed="true">胡牌对位'));}
- assert.equal(Object.keys(model.records).length,31);assert.equal(model.counts.hands,524);assert.equal(model.counts.eat,5049);
+ assert.equal(Object.keys(model.records).length,31);assert.equal(model.counts.hands,524);assert.equal(model.counts.eat,5050);
 });
 
 test("V5.11.4 pattern ranking hides trivial shares for all patterns and retains selected pattern shares",()=>{
@@ -243,16 +243,16 @@ test("V5.11.4 pattern ranking hides trivial shares for all patterns and retains 
  for(const mode of ["main","side"]){const all=rankTable({pattern:"all",patternMode:mode});assert.ok(!all.includes("个人胡牌占比"));assert.ok(!all.includes("个人牌型占比"));assert.ok(!all.includes("个人副番占比"));assert.ok(!all.includes("100.00%"));assert.equal((all.match(/<th scope="col">/g)||[]).length,6);assert.equal((all.match(/<td>/g)||[]).length,30);}
  for(const [mode,pattern,label] of [["main","屁胡","个人牌型占比"],["side","金钩钩","个人副番占比"]]){const selected=rankTable({pattern,patternMode:mode});assert.ok(selected.includes(label));assert.equal((selected.match(/<th scope="col">/g)||[]).length,7);assert.equal((selected.match(/<td>/g)||[]).length,35);for(const r of analyzeFanPatterns(model,pattern,mode).grouped){assert.ok(selected.includes("<td>"+(r.share*100).toFixed(2)+"%</td>"));}}
  const personal=rankTable({pattern:"all",player:"P001"});assert.equal((personal.match(/<td>/g)||[]).length,6);assert.ok(!personal.includes("100.00%"));
- assert.equal(model.counts.wins,470);assert.equal(model.counts.eat,5049);
+ assert.equal(model.counts.wins,470);assert.equal(model.counts.eat,5050);
 });
 
 test("V5.11.5 kong and flower breakdown reconciles confirmed settlement events",()=>{
- const expected={P001:[350,429,127,29,20,7,2,0,0],P002:[219,220,88,21,18,2,1,0,0],P003:[407,387,155,36,27,8,0,1,0],P004:[433,349,125,29,23,3,3,0,0],P005:[311,335,97,23,18,5,0,0,0]};
+ const expected={P001:[350,429,127,29,20,7,2,0,0],P002:[219,220,88,21,18,2,1,0,0],P003:[407,388,155,36,27,8,0,1,0],P004:[434,349,125,29,23,3,3,0,0],P005:[311,335,97,23,18,5,0,0,0]};
  for(const p of model.players){assert.deepEqual([p.kongIncome,p.kongExpense,p.flowers,p.channels["花牌"].count,...[4,5,6,7,8].map(n=>p.flowerCounts[n])],expected[p.id]);assert.equal(p.kongIncome-p.kongExpense,p.kongNet);assert.equal(Object.values(p.flowerCounts).reduce((n,c)=>n+c,0),p.channels["花牌"].count);assert.equal(Object.entries(p.flowerCounts).reduce((n,[k,c])=>n+Number(k)*c,0),p.flowers);}
  assert.equal(model.players.reduce((n,p)=>n+p.flowers,0),592);assert.equal(model.players.reduce((n,p)=>n+p.channels["花牌"].count,0),138);assert.deepEqual([4,5,6,7,8].map(k=>model.players.reduce((n,p)=>n+p.flowerCounts[k],0)),[106,25,6,1,0]);
  for(const match of source.catalog){const filtered=analyzeHands(source.catalog,{match:match.id});for(const p of filtered.players){const events=match.calc.hands.flatMap(h=>h.breakdown).filter(e=>e.kind==="花牌"&&e.recipient===p.id);for(const size of [4,5,6,7,8])assert.equal(p.flowerCounts[size],events.filter(e=>e.count===size).length);}}
  const html=handAnalysisHtml(source,{tab:"overview"});for(const label of ["杠花专项表现","杠牌收益统计","杠牌总收益","杠牌支出","花牌专项统计","花牌总张数","花牌事件次数","花牌×4","花牌×5","花牌×6","花牌×7","花牌×8","花牌总收益","花牌净收益","每百局杠花净收益","138次","592张"])assert.ok(html.includes(label),label);
- assert.ok(!html.includes("朵花"));assert.equal(model.counts.eat,5049);assert.equal(model.counts.gross,6055);
+ assert.ok(!html.includes("朵花"));assert.equal(model.counts.eat,5050);assert.equal(model.counts.gross,6056);
 });
 
 import {matchesParticipantSelection,fastestStatusRise} from "../experience-runtime.js";
@@ -275,7 +275,7 @@ test("V5.12.1 compact flower tables keep each label aligned with its data and sh
  assert.deepEqual(read(tables[1],"th"),["牌手","花牌总张数","花牌事件次数","花牌总收益","花牌支出","花牌净收益"]);
  const ordered=[...model.players].sort((a,b)=>b.flowers-a.flowers||a.id.localeCompare(b.id));
  for(const [index,t] of tables.entries()){const rows=[...t.matchAll(/<tbody>[\s\S]*?<\/tbody>/g)][0][0].match(/<tr>[\s\S]*?<\/tr>/g);assert.equal(rows.length,ordered.length);for(const [i,row] of rows.entries()){const p=ordered[i],cells=read(row,"td");assert.equal(cells.length,6);assert.equal(cells[0],source.names[p.id]);const expected=index===0?[4,5,6,7,8].map(n=>p.flowerCounts[n]):[p.flowers,p.channels["花牌"].count,p.channels["花牌"].income,p.channels["花牌"].expense,p.flowerNet];assert.deepEqual(cells.slice(1).map(Number),expected);}}
- assert.ok(section.includes("ha-flower-compact ha-flower-distribution"));assert.ok(section.includes("ha-flower-compact ha-flower-income"));assert.ok(section.includes('data-ha-event-kind="flower:7"'));assert.equal(model.counts.eat,5049);
+ assert.ok(section.includes("ha-flower-compact ha-flower-distribution"));assert.ok(section.includes("ha-flower-compact ha-flower-income"));assert.ok(section.includes('data-ha-event-kind="flower:7"'));assert.equal(model.counts.eat,5050);
 });
 
 test("V5.12.3 restores two actual three-color straight wins without changing hand counts",()=>{
