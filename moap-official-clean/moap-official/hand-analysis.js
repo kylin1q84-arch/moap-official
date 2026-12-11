@@ -93,17 +93,17 @@ function atlasPanel(m,f){
  const allPatterns=sortPatterns(buildFanAtlas(m,mode)),players=m.players,totalWins=m.counts.wins??0;
  const single=players.find(p=>p.id===f.atlasPlayer)??players[0],viewPlayers=f.atlasView==="single"&&single?[single]:players;
  const category=side?"all":f.atlasCategory??"all",patterns=allPatterns.filter(r=>category==="all"||r.category===category).sort((a,b)=>f.atlasSort==="points"?b.points-a.points||b.count-a.count:f.atlasSort==="fans"?b.maxBaseFans-a.maxBaseFans||b.count-a.count:0);
- const top=allPatterns[0],topShare=top&&totalWins?pct(top.count/totalWins):"—";
+ const achievedPatterns=allPatterns.filter(r=>r.count>0),top=achievedPatterns[0],topShare=top&&totalWins?pct(top.count/totalWins):"—";
  const metricOptions=[["count","次数"],["share","个人胡牌占比"],["points","关联胡牌收益"]];
  const summary='<div class="ha-atlas-summary">'+
   '<article><span>场次覆盖</span><strong>'+m.counts.matches+'场</strong><small>'+m.counts.hands+'局 · 当前场次筛选</small></article>'+
   '<article><span>胡牌人次</span><strong>'+totalWins+'</strong><small>一炮双响分别计入</small></article>'+
-  '<article><span>'+label+'种类</span><strong>'+allPatterns.length+'种</strong><small>当前范围已达成</small></article>'+
+  '<article><span>'+label+'种类</span><strong>'+achievedPatterns.length+'种</strong><small>当前范围已达成</small></article>'+
   '<article class="is-featured"><span>最高频'+label+'</span><strong>'+esc(top?.name??"暂无")+'</strong><small>'+(top?top.count+'次 · 占总胡牌 '+topShare:"暂无记录")+'</small></article></div>';
  const toolbar='<div class="ha-atlas-toolbar"><div class="ha-atlas-intro"><strong>'+label+'达成矩阵</strong><small>全员对比 · 次数和收益使用整张矩阵统一尺度，占比采用0–100%尺度；金色标记行内并列最高值。</small></div>'+selectHtml("atlasMetric","展示指标",metricOptions,key)+'</div>'+
   '<div class="ha-atlas-options">'+toggles("data-ha-atlas-mode",[["main","主番"],["side","副番"]],mode)+(side?"":toggles("data-ha-atlas-category",[["all","全部牌型"],["common","1–3番 · 基础"],["high","4–7番 · 高番"],["special","8番及以上 · 特殊高番"]],category))+'</div>';
  const viewControls='<div class="ha-pair-filters">'+selectHtml("atlasView","查看方式",[["all","全员矩阵"],["single","单人图鉴"]],f.atlasView)+(f.atlasView==="single"?selectHtml("atlasPlayer","图鉴牌手",players.map(p=>[p.id,name(p.id)]),single?.id):"")+selectHtml("atlasSort","牌型排序",[["count","达成次数"],["points","关联收益"],["fans","实际番值"]],f.atlasSort)+'</div>';
- const desc=side?"同一胡牌可有多个副番，次数与关联收益不可跨行相加；收益为包含该副番的完整胡牌收入。":"每次胡牌归入最高主番；分类依据当前样本中该主番的最高实际番值，不含其他副番。";
+ const desc=side?"同一胡牌可有多个副番，次数与关联收益不可跨行相加；收益为包含该副番的完整胡牌收入。":"每次胡牌归入最高主番；分类依据当前样本中该主番的最高实际番值，已登记但未达成的牌型按规则番值显示，不计入已达成种类。";
  if(!patterns.length)return panel("牌型达成图鉴",desc,summary+toolbar+viewControls+empty("当前筛选范围暂无该类番种记录。"));
  const raw=(r,p)=>key==="share"?(rate(r.players[p.id]?.count??0,p.wins)??0):key==="points"?(r.players[p.id]?.points??0):(r.players[p.id]?.count??0);
  const maxGlobal=Math.max(1,...allPatterns.map(r=>r.count)),metricMax=key==="share"?1:Math.max(1,...allPatterns.flatMap(r=>players.map(p=>raw(r,p))));
@@ -126,7 +126,7 @@ function fans(m,f){
  const p=m.players.find(x=>x.id===f.player);
  if(f.player!=="all"&&!p)return empty(name(f.player)+"未参与当前范围的场次。");
  const mode=f.patternMode==="side"?"side":"main";
- const options=sortPatterns(mode==="side"?m.side:m.main).map(x=>[x.name,x.name]),requested=String(f.pattern??"all").replace(/单钓将/g,"金钩钩"),pattern=requested;
+ const options=sortPatterns(buildFanAtlas(m,mode)).map(x=>[x.name,x.count?x.name:x.name+"（"+x.maxBaseFans+"番 · 当前无记录）"]),requested=String(f.pattern??"all").replace(/单钓将/g,"金钩钩"),pattern=requested;
  const query=analyzeFanPatterns(m,pattern,mode,f.player),archive=filterFanArchive(query.rows,f).slice().sort((a,b)=>f.archiveSort==="fans"?b.value-a.value||b.matchId.localeCompare(a.matchId)||b.hand-a.hand:f.archiveSort==="income"?b.income-a.income||b.matchId.localeCompare(a.matchId)||b.hand-a.hand:f.archiveSort==="time"?b.matchId.localeCompare(a.matchId)||b.hand-a.hand:0),page=pageSlice(archive,f.fanPage,20);
  const filters='<div class="ha-pair-filters">'+selectHtml("patternMode","番种类别",[["main","主番"],["side","副番"]],mode)+selectHtml("pattern","牌型",[["all","全部牌型"],...options,...(pattern!=="all"&&!options.some(([v])=>v===pattern)?[[pattern,pattern+"（当前无记录）"]]:[])],pattern)+'</div>';
  const showShare=pattern!=="all",shareLabel=mode==="side"?"个人副番占比":"个人牌型占比";
