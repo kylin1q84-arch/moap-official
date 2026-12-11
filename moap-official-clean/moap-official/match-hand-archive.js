@@ -1716,7 +1716,7 @@ export const HAND_ARCHIVES = Object.freeze({...lateArchives,MOAP0072:archive72,M
   "MOAP0070": {
   "matchId": "MOAP0070",
   "date": "2026-08-20",
-  "source": "用户提供第70场33手接龙及原系统成绩、12格精准对位截图；第4手确认花上屁胡，第13手确认花龙（不计屁胡），第31手确认流局。原接龙没有标注逐手正向收益；收益由规则计算。",
+  "source": "用户提供第70场33手接龙及原系统成绩、12格精准对位截图；第4手按用户最新确认恢复三色同顺自摸，第13手确认花龙（不计屁胡），第31手确认流局。原接龙没有标注逐手正向收益；收益由规则计算。",
   "rulesVersion": "老铁门国标麻将番种特供版",
   "pointsPerFan": 1,
   "officialScores": {
@@ -1826,8 +1826,8 @@ export const HAND_ARCHIVES = Object.freeze({...lateArchives,MOAP0072:archive72,M
       "winnerId": "P002",
       "method": "self",
       "discarderId": null,
-      "pattern": "屁胡、花上胡",
-      "confirmedCorrection": "花上屁胡，非三色同顺"
+      "pattern": "三色同顺、自摸",
+      "confirmedCorrection": "用户最新确认恢复三色同顺2番、自摸1番；原花上屁胡更正撤销，胡牌仍为3番"
     },
     {
       "number": 5,
