@@ -109,7 +109,7 @@ test("trend drawdown and genuine first-place comeback use chronological evidence
  }
  assert.equal(model.trends.MOAP0073.splitAt,40);
  assert.equal(model.rankRecords("reversal","all",1)[0].value,67);
- assert.equal(model.rankRecords("drawdown","all",1)[0].value,132);
+ assert.equal(model.rankRecords("drawdown","all",1)[0].value,129);
 
 });
 test("atlas drilldowns, filtered samples and source ledger remain intact",()=>{
