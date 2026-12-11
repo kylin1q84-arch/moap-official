@@ -11,7 +11,7 @@ const a=(recipient,count=1)=>({kind:"暗杠",recipient,count});
 const h=(recipient,count)=>({kind:"花牌",recipient,count});
 const d=(recipient,payer,calibration=false)=>({kind:"单点杠",recipient,payer,...(calibration?{audit:"用户指定的人工校准，非原始记录"}:{})});
 const first=[
-[G,"韬骏六朵花，升哥一个全明杠，老罗门前清三色同顺自摸。阿鬼场外。",h(W,6),k(S),self(L,f(M,3),f(H,1),f(Z,1))],
+[G,"韬骏六朵花，升哥一个全明杠，老罗门前清三色同顺自摸。阿鬼场外。",h(W,6),k(S),self(L,f("三色同顺",2),f(H,1),f(Z,1))],
 [L,"阿鬼点陈丰清龙。老罗场外",disc(G,C,f(D,4))],
 [G,"老罗点升哥七小对，阿鬼场外。",disc(L,S,f(K,8))],
 [L,"韬骏屁胡。老罗场外",fart(W)],
@@ -35,7 +35,7 @@ const first=[
 [G,"陈丰四朵花，陈丰点老罗清龙，阿鬼场外",h(C,4),disc(C,L,f(D,4))],
 [C,"韬骏点老罗清龙，升哥一个全明杠，陈丰场外",disc(W,L,f(D,4)),k(S)],
 [W,"阿鬼点陈丰大清，韬骏场外",disc(G,C,f(Q,6))],
-[G,"韬骏两个全明杠，老罗四朵花，流局，阿鬼场外",k(W,2),h(L,4)],
+[G,"韬骏两个全明杠，老罗四朵花，流局，阿鬼场外",k(W,2),h(L,4),{...k(L),audit:"用户指定补录罗海泓一个全明杠；暂归上半场第25局（阿鬼场外），非原始接龙"}],
 [G,"陈丰一个全明杠，陈丰点升哥小清，阿鬼场外",k(C),disc(C,S,f(M,3))],
 [C,"韬骏四朵花，阿鬼点韬骏小清，陈丰场外",h(W,4),disc(G,W,f(M,3))],
 [G,"韬骏屁胡，阿鬼场外",fart(W)],
@@ -120,7 +120,9 @@ const r72=[
 [null,"老罗两个暗杠，老罗一个全明杠，陈丰一个暗杠，陈丰小清自摸",a(L,2),k(L),a(C),self(C,f(M,3),f(Z,1))],
 [null,"陈丰花龙自摸",self(C,f("花龙",2),f(Z,1))]
 ];
-const m1=[[0,-27,-10,-34,14],[27,0,8,-9,21],[10,-8,0,4,-14],[34,9,-4,0,0],[-14,-21,14,0,0]];
+const priorM1=[[0,-27,-10,-34,14],[27,0,8,-9,21],[10,-8,0,4,-14],[34,9,-4,0,0],[-14,-21,14,0,0]];
+// First-hand restoration reduces L by 3; user-approved extra public kong in hand 25 offsets exactly the same payers.
+const m1=priorM1.map(row=>row.slice());
 const m2=[[0,-6,-8,-24,-5],[6,0,-4,-16,12],[8,4,0,-23,10],[24,16,23,0,17],[5,-12,-10,-17,0]];
 const matrixRows=(roster,m)=>roster.flatMap((from,i)=>roster.flatMap((to,j)=>i===j?[]:[{fromPlayerId:from,toPlayerId:to,points:m[i][j]}]));
 const scores=(roster,m)=>Object.fromEntries(roster.map((id,i)=>[id,m[i].reduce((a,b)=>a+b,0)]));
@@ -134,8 +136,11 @@ function makeArchive(matchId,roster,m,rows,segmentKey=null,calibrations=[]){
 export const archive72=makeArchive("MOAP0072",[L,C,G,S],[[0,-15,-6,14],[15,0,9,11],[6,-9,0,10],[-14,-11,-10,0]],r72);
 export const peakFirst=makeArchive("MOAP0073",ids,m1,first,"first_half",[{payer:G,recipient:C,points:1,kind:"人工校准",audit:"用户确认上半场陈丰与阿鬼之间1分，未定位到具体手数"}]);
 export const peakSecond=makeArchive("MOAP0073",ids,m2,second,"second_half");
-peakFirst.hands[0].confirmedCorrection="原始三色同顺改为混一色，门前清自摸合计5番";
+peakFirst.priorConfirmedScores=scores(ids,priorM1);
+peakFirst.priorConfirmedDirections=matrixRows(ids,priorM1);
+peakFirst.hands[0].confirmedCorrection="用户最新确认恢复三色同顺2番，门前清自摸合计4番；撤销原混一色5番更正";
+peakFirst.hands[24].confirmedCorrection="用户指定补录罗海泓一个全明杠，暂归本局；原始接龙保留";
 peakSecond.hands[6].confirmedCorrection="用户确认采用混一色、碰碰胡、金钩钩5番进行校准，原始记录保留";
 peakSecond.hands[17].confirmedCorrection="门前清屁胡自摸";
 peakSecond.hands[23].confirmedCorrection="用户指定人工校准：陈丰单点老罗1分";
-export const archive73={...makeArchive("MOAP0073",ids,m1.map((r,i)=>r.map((v,j)=>v+m2[i][j])),[...first,...second]),hands:[...peakFirst.hands,...peakSecond.hands.map(h=>({...h,number:h.number+40,segmentNumber:h.number}))],calibrations:peakFirst.calibrations,segments:{first_half:peakFirst,second_half:peakSecond}};
+export const archive73={...makeArchive("MOAP0073",ids,m1.map((r,i)=>r.map((v,j)=>v+m2[i][j])),[...first,...second]),hands:[...peakFirst.hands,...peakSecond.hands.map(h=>({...h,number:h.number+40,segmentNumber:h.number}))],calibrations:peakFirst.calibrations,segments:{first_half:peakFirst,second_half:peakSecond},priorConfirmedScores:scores(ids,priorM1.map((r,i)=>r.map((v,j)=>v+m2[i][j]))),priorConfirmedDirections:matrixRows(ids,priorM1.map((r,i)=>r.map((v,j)=>v+m2[i][j])))};

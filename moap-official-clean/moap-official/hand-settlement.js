@@ -152,7 +152,7 @@ const EVENTS70=[
  [flowers(G,4),win(["混一色",3])],
  [kong(G),kong(W),kong(L)],
  [kong(W),fart()],
- [flowers(C,4),win(["屁胡",1],["自摸",1],["花上胡",1])],
+ [flowers(C,4),win(["三色同顺",2],["自摸",1])],
  [kong(W),flowers(G,5),fart()],
  [kong(C),kong(G),fart()],
  [kong(C),kong(G),kong(W),fart()],
@@ -255,6 +255,8 @@ export function accumulateHandDirections(ids,hands){
  return {eat,net,players,totalEat,totalEaten};
 }
 export const displayFanName=name=>String(name).replace(/单钓将/g,"金钩钩");
+// User-confirmed house rule; no implicit change to prior confirmed events.
+export const REGISTERED_FAN_VALUES=Object.freeze({"三色同顺":2});
 export function calculateHandSettlement(archive){
  const ids=Object.keys(archive.officialScores);
  const is67=archive.matchId==="MOAP0067",is68=archive.matchId==="MOAP0068",is69=archive.matchId==="MOAP0069",is70=archive.matchId==="MOAP0070",is71=archive.matchId==="MOAP0071";
@@ -276,6 +278,7 @@ export function calculateHandSettlement(archive){
   }
   if(events&&active.length===4)for(const event of events){
    const isWin=event.kind==="胡牌",recipient=isWin?(event.recipient??h.winnerId):event.recipient;
+   if(isWin&&event.fans.some(f=>Object.hasOwn(REGISTERED_FAN_VALUES,displayFanName(f.name))&&f.fans!==REGISTERED_FAN_VALUES[displayFanName(f.name)])){handIssues.push("三色同顺必须按2番结算");continue;}
    const fans=isWin?event.fans.reduce((sum,f)=>sum+f.fans,0):null;
    const unit=isWin?fans:event.kind==="明杠"?event.count:event.kind==="暗杠"?2*event.count:event.kind==="花牌"?event.count-3:1;
    const method=event.method??h.method;

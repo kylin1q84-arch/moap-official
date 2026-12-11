@@ -104,7 +104,7 @@ export const MONTHLY_HONOR_CONFIRMATIONS = Object.freeze({
   },
   "2026-10": {
     "policyVersion": 2,
-    "confirmedAt": "2026-12-01",
+    "confirmedAt": "2026-12-11",
     "winnerId": "P004",
     "evidence": "[[\"MOAP0073\",\"2026-10-05\",\"S3\",26,\"五人局\",[\"MOAP0074\",\"MOAP0075\"],[[\"P001\",-100,false,false],[\"P002\",45,false,false],[\"P003\",-9,false,false],[\"P004\",119,false,true],[\"P005\",-55,false,false]]],[\"MOAP0074\",\"2026-10-12\",\"S3\",27,\"四人局\",[\"MOAP0076\"],[[\"P001\",65,false,true],[\"P002\",-20,false,false],[\"P003\",-27,false,false],[\"P004\",-18,false,false],[\"P005\",null,true,false]]],[\"MOAP0075\",\"2026-10-23\",\"S3\",28,\"五人局\",[\"MOAP0077\"],[[\"P001\",-50,false,false],[\"P002\",95,false,true],[\"P003\",-32,false,false],[\"P004\",-25,false,false],[\"P005\",12,false,false]]]]"
   },
