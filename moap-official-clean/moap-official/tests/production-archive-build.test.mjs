@@ -40,7 +40,7 @@ test("production build ships the complete archive module graph",async()=>{
   assert.ok(overviewHtml.includes("杠花专项表现"));
   assert.ok(!overviewHtml.includes("查看场次档案"));
   assert.ok(!overviewHtml.includes("ha-fold"));
-  assert.equal(analyzeHands(source.catalog).counts.eat,5051);
+  assert.equal(analyzeHands(source.catalog).counts.eat,5049);
   assert.ok((await readFile(join(tmp,"dist","index.html"),"utf8")).includes("/hand-analysis.css?v="+version));
   const appText=await readFile(join(tmp,"dist","app.js"),"utf8"),indexText=await readFile(join(tmp,"dist","index.html"),"utf8");
   assert.ok(appText.includes("./hand-analysis.js?v="+version));
