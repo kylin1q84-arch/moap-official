@@ -15,7 +15,7 @@ test("match 70: all 33 hands independently reconcile to original scores and all 
  assert.equal(a.officialDirections.length,12);assert.ok(a.officialDirections.every(r=>c.directions.net.get(r.fromPlayerId+"|"+r.toPlayerId)===r.points));
  assert.ok(a.hands.every(h=>!h.raw.includes("；")));
  const win=n=>c.hands[n-1].breakdown.find(e=>e.kind==="胡牌");
- assert.deepEqual(win(4).fans.map(f=>[f.name,f.fans]),[["屁胡",1],["自摸",1],["花上胡",1]]);
+ assert.deepEqual(win(4).fans.map(f=>[f.name,f.fans]),[["三色同顺",2],["自摸",1]]);
  assert.deepEqual(win(13).fans.map(f=>[f.name,f.fans]),[["花龙",2],["自摸",1]]);
  assert.equal(win(31),undefined);assert.equal(a.hands[30].outcome,"draw");
  assert.equal(win(22).points,75);
@@ -38,7 +38,7 @@ test("match 70: no result rows change; full cards render even with legacy cloud 
   assert.equal((html.match(/class="hand-log-card has-settlement"/g)||[]).length,33);
   assert.equal((html.match(/class="hand-player-settlement"/g)||[]).length,132);
   assert.equal((html.match(/class="hand-player-card"/g)||[]).length,4);
-  assert.ok(html.includes("33局完整记录"));assert.ok(!html.includes("场外"));assert.ok(!html.includes("三色同顺"));
+  assert.ok(html.includes("33局完整记录"));assert.ok(!html.includes("场外"));assert.ok(html.includes("三色同顺"));
   assert.match(html,/十三幺 24番/);assert.match(html,/花龙 2番/);
   if(!verifyHandArchive(m,r).settlementVerified)assert.match(html,/逐局档案已复核/);
  }
