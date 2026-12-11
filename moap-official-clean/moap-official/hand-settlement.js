@@ -152,7 +152,7 @@ const EVENTS70=[
  [flowers(G,4),win(["混一色",3])],
  [kong(G),kong(W),kong(L)],
  [kong(W),fart()],
- [flowers(C,4),win(["屁胡",1],["自摸",1],["花上胡",1])],
+ [flowers(C,4),win(["三色同顺",2],["自摸",1])],
  [kong(W),flowers(G,5),fart()],
  [kong(C),kong(G),fart()],
  [kong(C),kong(G),kong(W),fart()],
