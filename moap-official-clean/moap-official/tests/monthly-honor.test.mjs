@@ -190,3 +190,18 @@ test("all existing H004 archive records replay under V2 without changing match e
   }
   assert.equal(MONTHLY_HONOR_CONFIRMATIONS["2026-08"].winnerId, "P001");
 });
+
+import { approvedHandMatch } from "../approved-match66.js";
+test("V5.12.2 confirmed H004 evidence matches approved hand ledgers; corrected months retain their winners",()=>{
+ const allMatches=Object.values(MONTHLY_HONOR_CONFIRMATIONS).flatMap(record=>JSON.parse(record.evidence).map(([matchId,date,season,round,matchType,sourceMatchIds,results])=>({matchId,date,season,round,matchType,sourceMatchIds,results:results.map(([playerId,score,isAbsent,isMvp])=>({playerId,score,isAbsent,isMvp}))})));
+ const ids=[...new Set(allMatches.flatMap(m=>m.results.map(r=>r.playerId)))].sort(),archivedPlayers=ids.map(playerId=>({playerId,name:playerId,joinSeason:"S1"}));
+ for(const match of allMatches){const approved=approvedHandMatch(match.matchId);if(!approved)continue;for(const row of match.results){assert.equal(row.score,approved.scores[row.playerId]??null,match.matchId+" "+row.playerId);assert.equal(row.isAbsent,!Object.hasOwn(approved.scores,row.playerId));assert.equal(row.isMvp,approved.scores[row.playerId]===Math.max(...Object.values(approved.scores)));}}
+ const options={asOf:"2026-12-11T12:00:00+08:00",source:"cloud",sourceStatuses:new Map(allMatches.map(m=>[m.matchId,"official"])),confirmations:MONTHLY_HONOR_CONFIRMATIONS};
+ const result=calculateMonthlyHonorSystem(archivedPlayers,allMatches,options);
+ assert.equal(result.board.filter(b=>b.status==="OFFICIAL_AWARDED").length,18);
+ for(const [month,id,stars,total] of [["2026-08","P001",0.75,131],["2026-09","P001",1/3,-13],["2026-11","P002",1,83]]){const award=result.board.find(b=>b.scope===month);assert.equal(award.status,"OFFICIAL_AWARDED");assert.deepEqual(award.winnerIds,[id]);assert.equal(award.details.ranking[0].metrics.starEfficiency,stars);assert.equal(award.details.ranking[0].metrics.total,total);assert.equal(award.details.confirmationDate,"2026-12-11");assert.equal(result.honors[id].filter(h=>h.scope===month&&h.honorId==="H004").length,1);}
+ assert.equal(result.honors.P002.filter(h=>h.honorId==="H004").length,2);
+ const changed=structuredClone(allMatches);const last=changed.find(m=>m.matchId==="MOAP0079");last.results.find(r=>r.playerId==="P002").score--;last.results.find(r=>r.playerId==="P001").score++;
+ const rejected=calculateMonthlyHonorSystem(archivedPlayers,changed,options);
+ assert.equal(rejected.board.find(b=>b.scope==="2026-11").status,"DATA_REVIEW");assert.ok(!rejected.honors.P002.some(h=>h.scope==="2026-11"));
+});
