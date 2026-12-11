@@ -123,12 +123,12 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.12.4",
-  releaseStage:"第67场单点杠修正版",
-  releaseDate:"2026-12-11",
-  currentStatus:"第67场 · 单点杠与对位同步",
+  version:"v5.12.5",
+  releaseStage:"正式维护版",
+  releaseDate:"2026-12-12",
+  currentStatus:"正式运行",
   certification:"LIVE DATA VERIFIED",
-  note:"第67场增加吴韬骏收陈毓圣单点杠1分，正式积分修正为吴韬骏+66、陈毓圣-12，相关对位、技术统计与8月荣誉依据同步。"
+  note:"常规维护版本"
 });
 
 
@@ -2257,7 +2257,7 @@ function renderSystem(){
   const auditHolder=$("#systemHandAudit");if(auditHolder){try{const audit=buildHandAudit(currentHandCatalog()),c=audit.counts;const rows=[["收录场次",c.matches+"场"],["正式成绩已关联",audit.linked+"场"],["正式结算已关联",audit.verified+"场"],["累计局数",c.hands+"局"],["胡牌局数",c.winHands+"局"],["胡牌人次",c.wins+"次"],["自摸",c.self+"次"],["点炮胡",c.discard+"次"],["流局",c.draw+"局"],["一炮双响",c.double+"局"],["实际吃分",c.eat+"分"],["花牌事件",audit.flowerEvents+"次"],["花牌总张数",audit.flowerCards+"张"]];auditHolder.innerHTML='<dl class="system-manifest">'+rows.map(([label,value])=>'<div class="system-manifest-row"><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value)+'</dd></div>').join("")+'</dl><div class="system-audit-list">'+audit.checks.map(check=>'<article class="system-audit-row '+(check.ok?"is-pass":"is-issue")+'"><div class="system-audit-row-main"><strong>'+escapeHtml(check.label)+'</strong><div class="system-audit-result '+(check.ok?"is-pass":"is-issue")+'">'+(check.ok?"通过":"需要检查")+'</div></div></article>').join("")+'</div>'+audit.issues.map(i=>'<p class="muted">'+escapeHtml(i.id+"："+i.reason)+'</p>').join("");}catch(error){auditHolder.textContent="逐局专项审计无法完成："+String(error.message||error);}}
   $("#versionInfo").innerHTML=[
     ["发布日期",version.releaseDate],["发布阶段",version.releaseStage],["当前状态",version.currentStatus],
-    ["GOAT 模型",state.goatMethodology||"GOAT 五维固定评分模型"],["版本说明",version.note]
+    ["GOAT 模型",state.goatMethodology||"GOAT 五维固定评分模型"]
   ].map(([label,value])=>`<div class="system-manifest-row"><dt>${label}</dt><dd>${present(value)}</dd></div>`).join("");
 }
 
