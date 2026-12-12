@@ -1,7 +1,7 @@
 // MOAP 74–80: original user notes, explicitly confirmed amendments, and independently replayable events.
 import { REGISTERED_FAN_VALUES } from "./hand-settlement.js";
 const aliases={L:"P001",C:"P002",G:"P003",W:"P004",S:"P005"};
-const fanTable={p:["屁胡",1],z:["自摸",1],m:["混一色",3],m1:["混一色",1],q:["清一色",6],q1:["清一色",1],d:["清龙",4],b:["碰碰胡",2],b1:["碰碰胡",1],j:["单钓将",1],k:["七小对",8],h:["门前清",1],t:["杠上开花",1],y:["海底捞月",1],f:["花龙",2],sc:["三色同顺",REGISTERED_FAN_VALUES["三色同顺"]],v:["花上胡",1],n:["混幺九",8],s:["一色三步高",4],s1:["一色三步高",1],e1:["一色三节高",1],x:["一色四节高",12],a:["小三元",16]};
+const fanTable={p:["屁胡",1],z:["自摸",1],m:["混一色",3],m1:["混一色",1],q:["清一色",6],q1:["清一色",1],d:["清龙",4],d1:["清龙",1],b:["碰碰胡",2],b1:["碰碰胡",1],j:["单钓将",1],k:["七小对",8],h:["门前清",1],t:["杠上开花",1],y:["海底捞月",1],f:["花龙",2],sc:["三色同顺",REGISTERED_FAN_VALUES["三色同顺"]],v:["花上胡",1],n:["混幺九",8],s:["一色三步高",4],s1:["一色三步高",1],e1:["一色三节高",1],x:["一色四节高",12],a:["小三元",16]};
 const source={
   "74": [
     "LCGW",
@@ -256,10 +256,40 @@ const source={
       ]
     ],
     "SH5 GPLm|升哥五朵花，阿鬼点老罗小清\nGK1 LA1|阿鬼一个全明杠，老罗一个暗杠，流局\nLPGd|老罗点阿鬼清龙\nSK1 WK1 GDW GPLm+b1|升哥一个全明杠，韬骏一个全明杠，阿鬼点韬骏一个明杠，阿鬼点老罗小清碰碰胡\nGK1 GH4 LK1 LPWq|阿鬼一个全明杠，阿鬼四朵花，老罗一个全明杠，老罗点韬骏大清\nGH4 WUp+z|阿鬼四朵花，韬骏屁胡\nGK1 LA1 GUp+z|阿鬼一个全明杠，老罗一个暗杠，阿鬼屁胡\nGK1|阿鬼一个全明杠，流局\nSK2 LPSk|升哥两个全明杠，老罗点升哥七小对\nWK1 WUp+z|韬骏一个全明杠，韬骏屁胡\nLK2 GK1|老罗两个全明杠，阿鬼一个全明杠，流局\nSK1 SA1 LPSk|升哥一个全明杠，升哥一个暗杠，老罗点升哥七小对\nGK1 SK1 SPLm|阿鬼一个全明杠，升哥一个全明杠，升哥点老罗小清\nSK1 WK2 GA1|升哥一个全明杠，韬骏两个全明杠，阿鬼一个暗杠，流局\nLA1 SK1 SUm+z|老罗一个暗杠，升哥一个全明杠，升哥小清自摸\nWH4 GPWs|韬骏四朵花，阿鬼点韬骏一色三步高\nGPLk|阿鬼点老罗七小对\nSK1 SH4 WK1 WPSm|升哥一个全明杠，升哥四朵花，韬骏一个全明杠，韬骏点升哥小清\nGUp+z|阿鬼屁胡\nGK1 LK1 SK1|阿鬼一个全明杠，老罗一个全明杠，升哥一个全明杠，流局\nWA1 WH4 GUb+z|韬骏一个暗杠，韬骏四朵花，阿鬼碰碰胡自摸\nWK1 GUm+b1+z|韬骏一个全明杠，阿鬼小清碰碰胡自摸\nWH4 WPSk|韬骏四朵花，韬骏点七小对\nLK1 GK1 GPWm|老罗一个全明杠，阿鬼一个全明杠，阿鬼点韬骏小清\nGK1 WK1 SK1|阿鬼一个全明杠，韬骏一个全明杠，升哥一个全明杠，流局\nWH4|韬骏四朵花，流局\nGH4 SPGk|阿鬼四朵花，升哥点阿鬼七小对\nGK1 WK1 SK1 LK1 GPSx+q1+b1|阿鬼一个全明杠，韬骏一个全明杠，升哥一个全明杠，老罗一个全明杠，阿鬼点升哥一色四节高大清碰碰胡\nWH4 LA1 GUp+z|韬骏四朵花，老罗一个暗杠，阿鬼屁胡\nWK1 LK1 LH4 LUd+y+z|韬骏一个全明杠，老罗一个全明杠，老罗四朵花，老罗清龙海底捞自摸\nGK1 LA1 SPLk|阿鬼一个全明杠，老罗一个暗杠，升哥点老罗七小对\nLK1 SA1|老罗一个全明杠，升哥一个暗杠，流局\nWA1 WK1 GK2 GPSm|韬骏一个暗杠，韬骏一个全明杠，阿鬼两个全明杠，阿鬼点升哥小清"
-  ]
+  ],
+  "81": [
+  "CGWS",
+  [
+    [
+      0,
+      -8,
+      9,
+      13
+    ],
+    [
+      8,
+      0,
+      46,
+      40
+    ],
+    [
+      -9,
+      -46,
+      0,
+      12
+    ],
+    [
+      -13,
+      -40,
+      -12,
+      0
+    ]
+  ],
+  "SH4 WK1 GPWa+m1+b1|升哥四朵花 韬骏一个全明杠 阿鬼点韬骏小三元小清对对胡\nCH5 SUp+z|陈丰五朵花 升哥屁胡\nWPSd|韬骏点升哥清龙\nCH4 GUp+z|陈丰四朵花 阿鬼屁胡\nWPCd|韬骏点陈丰清龙\nSPCk|升哥点陈丰七小对\nGUp+z|阿鬼屁胡\nCH4 CPSq+d1|陈丰四朵花 陈丰点升哥大清清龙\nGPWd|阿鬼点韬骏清龙\nSPCk|升哥又点陈丰七小对\nCPSd|陈丰点升哥清龙\nWH5 GK1 SA1 SK1 SPWm|韬骏五朵花 阿鬼一个全明杠 升哥一个暗杠 一个全明杠 升哥点韬骏小清\nCK1 WPGm|陈丰一个全明杠 韬骏点阿鬼小清\nWPSm|韬骏点升哥小清\nWK1 WDC GUk+z|韬骏一个全明杠 韬骏点陈丰一个杠 阿鬼七小对自摸\nSPCm|升哥点陈丰小清\nWK1 CUp+z|韬骏一个全明杠 陈丰屁胡\nCK1 GA1 CPGm+j|陈丰一个全明杠 阿鬼一个暗杠 陈丰点阿鬼小清金钩钩\nGUp+z|阿鬼又屁胡\nCUp+z|陈丰屁胡\nWPGm|韬骏点阿鬼小清\nCK1 WPGm|陈丰一个全明杠 韬骏又点阿鬼小清\nCUp+z|陈丰又屁胡\nCH4 WPSm+b1+j|陈丰四朵花 韬骏点升哥小清碰碰胡金钩钩\nGK1 CK1 CH4 SK1 WDC|阿鬼一个全明杠 陈丰一个全明杠 陈丰四朵花  升哥一个全明杠 韬骏点陈丰一个全明杠 流局\nCPSm|陈丰点升哥小清\nCUp+z|陈丰又又屁胡\nCK1|陈丰一个全明杠 流局\nCPGq|陈丰点阿鬼大清\nGH4 CK1 GPSm+b1|阿鬼四朵花 陈丰一个全明杠 阿鬼点升哥小清对对胡\nGUp+h+z|阿鬼门前清屁胡\nSA1 GUd+z|升哥一个暗杠 阿鬼清龙自摸\nWK2 WH4 CK1 WUp+j+z|韬骏两个全明杠 韬骏四朵花 陈丰一个全明杠 韬骏金钩钩屁股\nCUsc+z|陈丰三色同顺屁股自摸\nCUp+h+z|陈丰门前清屁胡\nWK1 GK1 GUx+z|韬骏一个全明杠 阿鬼一个全明杠 阿鬼一色四节高自摸\nGUp+h+z|阿鬼又门前清屁胡"
+]
 };
 
-const corrections={75:{13:"用户确认混一色自摸4番，不重复计屁胡",16:"用户确认韬骏场外",20:"用户确认阿鬼点炮"},76:{10:"用户确认花龙不另计屁胡",17:"用户指定补录碰碰胡副番1番，人工校准3分"},77:{8:"花龙不重复计屁胡",30:"末尾数字不计分",32:"用户确认老罗一个全明杠",38:"末尾数字不计分"},78:{19:"末尾数字不计分",23:"末尾数字不计分",27:"用户指定补录韬骏全明杠及单点阿鬼杠，共4分",28:"用户确认14番",30:"末尾数字不计分",31:"末尾数字不计分",34:"末尾数字不计分",35:"末尾数字不计分"},79:{1:"用户确认无副番",3:"用户确认老罗胡牌",26:"用户确认无额外副番",31:"用户确认韬骏场外"},80:{9:"用户确认无副番",12:"用户确认无副番",23:"用户确认升哥点炮",28:"用户确认14番"}};
+const corrections={75:{13:"用户确认混一色自摸4番，不重复计屁胡",16:"用户确认韬骏场外",20:"用户确认阿鬼点炮"},76:{10:"用户确认花龙不另计屁胡",17:"用户指定补录碰碰胡副番1番，人工校准3分"},77:{8:"花龙不重复计屁胡",30:"末尾数字不计分",32:"用户确认老罗一个全明杠",38:"末尾数字不计分"},78:{19:"末尾数字不计分",23:"末尾数字不计分",27:"用户指定补录韬骏全明杠及单点阿鬼杠，共4分",28:"用户确认14番",30:"末尾数字不计分",31:"末尾数字不计分",34:"末尾数字不计分",35:"末尾数字不计分"},79:{1:"用户确认无副番",3:"用户确认老罗胡牌",26:"用户确认无额外副番",31:"用户确认韬骏场外"},80:{9:"用户确认无副番",12:"用户确认无副番",23:"用户确认升哥点炮",28:"用户确认14番"},81:{8:"用户确认清一色清龙7番",25:"用户确认按单点杠1分",34:"用户确认三色同顺自摸3番，不重复计屁胡"}};
 function parseEvent(token){
  const recipient=aliases[token[0]],kind=token[1];
  if(!recipient)throw Error("unknown recipient");
@@ -285,6 +315,6 @@ function archive(n,[roster,m,lines]){
   hands.push({number,raw,sitOutId,outcome:w?"win":"draw",winnerId:w?.recipient??null,method:w?.method??null,discarderId:w?.payer??null,pattern:w?.fans.map(f=>f.name).join("、")??"",wins:wins.map(e=>({winnerId:e.recipient,method:e.method,discarderId:e.payer??null})),...(corrections[n]?.[number]?{confirmedCorrection:corrections[n][number]}:{})});
   events.push(es);
  }
- return {matchId,date:null,source:"用户原始接龙与正式对位截图；已确认更正及补录另存审计依据",rulesVersion:"老铁门国标麻将番种特供版",pointsPerFan:1,officialScores:Object.fromEntries(ids.map((id,i)=>[id,m[i].reduce((a,b)=>a+b,0)])),officialDirections:ids.flatMap((from,i)=>ids.flatMap((to,j)=>i===j?[]:[{fromPlayerId:from,toPlayerId:to,points:m[i][j]}])),hands,events,calibrations:[]};
+ return {matchId,date:n===81?"2026-12-11":null,source:n===81?"用户提供37局原始接龙并确认独立复算结果":"用户原始接龙与正式对位截图；已确认更正及补录另存审计依据",rulesVersion:"老铁门国标麻将番种特供版",pointsPerFan:1,officialScores:Object.fromEntries(ids.map((id,i)=>[id,m[i].reduce((a,b)=>a+b,0)])),officialDirections:ids.flatMap((from,i)=>ids.flatMap((to,j)=>i===j?[]:[{fromPlayerId:from,toPlayerId:to,points:m[i][j]}])),hands,events,calibrations:[]};
 }
 export const lateArchives=Object.freeze(Object.fromEntries(Object.entries(source).map(([n,block])=>{const a=archive(Number(n),block);return [a.matchId,a];})));
