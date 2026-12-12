@@ -132,7 +132,7 @@ test("match-detail summaries use the same discard-hand denominator as analysis",
   wins+=s.counts.self+s.counts.discard;winHands+=s.counts.win;
   assert.ok(s.players.every(p=>p.discardHands<=p.discards));
  }
- assert.deepEqual([hands,payouts,wins,winHands],[192,195,470,467]);
+ assert.deepEqual([hands,payouts,wins,winHands],[211,214,505,502]);
  const a=HAND_ARCHIVES.MOAP0079,s=summarizeHands(a),g=s.players.find(p=>p.playerId==="P003");
  assert.equal(g.discards-g.discardHands,1);
  const html=matchHandArchiveHtml({matchId:a.matchId,results:[]},[]);
