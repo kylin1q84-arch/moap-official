@@ -37,9 +37,9 @@ test("new technical archive counts only after exact cloud settlement is verified
  const source=buildHandCatalog(rows),model=analyzeHands(source.catalog);assert.equal(source.issues.length,0);assert.equal(source.catalog.length,16);
  assert.deepEqual(model.counts,{matches:16,hands:561,winHands:502,wins:505,self:291,discard:214,draw:59,double:3,gross:6434,eat:5384,eaten:5384,adjustment:1});
  assert.deepEqual(model.players.map(p=>[p.id,p.hands,p.wins,p.net]),[["P001",488,89,51],["P002",333,95,201],["P003",513,128,59],["P004",481,125,95],["P005",429,68,-406]]);
- for(const changed of [{date:"2026-12-12"},{approvedHandSettlement:false},{status:"draft"}])assert.equal(buildHandCatalog([{...rows.at(-1),...changed}]).catalog.length,15);
+ for(const changed of [{date:"2026-12-12"},{approvedHandSettlement:false},{status:"draft"}])assert.equal(buildHandCatalog([{...rows.find(r=>r.matchId===id),...changed}]).catalog.length,15);
  assert.equal(buildHandCatalog([]).catalog.length,15);
- const m=rows.at(-1),html=matchHandArchiveHtml(m,approvedHandMatch(id).netDirections.map(r=>({...r,matchId:id})));
+ const m=rows.find(r=>r.matchId===id),html=matchHandArchiveHtml(m,approvedHandMatch(id).netDirections.map(r=>({...r,matchId:id})));
  assert.equal((html.match(/data-hand-number=/g)||[]).length,37);
  assert.equal((html.match(/class="hand-player-settlement"/g)||[]).length,148);
  assert.equal(getHandArchive({...m,date:"2026-12-12"}),null);
