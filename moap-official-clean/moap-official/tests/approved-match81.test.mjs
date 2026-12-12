@@ -23,13 +23,13 @@ test("match 81 full approved source ledger",()=>{
 });
 test("cloud result linking is guarded, idempotent, and does not create a match",()=>{
  const snap=JSON.stringify(db),next=applyApprovedLateMatches(db);
- assert.equal(JSON.stringify(db),snap);assert.ok(next.matches[0].approvedHandSettlement);
+ assert.equal(JSON.stringify(db),snap);assert.ok(next.matches[0].approvedHandSettlement);assert.equal(next.matches[0].venue,"拾贰茶铺（SM店）");assert.equal(match.venue,undefined);
  assert.equal(next.results.find(r=>r.is_mvp).player_id,"P003");assert.equal(next.matchups.length,12);
  assert.deepEqual(applyApprovedLateMatches(next),next);
  for(const changed of [{match_date:"2026-12-12"},{season_id:"S4"},{match_type:"五人局"},{status:"draft"}]){
   assert.equal(applyApprovedLateMatches({...db,matches:[{...match,...changed}]}).matches[0].approvedHandSettlement,undefined);
  }
- assert.equal(applyApprovedLateMatches({...db,matchups:[]}).matches[0].approvedHandSettlement,undefined);
+ assert.equal(applyApprovedLateMatches({...db,matchups:[]}).matches[0].approvedHandSettlement,undefined);assert.equal(applyApprovedLateMatches({...db,matchups:[]}).matches[0].venue,undefined);
  assert.equal(applyApprovedLateMatches({matches:[],results:[],matchups:[]}).matches.length,0);
 });
 test("new technical archive counts only after exact cloud settlement is verified",()=>{
@@ -46,7 +46,7 @@ test("new technical archive counts only after exact cloud settlement is verified
 });
 test("one-click confirmed entry is available only after 80 synchronized prior official matches",()=>{
  const matches=Array.from({length:80},(_,i)=>({matchId:"MOAP"+String(i+1).padStart(4,"0"),season:"S3",date:"2026-11-30",status:"official"}));
- const draft=confirmedMatch81Draft(matches);assert.equal(draft.date,a.date);assert.equal(draft.type,"四人局");assert.equal(draft.checked.P001,false);assert.equal(draft.scores.P001,"");assert.equal(draft.scores.P003,"94");assert.equal(Object.keys(draft.cells).length,12);
+ const draft=confirmedMatch81Draft(matches);assert.equal(draft.date,a.date);assert.equal(draft.type,"四人局");assert.equal(draft.venue,"拾贰茶铺（SM店）");assert.equal(draft.checked.P001,false);assert.equal(draft.scores.P001,"");assert.equal(draft.scores.P003,"94");assert.equal(Object.keys(draft.cells).length,12);
  assert.equal(draft.cells["P003|P004"],"46");assert.equal(draft.cells["P004|P003"],"-46");
  assert.equal(confirmedMatch81Draft(matches.slice(0,-1)),null);
  assert.equal(confirmedMatch81Draft([...matches,{matchId:id,date:a.date,status:"official",season:"S3"}]),null);

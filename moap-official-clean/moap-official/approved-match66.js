@@ -461,14 +461,17 @@ export function applyApprovedLateMatches(db){
   if(!old&&!current)continue;
   const mvp=Object.entries(approved.scores).sort((a,b)=>b[1]-a[1])[0][0];
   db=applyNewLedger(db,m,approved,mvp);
+  if(id==="MOAP0081")db={...db,matches:db.matches.map(row=>row.id===id?{...row,venue:MATCH81_VENUE}:row)};
  }
  return db;
 }
+
+const MATCH81_VENUE = "拾贰茶铺（SM店）";
 
 // Confirmed match 81 entry is available only after the preceding official match is synchronized.
 export function confirmedMatch81Draft(matches){
  const id="MOAP0081",archive=HAND_ARCHIVES[id];
  if(!Array.isArray(matches)||matches.length!==80||!matches.every(m=>m.status==="official")||!matches.some(m=>m.matchId==="MOAP0080"&&m.season==="S3")||matches.some(m=>m.matchId===id||!m.date||m.date>=archive.date)||new Set(matches.map(m=>m.matchId)).size!==80||!Array.from({length:80},(_,i)=>"MOAP"+String(i+1).padStart(4,"0")).every(id=>matches.some(m=>m.matchId===id)))return null;
  const a=approvedHandMatch(id),ids=["P001","P002","P003","P004","P005"];
- return {season:"S3",date:archive.date,type:"四人局",venue:"",checked:Object.fromEntries(ids.map(p=>[p,Object.hasOwn(a.scores,p)])),scores:Object.fromEntries(ids.map(p=>[p,Object.hasOwn(a.scores,p)?String(a.scores[p]):""])),cells:Object.fromEntries(a.netDirections.map(r=>[r.fromPlayerId+"|"+r.toPlayerId,String(r.points)]))};
+ return {season:"S3",date:archive.date,type:"四人局",venue:MATCH81_VENUE,checked:Object.fromEntries(ids.map(p=>[p,Object.hasOwn(a.scores,p)])),scores:Object.fromEntries(ids.map(p=>[p,Object.hasOwn(a.scores,p)?String(a.scores[p]):""])),cells:Object.fromEntries(a.netDirections.map(r=>[r.fromPlayerId+"|"+r.toPlayerId,String(r.points)]))};
 }
