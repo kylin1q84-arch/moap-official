@@ -33,7 +33,9 @@ export function buildHandCatalog(matches=[],archives=HAND_ARCHIVES,players=[]){
    const m=byId.get(id),actual=m?.results?.filter(r=>!r.isAbsent&&r.score!=null)??[];
    const signature=target=>actual.length===calc.ids.length&&new Set(actual.map(r=>r.playerId)).size===calc.ids.length&&actual.every(r=>Object.hasOwn(target,r.playerId)&&r.score===target[r.playerId]);
    const identityMatches=signature(approved.scores)||signature(archive.officialScores);
-   const linked=Boolean(m&&identityMatches);
+   const linked=Boolean(m&&identityMatches&& (id!=="MOAP0081"||(m.date===archive.date&&m.season==="S3"&&m.status==="official")));
+   // A new archive is not counted in production until the corresponding cloud result is synchronized and verified.
+   if(id==="MOAP0081"&&(!linked||!m.approvedHandSettlement||!signature(approved.scores)))continue;
    catalog.push({id,archive,calc,linked,verified:linked&&!!m.approvedHandSettlement&&signature(approved.scores),season:linked?m.season??"":"",date:linked?m.date??"":"",roster:calc.ids,format:archive.segments?"split_long":linked?matchFormatKey(m):"regular"});
   }catch(e){issues.push({id,reason:String(e.message??e)});}
  }

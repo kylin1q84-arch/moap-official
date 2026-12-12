@@ -17,7 +17,9 @@ function archiveScoreMatches(match,archive){
  // Evidence checks are advisory: do not hide the ledger on a date/score mismatch,
  // nor silently move it to another match with coincidentally identical scores.
 export function getHandArchive(match){
- return match && Object.hasOwn(HAND_ARCHIVES,match.matchId) ? HAND_ARCHIVES[match.matchId] : null;
+ const archive=match && Object.hasOwn(HAND_ARCHIVES,match.matchId) ? HAND_ARCHIVES[match.matchId] : null;
+ if(archive?.matchId==="MOAP0081"&&String(match.date||"").slice(0,10)!==archive.date)return null;
+ return archive;
 }
 export function summarizeHands(archive){
  const counts={total:archive.hands.length,draw:0,win:0,pending:0,self:0,discard:0};
@@ -98,7 +100,7 @@ export function matchHandArchiveHtml(match,rows=[],view="full"){
  // Match 69 and 70 source ledgers are explicitly approved by the user. Keep its
  // independently validated cards readable even when cloud metadata or directions
  // have not reconciled. Never silently mark the cloud record as verified.
- const approvedSourceHands={MOAP0069:31,MOAP0070:33,MOAP0071:33,MOAP0072:33,MOAP0073:archive.hands.length,MOAP0074:27,MOAP0075:23,MOAP0076:29,MOAP0077:38,MOAP0078:36,MOAP0079:37,MOAP0080:33}[archive.matchId];
+ const approvedSourceHands={MOAP0069:31,MOAP0070:33,MOAP0071:33,MOAP0072:33,MOAP0073:archive.hands.length,MOAP0074:27,MOAP0075:23,MOAP0076:29,MOAP0077:38,MOAP0078:36,MOAP0079:37,MOAP0080:33,MOAP0081:37}[archive.matchId];
  const sourceCalc=approvedSourceHands?calculateHandSettlement(archive):null;
  const sourceVerified=!!sourceCalc&&sourceCalc.complete&&sourceCalc.conservation&&sourceCalc.balancedHands===approvedSourceHands&&Object.entries(view==="full"?approvedHandMatch(archive.matchId).scores:archive.officialScores).every(([id,v])=>sourceCalc.totals[id]===v);
  const calc=check.settlementVerified?(sourceCalc||calculateHandSettlement(archive)):sourceVerified?sourceCalc:null;

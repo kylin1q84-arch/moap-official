@@ -437,7 +437,8 @@ const LATE_EXPECTED=Object.freeze({
         0
       ]
     ]
-  ]
+  ],
+  "MOAP0081": [37,334,378,[[0,-8,9,13],[8,0,46,40],[-9,-46,0,12],[-13,-40,-12,0]]]
 });
 
 export function approvedLateMatch(id){
@@ -451,6 +452,7 @@ export function applyApprovedLateMatches(db){
  for(const id of Object.keys(LATE_EXPECTED)){
   const m=db.matches.find(r=>r.id===id);if(!m||m.status!=="official"||m.isSplitSession)continue;
   const archive=HAND_ARCHIVES[id],approved=approvedLateMatch(id),rows=db.results.filter(r=>r.match_id===id);
+  if(id==="MOAP0081"&&(String(m.match_date).slice(0,10)!==archive.date||m.season_id!=="S3"||m.match_type!=="四人局"))continue;
   const absent=["P001","P002","P003","P004","P005"].find(p=>!Object.hasOwn(approved.scores,p))??null;
   const directions=(db.matchups||[]).filter(r=>r.match_id===id);
   const matches=target=>directions.length===target.length&&target.every(t=>directions.filter(r=>r.from_player_id===t.fromPlayerId&&r.to_player_id===t.toPlayerId&&Number(r.points)===t.points).length===1);
@@ -461,4 +463,12 @@ export function applyApprovedLateMatches(db){
   db=applyNewLedger(db,m,approved,mvp);
  }
  return db;
+}
+
+// Confirmed match 81 entry is available only after the preceding official match is synchronized.
+export function confirmedMatch81Draft(matches){
+ const id="MOAP0081",archive=HAND_ARCHIVES[id];
+ if(!Array.isArray(matches)||matches.length!==80||!matches.every(m=>m.status==="official")||!matches.some(m=>m.matchId==="MOAP0080"&&m.season==="S3")||matches.some(m=>m.matchId===id||!m.date||m.date>=archive.date)||new Set(matches.map(m=>m.matchId)).size!==80||!Array.from({length:80},(_,i)=>"MOAP"+String(i+1).padStart(4,"0")).every(id=>matches.some(m=>m.matchId===id)))return null;
+ const a=approvedHandMatch(id),ids=["P001","P002","P003","P004","P005"];
+ return {season:"S3",date:archive.date,type:"四人局",venue:"",checked:Object.fromEntries(ids.map(p=>[p,Object.hasOwn(a.scores,p)])),scores:Object.fromEntries(ids.map(p=>[p,Object.hasOwn(a.scores,p)?String(a.scores[p]):""])),cells:Object.fromEntries(a.netDirections.map(r=>[r.fromPlayerId+"|"+r.toPlayerId,String(r.points)]))};
 }

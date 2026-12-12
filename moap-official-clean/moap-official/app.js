@@ -18,7 +18,7 @@ import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
 import { MOAP_CONFIG } from "./config.js";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
 import { correctSourceData } from "./source-data-corrections.js";
-import { applyApprovedMatch66, applyApprovedMatch67, applyApprovedMatch68, applyApprovedMatch69, applyApprovedMatch70, applyApprovedMatch71, applyApprovedMatch72, applyApprovedMatch73, applyApprovedLateMatches } from "./approved-match66.js";
+import { applyApprovedMatch66, applyApprovedMatch67, applyApprovedMatch68, applyApprovedMatch69, applyApprovedMatch70, applyApprovedMatch71, applyApprovedMatch72, applyApprovedMatch73, applyApprovedLateMatches, confirmedMatch81Draft } from "./approved-match66.js";
 import { canonicalizeMatchIds } from "./match-id.js";
 import { matchFormatKey, matchFormatLabel, matchTypeLabel, filterMatchesByFormat } from "./match-format.js?v=4.8.1-format-filters";
 let monthlyHonorSupport;
@@ -123,7 +123,7 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.12.5",
+  version:"v5.12.6",
   releaseStage:"正式维护版",
   releaseDate:"2026-12-12",
   currentStatus:"正式运行",
@@ -446,6 +446,7 @@ function updateCloudSyncStatus(){
   if(entryStatus)entryStatus.textContent=label;
   if(entryNote)entryNote.textContent=cloudSyncError?"请重新同步后再录入":formatted;
   for(const button of [$("#systemRefreshBtn"),$("#resetDemoBtn")])if(button)button.disabled=busy||entrySaving;
+  const prefill=$("#entryConfirmed81Btn");if(prefill){const available=!!lastCloudSyncAt&&!busy&&!cloudSyncError&&currentRole==="admin"&&!!confirmedMatch81Draft(state.matches);prefill.hidden=!available;prefill.disabled=!available||entrySaving;}
 }
 function captureEntryDraft(){
   return {season:$("#entrySeason")?.value,date:$("#entryDate")?.value,type:$("#entryType")?.value,venue:$("#entryVenue")?.value,
@@ -1792,6 +1793,11 @@ function clearEntry(){
   validateEntry();
 }
 $("#clearEntryBtn").addEventListener("click",clearEntry);
+$("#entryConfirmed81Btn")?.addEventListener("click",()=>{
+ if(currentRole!=="admin"||!lastCloudSyncAt||cloudSyncError||cloudSyncPromise||entrySaving)return toast("请先完成云端同步再录入");
+ const draft=confirmedMatch81Draft(state.matches);if(!draft)return toast("云端场次未满足第81场录入条件，请重新同步");
+ restoreEntryDraft(draft);toast("第81场已填入，核对后点击保存场次与精准对位");
+});
 async function manualCloudSync(){
   if(entrySaving||cloudSyncPromise)return;
   try{await reloadCloudData();toast("已重新同步 Supabase 云端数据");}

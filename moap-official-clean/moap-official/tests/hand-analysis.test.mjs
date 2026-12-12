@@ -4,7 +4,7 @@ import {buildHandCatalog,analyzeHands,selectHandCatalog,HAND_CHANNELS,analyzeFan
 import {handAnalysisHtml,personalHandSummaryHtml} from "../hand-analysis.js";
 import {HAND_ARCHIVES} from "../match-hand-archive.js";
 import {approvedHandMatch} from "../approved-match66.js";
-const matches=Object.keys(HAND_ARCHIVES).map(id=>({matchId:id,season:"S3",status:"official",isSplitSession:id==="MOAP0073",approvedHandSettlement:true,results:Object.entries(approvedHandMatch(id).scores).map(([playerId,score])=>({playerId,score,isAbsent:false}))}));
+const matches=Object.keys(HAND_ARCHIVES).filter(id=>id!=="MOAP0081").map(id=>({matchId:id,season:"S3",status:"official",isSplitSession:id==="MOAP0073",approvedHandSettlement:true,results:Object.entries(approvedHandMatch(id).scores).map(([playerId,score])=>({playerId,score,isAbsent:false}))}));
 const source=buildHandCatalog(matches),model=analyzeHands(source.catalog);
 test("15 matches, 524 hands and official audit totals",()=>{
  assert.equal(source.issues.length,0);assert.ok(source.catalog.every(x=>x.verified));assert.deepEqual(model.counts,{matches:15,hands:524,winHands:467,wins:470,self:275,discard:195,draw:57,double:3,gross:6056,eat:5050,eaten:5050,adjustment:1});

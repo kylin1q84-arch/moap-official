@@ -7,11 +7,11 @@
   <title>MOAP｜五人麻将数据系统</title>
   <meta name="description" content="MOAP 五人麻将数据系统 · 实时分析，记录牌局、牌手表现、历史纪录与对位数据。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061411'/%3E%3Cpath d='M16 46V18h7l9 13 9-13h7v28h-7V29l-9 13-9-13v17z' fill='%23f2d990'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/style.css?v=5.12.5">
-  <link rel="stylesheet" href="/season-race.css?v=5.12.5">
-  <link rel="stylesheet" href="/scoring-transparency.css?v=5.12.5">
-  <link rel="stylesheet" href="/experience.css?v=5.12.5">
-  <link rel="stylesheet" href="/hand-analysis.css?v=5.12.5">
+  <link rel="stylesheet" href="/style.css?v=5.12.6">
+  <link rel="stylesheet" href="/season-race.css?v=5.12.6">
+  <link rel="stylesheet" href="/scoring-transparency.css?v=5.12.6">
+  <link rel="stylesheet" href="/experience.css?v=5.12.6">
+  <link rel="stylesheet" href="/hand-analysis.css?v=5.12.6">
 </head>
 <body>
 
@@ -41,7 +41,7 @@
   <div class="layout">
     <aside class="sidebar">
       <nav id="sidebarNav"></nav>
-      <div class="side-footer"><span><i aria-hidden="true"></i>SUPABASE · 云端数据</span><small>MOAP v5.12.5</small></div>
+      <div class="side-footer"><span><i aria-hidden="true"></i>SUPABASE · 云端数据</span><small>MOAP v5.12.6</small></div>
     </aside>
 
     <main>
@@ -240,6 +240,7 @@
             <section class="entry-step entry-step-metadata" aria-labelledby="entryMetadataTitle">
               <div class="entry-step-label"><span>步骤 01</span><small>基础信息</small></div>
               <div class="entry-section-head"><div><h3 id="entryMetadataTitle">场次信息</h3><small>确认赛季、日期、类型与场地</small></div></div>
+              <button class="btn utility" id="entryConfirmed81Btn" type="button" hidden>载入第81场已核对成绩</button>
               <div class="entry-fields">
                 <label>赛季<select id="entrySeason"><option>S3</option><option>S4</option></select></label>
                 <label>比赛日期<input type="date" id="entryDate"></label>
@@ -381,6 +382,6 @@
 <div class="toast" id="toast"></div>
 
 
-  <script type="module" src="/app.js?v=5.12.5"></script>
+  <script type="module" src="/app.js?v=5.12.6"></script>
 </body>
 </html>
