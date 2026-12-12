@@ -260,7 +260,7 @@ export const REGISTERED_FAN_VALUES=Object.freeze({"三色同顺":2});
 export function calculateHandSettlement(archive){
  const ids=Object.keys(archive.officialScores);
  const is67=archive.matchId==="MOAP0067",is68=archive.matchId==="MOAP0068",is69=archive.matchId==="MOAP0069",is70=archive.matchId==="MOAP0070",is71=archive.matchId==="MOAP0071";
- const isNew=["MOAP0072","MOAP0073","MOAP0074","MOAP0075","MOAP0076","MOAP0077","MOAP0078","MOAP0079","MOAP0080"].includes(archive.matchId)&&Array.isArray(archive.events);
+ const isNew=["MOAP0072","MOAP0073","MOAP0074","MOAP0075","MOAP0076","MOAP0077","MOAP0078","MOAP0079","MOAP0080","MOAP0081"].includes(archive.matchId)&&Array.isArray(archive.events);
  if(!isNew&&!is67&&!is68&&!is69&&!is70&&!is71&&archive.matchId!=="MOAP0066")return null;
  const eventTable=isNew?archive.events:is71?EVENTS71:is70?EVENTS70:is69?EVENTS69:is68?EVENTS68:is67?EVENTS67:EVENTS, expectedHands=isNew?archive.events.length:is71?33:is70?33:is69?31:is68?33:is67?37:30, expectedIds=isNew?Object.keys(archive.officialScores).length:is71||is70||is69||is68||is67?4:5;
  const matrix=new Map(ids.flatMap(a=>ids.filter(b=>b!==a).map(b=>[key(a,b),0])));
