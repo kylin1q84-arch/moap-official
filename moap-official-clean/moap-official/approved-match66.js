@@ -438,7 +438,7 @@ const LATE_EXPECTED=Object.freeze({
       ]
     ]
   ],
-  "MOAP0081": [37,334,378,[[0,-8,9,13],[8,0,46,40],[-9,-46,0,12],[-13,-40,-12,0]]]
+  "MOAP0081": [37,341,378,[[0,-6,13,13],[6,0,46,39],[-13,-46,0,12],[-13,-39,-12,0]]]
 });
 
 export function approvedLateMatch(id){
@@ -458,7 +458,8 @@ export function applyApprovedLateMatches(db){
   const matches=target=>directions.length===target.length&&target.every(t=>directions.filter(r=>r.from_player_id===t.fromPlayerId&&r.to_player_id===t.toPlayerId&&Number(r.points)===t.points).length===1);
   const old=sameApprovedScores(rows,archive.officialScores,absent)&&matches(archive.officialDirections);
   const current=sameApprovedScores(rows,approved.scores,absent)&&matches(approved.netDirections);
-  if(!old&&!current)continue;
+  const prior=id==="MOAP0081"&&sameApprovedScores(rows,archive.priorConfirmedScores,absent)&&matches(archive.priorConfirmedDirections);
+  if(!old&&!current&&!prior)continue;
   const mvp=Object.entries(approved.scores).sort((a,b)=>b[1]-a[1])[0][0];
   db=applyNewLedger(db,m,approved,mvp);
   if(id==="MOAP0081")db={...db,matches:db.matches.map(row=>row.id===id?{...row,venue:MATCH81_VENUE}:row)};
