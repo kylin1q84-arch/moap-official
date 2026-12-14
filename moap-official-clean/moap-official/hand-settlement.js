@@ -279,6 +279,10 @@ export function calculateHandSettlement(archive){
   if(events&&active.length===4)for(const event of events){
    const isWin=event.kind==="胡牌",recipient=isWin?(event.recipient??h.winnerId):event.recipient;
    if(isWin&&event.fans.some(f=>Object.hasOwn(REGISTERED_FAN_VALUES,displayFanName(f.name))&&f.fans!==REGISTERED_FAN_VALUES[displayFanName(f.name)])){handIssues.push("三色同顺必须按2番结算");continue;}
+   if(isWin){const names=event.fans.map(f=>displayFanName(f.name).replace(/（副番）|\(副番\)/g,""));const method=event.method??h.method;
+    if(method==="discard"&&names.includes("屁胡")){handIssues.push("屁胡仅允许自摸");continue;}
+    if(names.includes("七小对")&&names.includes("门前清")){handIssues.push("七小对不另计门前清");continue;}
+   }
    const fans=isWin?event.fans.reduce((sum,f)=>sum+f.fans,0):null;
    const unit=isWin?fans:event.kind==="明杠"?event.count:event.kind==="暗杠"?2*event.count:event.kind==="花牌"?event.count-3:1;
    const method=event.method??h.method;
