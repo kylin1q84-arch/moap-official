@@ -259,32 +259,7 @@ const source={
   ],
   "81": [
   "CGWS",
-  [
-    [
-      0,
-      -8,
-      9,
-      13
-    ],
-    [
-      8,
-      0,
-      46,
-      40
-    ],
-    [
-      -9,
-      -46,
-      0,
-      12
-    ],
-    [
-      -13,
-      -40,
-      -12,
-      0
-    ]
-  ],
+  [[0,-6,13,13],[6,0,46,39],[-13,-46,0,12],[-13,-39,-12,0]],
   "SH4 WK1 GPWa+m1+b1|升哥四朵花 韬骏一个全明杠 阿鬼点韬骏小三元小清对对胡\nCH5 SUp+z|陈丰五朵花 升哥屁胡\nWPSd|韬骏点升哥清龙\nCH4 GUp+z|陈丰四朵花 阿鬼屁胡\nWPCd|韬骏点陈丰清龙\nSPCk|升哥点陈丰七小对\nGUp+z|阿鬼屁胡\nCH4 CPSq+d1|陈丰四朵花 陈丰点升哥大清清龙\nGPWd|阿鬼点韬骏清龙\nSPCk|升哥又点陈丰七小对\nCPSd|陈丰点升哥清龙\nWH5 GK1 SA1 SK1 SPWm|韬骏五朵花 阿鬼一个全明杠 升哥一个暗杠 一个全明杠 升哥点韬骏小清\nCK1 WPGm|陈丰一个全明杠 韬骏点阿鬼小清\nWPSm|韬骏点升哥小清\nWK1 WDC GUk+z|韬骏一个全明杠 韬骏点陈丰一个杠 阿鬼七小对自摸\nSPCm|升哥点陈丰小清\nWK1 CUp+z|韬骏一个全明杠 陈丰屁胡\nCK1 GA1 CPGm+j|陈丰一个全明杠 阿鬼一个暗杠 陈丰点阿鬼小清金钩钩\nGUp+z|阿鬼又屁胡\nCUp+z|陈丰屁胡\nWPGm|韬骏点阿鬼小清\nCK1 WPGm|陈丰一个全明杠 韬骏又点阿鬼小清\nCUp+z|陈丰又屁胡\nCH4 WPSm+b1+j|陈丰四朵花 韬骏点升哥小清碰碰胡金钩钩\nGK1 CK1 CH4 SK1 WDC|阿鬼一个全明杠 陈丰一个全明杠 陈丰四朵花  升哥一个全明杠 韬骏点陈丰一个全明杠 流局\nCPSm|陈丰点升哥小清\nCUp+z|陈丰又又屁胡\nCK1|陈丰一个全明杠 流局\nCPGq|陈丰点阿鬼大清\nGH4 CK1 GPSm+b1|阿鬼四朵花 陈丰一个全明杠 阿鬼点升哥小清对对胡\nGUp+h+z|阿鬼门前清屁胡\nSA1 GUd+z|升哥一个暗杠 阿鬼清龙自摸\nWK2 WH4 CK1 WUp+j+z|韬骏两个全明杠 韬骏四朵花 陈丰一个全明杠 韬骏金钩钩屁股\nCUsc+z|陈丰三色同顺屁股自摸\nCUp+h+z|陈丰门前清屁胡\nWK1 GK1 GUx+z|韬骏一个全明杠 阿鬼一个全明杠 阿鬼一色四节高自摸\nGUp+h+z|阿鬼又门前清屁胡"
 ]
 };
@@ -315,6 +290,6 @@ function archive(n,[roster,m,lines]){
   hands.push({number,raw,sitOutId,outcome:w?"win":"draw",winnerId:w?.recipient??null,method:w?.method??null,discarderId:w?.payer??null,pattern:w?.fans.map(f=>f.name).join("、")??"",wins:wins.map(e=>({winnerId:e.recipient,method:e.method,discarderId:e.payer??null})),...(corrections[n]?.[number]?{confirmedCorrection:corrections[n][number]}:{})});
   events.push(es);
  }
- return {matchId,date:n===81?"2026-12-11":null,source:n===81?"用户提供37局原始接龙并确认独立复算结果":"用户原始接龙与正式对位截图；已确认更正及补录另存审计依据",rulesVersion:"老铁门国标麻将番种特供版",pointsPerFan:1,officialScores:Object.fromEntries(ids.map((id,i)=>[id,m[i].reduce((a,b)=>a+b,0)])),officialDirections:ids.flatMap((from,i)=>ids.flatMap((to,j)=>i===j?[]:[{fromPlayerId:from,toPlayerId:to,points:m[i][j]}])),hands,events,calibrations:[]};
+ return {matchId,date:n===81?"2026-12-11":null,source:n===81?"用户提供37局原始接龙及2026-12-14正式净对位截图；未定位差额独立校准":"用户原始接龙与正式对位截图；已确认更正及补录另存审计依据",rulesVersion:"老铁门国标麻将番种特供版",pointsPerFan:1,officialScores:Object.fromEntries(ids.map((id,i)=>[id,m[i].reduce((a,b)=>a+b,0)])),officialDirections:ids.flatMap((from,i)=>ids.flatMap((to,j)=>i===j?[]:[{fromPlayerId:from,toPlayerId:to,points:m[i][j]}])),hands,events,calibrations:n===81?[{"payer":"P003","recipient":"P002","points":2,"kind":"独立调整","audit":"第81场正式对位截图差额，局次未知"},{"payer":"P004","recipient":"P002","points":4,"kind":"独立调整","audit":"第81场正式对位截图差额，局次未知"},{"payer":"P003","recipient":"P005","points":1,"kind":"独立调整","audit":"第81场正式对位截图差额，局次未知"}]:[],...(n===81?{priorConfirmedScores:{P002:14,P003:94,P004:-43,P005:-65},priorConfirmedDirections:[{"fromPlayerId":"P002","toPlayerId":"P003","points":-8},{"fromPlayerId":"P002","toPlayerId":"P004","points":9},{"fromPlayerId":"P002","toPlayerId":"P005","points":13},{"fromPlayerId":"P003","toPlayerId":"P002","points":8},{"fromPlayerId":"P003","toPlayerId":"P004","points":46},{"fromPlayerId":"P003","toPlayerId":"P005","points":40},{"fromPlayerId":"P004","toPlayerId":"P002","points":-9},{"fromPlayerId":"P004","toPlayerId":"P003","points":-46},{"fromPlayerId":"P004","toPlayerId":"P005","points":12},{"fromPlayerId":"P005","toPlayerId":"P002","points":-13},{"fromPlayerId":"P005","toPlayerId":"P003","points":-40},{"fromPlayerId":"P005","toPlayerId":"P004","points":-12}]}:{})};
 }
 export const lateArchives=Object.freeze(Object.fromEntries(Object.entries(source).map(([n,block])=>{const a=archive(Number(n),block);return [a.matchId,a];})));
