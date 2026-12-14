@@ -110,6 +110,7 @@ export function matchHandArchiveHtml(match,rows=[],view="full"){
  ${!dateMatches||!check.settlementVerified?`<p class="hand-note">${!dateMatches?"比赛日期与原档案待核对。":""}${esc(syncNote)}</p>`:""}
  <h4>本场概况</h4><div class="hand-archive-kpis hand-overview-kpis"><div><span>总局数</span><b>${counts.total}</b></div><div><span>胡牌人次</span><b>${counts.self+counts.discard}</b></div><div><span>自摸</span><b>${counts.self}</b></div><div><span>点炮胡</span><b>${counts.discard}</b></div><div><span>流局</span><b>${counts.draw}</b></div>${counts.pending?`<div><span>待核对</span><b>${counts.pending}</b></div>`:""}</div>
  <h4>本场牌手表现</h4><p class="hand-note hand-rate-note">胡牌率按胡牌人次、点炮率按点炮局数除以参与局数；一炮双响计1局、赔付2人次；自摸占比、点炮胡占比按胡牌人次计算。</p><div class="hand-player-grid">${players.map(playerCard).join("")}</div>
+ ${archive.matchId==="MOAP0081"&&calc?.calibrations?.length?`<p class="hand-note">正式对位差额：陈丰收陈毓圣2分、收吴韬骏4分，陈荣升收陈毓圣1分。计入本场独立调整，不归入未知局次或番种。</p>`:""}
  <h4>${counts.total}局完整记录</h4><div class="hand-log-list" aria-label="逐局胡牌明细">${archive.hands.map(h=>(view==="full"&&full.segments&&(h.number===1||h.number===41)?`<h4>${h.number===1?"上半场 · 40局":"下半场 · 31局"}</h4>`:"")+handCard(h,byNumber.get(h.number))).join("")}</div>
  </section>`;
 }
