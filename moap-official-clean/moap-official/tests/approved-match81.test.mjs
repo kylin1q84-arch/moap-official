@@ -11,16 +11,17 @@ const match={id,status:"official",season_id:"S3",match_date:"2026-12-11",match_t
 const db={matches:[match],results:[{match_id:id,player_id:"P001",score:null,is_absent:true},...Object.entries(scores).map(([player_id,score])=>({match_id:id,player_id,score,is_absent:false}))],matchups:a.officialDirections.map(r=>({match_id:id,from_player_id:r.fromPlayerId,to_player_id:r.toPlayerId,points:r.points}))};
 test("match 81 full approved source ledger",()=>{
  const c=calculateHandSettlement(a),approved=approvedHandMatch(id);
- assert.equal(a.date,"2026-12-11");assert.deepEqual(approved.scores,scores);assert.equal(c.balancedHands,37);assert.ok(c.complete&&c.conservation);assert.equal(c.directions.totalEat,339);assert.equal(c.directions.totalEaten,339);
+ assert.equal(a.date,"2026-12-11");assert.deepEqual(approved.scores,scores);assert.equal(c.balancedHands,37);assert.ok(c.complete&&c.conservation);assert.equal(c.directions.totalEat,337);assert.equal(c.directions.totalEaten,337);
  assert.deepEqual(c.ids.map(p=>c.ids.map(q=>p===q?0:c.directions.net.get(p+"|"+q))),net);
- assert.equal(c.hands.flatMap(h=>h.transfers).reduce((s,e)=>s+e.points,0),383);
+ assert.equal(c.hands.flatMap(h=>h.transfers).reduce((s,e)=>s+e.points,0),385);
  assert.equal(c.hands[0].breakdown.find(e=>e.kind==="胡牌").totalFans,18);
  assert.equal(c.hands[7].breakdown.find(e=>e.kind==="胡牌").totalFans,7);
  assert.equal(c.hands[24].breakdown.find(e=>e.kind==="单点杠").points,1);
  assert.equal(c.hands[33].breakdown.find(e=>e.kind==="胡牌").totalFans,3);
  assert.equal(c.hands[35].breakdown.find(e=>e.kind==="胡牌").totalFans,13);
  assert.equal(a.calibrations.length,0);assert.deepEqual(Object.fromEntries(c.ids.map(id=>[id,c.hands.reduce((n,h)=>n+h.scores[id],0)])),scores);
- for(const [n,fan] of [[5,2],[16,5],[20,4],[30,3]]){assert.equal(c.hands[n-1].breakdown.find(e=>e.kind==="胡牌").totalFans,fan);assert.ok(a.events[n-1].find(e=>e.kind==="胡牌").audit.includes("用户授权配平"));}
+ assert.deepEqual(c.hands.map(h=>h.breakdown.find(e=>e.kind==="胡牌")?.totalFans??0),[18,2,4,2,4,8,2,7,4,8,4,3,3,3,9,3,2,4,2,2,3,3,2,5,0,3,2,0,6,4,3,5,3,3,3,13,3]);
+ const additions=a.events.flatMap((es,i)=>es.filter(e=>e.audit?.includes("用户授权杠牌配平")).map(e=>[i+1,e.kind,e.recipient,e.payer]));assert.deepEqual(additions,[[5,"单点杠","P002","P004"],[10,"单点杠","P002","P003"],[16,"单点杠","P002","P004"],[21,"单点杠","P002","P004"],[26,"单点杠","P002","P003"],[28,"单点杠","P002","P004"],[30,"单点杠","P005","P003"]]);
  assert.equal(a.hands[4].raw,"韬骏点陈丰清龙");assert.equal(a.hands[29].raw,"阿鬼四朵花 陈丰一个全明杠 阿鬼点升哥小清对对胡");
 });
 test("cloud result linking is guarded, idempotent, and does not create a match",()=>{
@@ -38,7 +39,7 @@ test("cloud result linking is guarded, idempotent, and does not create a match",
 test("new technical archive counts only after exact cloud settlement is verified",()=>{
  const rows=Object.keys(HAND_ARCHIVES).map(matchId=>({matchId,season:"S3",date:matchId===id?a.date:"2026-11-30",status:"official",isSplitSession:matchId==="MOAP0073",approvedHandSettlement:true,results:Object.entries(approvedHandMatch(matchId).scores).map(([playerId,score])=>({playerId,score,isAbsent:false}))}));
  const source=buildHandCatalog(rows),model=analyzeHands(source.catalog);assert.equal(source.issues.length,0);assert.equal(source.catalog.length,16);
- assert.deepEqual(model.counts,{matches:16,hands:561,winHands:502,wins:505,self:291,discard:214,draw:59,double:3,gross:6439,eat:5389,eaten:5389,adjustment:1});
+ assert.deepEqual(model.counts,{matches:16,hands:561,winHands:502,wins:505,self:291,discard:214,draw:59,double:3,gross:6441,eat:5387,eaten:5387,adjustment:1});
  assert.deepEqual(model.players.map(p=>[p.id,p.hands,p.wins,p.net]),[["P001",488,89,51],["P002",333,95,207],["P003",513,128,56],["P004",481,125,91],["P005",429,68,-405]]);
  for(const changed of [{date:"2026-12-12"},{approvedHandSettlement:false},{status:"draft"}])assert.equal(buildHandCatalog([{...rows.find(r=>r.matchId===id),...changed}]).catalog.length,15);
  assert.equal(buildHandCatalog([]).catalog.length,15);
