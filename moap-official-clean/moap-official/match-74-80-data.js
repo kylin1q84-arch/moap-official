@@ -259,12 +259,37 @@ const source={
   ],
   "81": [
   "CGWS",
-  [[0,-6,13,13],[6,0,46,39],[-13,-46,0,12],[-13,-39,-12,0]],
-  "SH4 WK1 GPWa+m1+b1|升哥四朵花 韬骏一个全明杠 阿鬼点韬骏小三元小清对对胡\nCH5 SUp+z|陈丰五朵花 升哥屁胡\nWPSd|韬骏点升哥清龙\nCH4 GUp+z|陈丰四朵花 阿鬼屁胡\nWPCb|韬骏点陈丰清龙\nSPCk|升哥点陈丰七小对\nGUp+z|阿鬼屁胡\nCH4 CPSq+d1|陈丰四朵花 陈丰点升哥大清清龙\nGPWd|阿鬼点韬骏清龙\nSPCk|升哥又点陈丰七小对\nCPSd|陈丰点升哥清龙\nWH5 GK1 SA1 SK1 SPWm|韬骏五朵花 阿鬼一个全明杠 升哥一个暗杠 一个全明杠 升哥点韬骏小清\nCK1 WPGm|陈丰一个全明杠 韬骏点阿鬼小清\nWPSm|韬骏点升哥小清\nWK1 WDC GUk+z|韬骏一个全明杠 韬骏点陈丰一个杠 阿鬼七小对自摸\nSPCm+b1+j|升哥点陈丰小清\nWK1 CUp+z|韬骏一个全明杠 陈丰屁胡\nCK1 GA1 CPGm+j|陈丰一个全明杠 阿鬼一个暗杠 陈丰点阿鬼小清金钩钩\nGUp+z|阿鬼又屁胡\nCUm+z|陈丰屁胡\nWPGm|韬骏点阿鬼小清\nCK1 WPGm|陈丰一个全明杠 韬骏又点阿鬼小清\nCUp+z|陈丰又屁胡\nCH4 WPSm+b1+j|陈丰四朵花 韬骏点升哥小清碰碰胡金钩钩\nGK1 CK1 CH4 SK1 WDC|阿鬼一个全明杠 陈丰一个全明杠 陈丰四朵花  升哥一个全明杠 韬骏点陈丰一个全明杠 流局\nCPSm|陈丰点升哥小清\nCUp+z|陈丰又又屁胡\nCK1|陈丰一个全明杠 流局\nCPGq|陈丰点阿鬼大清\nGH4 CK1 GPSm|阿鬼四朵花 陈丰一个全明杠 阿鬼点升哥小清对对胡\nGUp+h+z|阿鬼门前清屁胡\nSA1 GUd+z|升哥一个暗杠 阿鬼清龙自摸\nWK2 WH4 CK1 WUp+j+z|韬骏两个全明杠 韬骏四朵花 陈丰一个全明杠 韬骏金钩钩屁股\nCUsc+z|陈丰三色同顺屁股自摸\nCUp+h+z|陈丰门前清屁胡\nWK1 GK1 GUx+z|韬骏一个全明杠 阿鬼一个全明杠 阿鬼一色四节高自摸\nGUp+h+z|阿鬼又门前清屁胡"
+  [
+    [
+      0,
+      -6,
+      13,
+      13
+    ],
+    [
+      6,
+      0,
+      46,
+      39
+    ],
+    [
+      -13,
+      -46,
+      0,
+      12
+    ],
+    [
+      -13,
+      -39,
+      -12,
+      0
+    ]
+  ],
+  "SH4 WK1 GPWa+m1+b1|升哥四朵花 韬骏一个全明杠 阿鬼点韬骏小三元小清对对胡\nCH5 SUp+z|陈丰五朵花 升哥屁胡\nWPSd|韬骏点升哥清龙\nCH4 GUp+z|陈丰四朵花 阿鬼屁胡\nCDW WPCd|韬骏点陈丰清龙\nSPCk|升哥点陈丰七小对\nGUp+z|阿鬼屁胡\nCH4 CPSq+d1|陈丰四朵花 陈丰点升哥大清清龙\nGPWd|阿鬼点韬骏清龙\nCDG SPCk|升哥又点陈丰七小对\nCPSd|陈丰点升哥清龙\nWH5 GK1 SA1 SK1 SPWm|韬骏五朵花 阿鬼一个全明杠 升哥一个暗杠 一个全明杠 升哥点韬骏小清\nCK1 WPGm|陈丰一个全明杠 韬骏点阿鬼小清\nWPSm|韬骏点升哥小清\nWK1 WDC GUk+z|韬骏一个全明杠 韬骏点陈丰一个杠 阿鬼七小对自摸\nCDW SPCm|升哥点陈丰小清\nWK1 CUp+z|韬骏一个全明杠 陈丰屁胡\nCK1 GA1 CPGm+j|陈丰一个全明杠 阿鬼一个暗杠 陈丰点阿鬼小清金钩钩\nGUp+z|阿鬼又屁胡\nCUp+z|陈丰屁胡\nCDW WPGm|韬骏点阿鬼小清\nCK1 WPGm|陈丰一个全明杠 韬骏又点阿鬼小清\nCUp+z|陈丰又屁胡\nCH4 WPSm+b1+j|陈丰四朵花 韬骏点升哥小清碰碰胡金钩钩\nGK1 CK1 CH4 SK1 WDC|阿鬼一个全明杠 陈丰一个全明杠 陈丰四朵花  升哥一个全明杠 韬骏点陈丰一个全明杠 流局\nCDG CPSm|陈丰点升哥小清\nCUp+z|陈丰又又屁胡\nCDW CK1|陈丰一个全明杠 流局\nCPGq|陈丰点阿鬼大清\nSDG GH4 CK1 GPSm+b1|阿鬼四朵花 陈丰一个全明杠 阿鬼点升哥小清对对胡\nGUp+h+z|阿鬼门前清屁胡\nSA1 GUd+z|升哥一个暗杠 阿鬼清龙自摸\nWK2 WH4 CK1 WUp+j+z|韬骏两个全明杠 韬骏四朵花 陈丰一个全明杠 韬骏金钩钩屁股\nCUsc+z|陈丰三色同顺屁股自摸\nCUp+h+z|陈丰门前清屁胡\nWK1 GK1 GUx+z|韬骏一个全明杠 阿鬼一个全明杠 阿鬼一色四节高自摸\nGUp+h+z|阿鬼又门前清屁胡"
 ]
 };
 
-const corrections={75:{13:"用户确认混一色自摸4番，不重复计屁胡",16:"用户确认韬骏场外",20:"用户确认阿鬼点炮"},76:{10:"用户确认花龙不另计屁胡",17:"用户指定补录碰碰胡副番1番，人工校准3分"},77:{8:"花龙不重复计屁胡",30:"末尾数字不计分",32:"用户确认老罗一个全明杠",38:"末尾数字不计分"},78:{19:"末尾数字不计分",23:"末尾数字不计分",27:"用户指定补录韬骏全明杠及单点阿鬼杠，共4分",28:"用户确认14番",30:"末尾数字不计分",31:"末尾数字不计分",34:"末尾数字不计分",35:"末尾数字不计分"},79:{1:"用户确认无副番",3:"用户确认老罗胡牌",26:"用户确认无额外副番",31:"用户确认韬骏场外"},80:{9:"用户确认无副番",12:"用户确认无副番",23:"用户确认升哥点炮",28:"用户确认14番"},81:{5:"用户授权配平：清龙4番调整为碰碰胡2番，非原始记录",8:"用户确认清一色清龙7番",16:"用户授权配平：小清增加碰碰胡、金钩钩各1番，非原始记录",20:"用户授权配平：屁胡自摸2番调整为小清自摸4番，非原始记录",25:"用户确认按单点杠1分",30:"用户授权配平：混一色碰碰胡减去碰碰胡副番1番，非原始记录",34:"用户确认三色同顺自摸3番，不重复计屁胡"}};
+const corrections={75:{13:"用户确认混一色自摸4番，不重复计屁胡",16:"用户确认韬骏场外",20:"用户确认阿鬼点炮"},76:{10:"用户确认花龙不另计屁胡",17:"用户指定补录碰碰胡副番1番，人工校准3分"},77:{8:"花龙不重复计屁胡",30:"末尾数字不计分",32:"用户确认老罗一个全明杠",38:"末尾数字不计分"},78:{19:"末尾数字不计分",23:"末尾数字不计分",27:"用户指定补录韬骏全明杠及单点阿鬼杠，共4分",28:"用户确认14番",30:"末尾数字不计分",31:"末尾数字不计分",34:"末尾数字不计分",35:"末尾数字不计分"},79:{1:"用户确认无副番",3:"用户确认老罗胡牌",26:"用户确认无额外副番",31:"用户确认韬骏场外"},80:{9:"用户确认无副番",12:"用户确认无副番",23:"用户确认升哥点炮",28:"用户确认14番"},81:{"5":"用户授权杠牌配平：暂归第5局，陈丰收吴韬骏单点杠1分；非原始接龙","8":"用户确认清一色清龙7番","10":"用户授权杠牌配平：暂归第10局，陈丰收陈毓圣单点杠1分；非原始接龙","16":"用户授权杠牌配平：暂归第16局，陈丰收吴韬骏单点杠1分；非原始接龙","21":"用户授权杠牌配平：暂归第21局，陈丰收吴韬骏单点杠1分；非原始接龙","25":"用户确认按单点杠1分","26":"用户授权杠牌配平：暂归第26局，陈丰收陈毓圣单点杠1分；非原始接龙","28":"用户授权杠牌配平：暂归第28局，陈丰收吴韬骏单点杠1分；非原始接龙","30":"用户授权杠牌配平：暂归第30局，陈荣升收陈毓圣单点杠1分；非原始接龙","34":"用户确认三色同顺自摸3番，不重复计屁胡"}};
 function parseEvent(token){
  const recipient=aliases[token[0]],kind=token[1];
  if(!recipient)throw Error("unknown recipient");
@@ -285,12 +310,12 @@ function archive(n,[roster,m,lines]){
   const es=body.split(" ").map(parseEvent);
   if(n===76&&number===17)es.find(e=>e.kind==="胡牌").audit="用户指定补录碰碰胡副番";
   if(n===78&&number===27)for(const e of es.filter(e=>e.kind!=="胡牌"))e.audit="用户指定补录，非原始接龙";
-  if(n===81&&[5,16,20,30].includes(number))es.find(e=>e.kind==="胡牌").audit=corrections[n][number];
+  if(n===81&&[5,10,16,21,26,28,30].includes(number))es[0].audit=corrections[n][number];
   const wins=es.filter(e=>e.kind==="胡牌");
   const w=wins[0];
   hands.push({number,raw,sitOutId,outcome:w?"win":"draw",winnerId:w?.recipient??null,method:w?.method??null,discarderId:w?.payer??null,pattern:w?.fans.map(f=>f.name).join("、")??"",wins:wins.map(e=>({winnerId:e.recipient,method:e.method,discarderId:e.payer??null})),...(corrections[n]?.[number]?{confirmedCorrection:corrections[n][number]}:{})});
   events.push(es);
  }
- return {matchId,date:n===81?"2026-12-11":null,source:n===81?"用户提供37局原始接龙及2026-12-14正式净对位截图；用户授权番种配平，保留原始接龙":"用户原始接龙与正式对位截图；已确认更正及补录另存审计依据",rulesVersion:"老铁门国标麻将番种特供版",pointsPerFan:1,officialScores:Object.fromEntries(ids.map((id,i)=>[id,m[i].reduce((a,b)=>a+b,0)])),officialDirections:ids.flatMap((from,i)=>ids.flatMap((to,j)=>i===j?[]:[{fromPlayerId:from,toPlayerId:to,points:m[i][j]}])),hands,events,calibrations:[],...(n===81?{priorConfirmedScores:{P002:14,P003:94,P004:-43,P005:-65},priorConfirmedDirections:[{"fromPlayerId":"P002","toPlayerId":"P003","points":-8},{"fromPlayerId":"P002","toPlayerId":"P004","points":9},{"fromPlayerId":"P002","toPlayerId":"P005","points":13},{"fromPlayerId":"P003","toPlayerId":"P002","points":8},{"fromPlayerId":"P003","toPlayerId":"P004","points":46},{"fromPlayerId":"P003","toPlayerId":"P005","points":40},{"fromPlayerId":"P004","toPlayerId":"P002","points":-9},{"fromPlayerId":"P004","toPlayerId":"P003","points":-46},{"fromPlayerId":"P004","toPlayerId":"P005","points":12},{"fromPlayerId":"P005","toPlayerId":"P002","points":-13},{"fromPlayerId":"P005","toPlayerId":"P003","points":-40},{"fromPlayerId":"P005","toPlayerId":"P004","points":-12}]}:{})};
+ return {matchId,date:n===81?"2026-12-11":null,source:n===81?"用户提供37局原始接龙及2026-12-14正式净对位截图；用户授权杠牌配平，暂定局次，保留原始接龙与全部胡牌番种":"用户原始接龙与正式对位截图；已确认更正及补录另存审计依据",rulesVersion:"老铁门国标麻将番种特供版",pointsPerFan:1,officialScores:Object.fromEntries(ids.map((id,i)=>[id,m[i].reduce((a,b)=>a+b,0)])),officialDirections:ids.flatMap((from,i)=>ids.flatMap((to,j)=>i===j?[]:[{fromPlayerId:from,toPlayerId:to,points:m[i][j]}])),hands,events,calibrations:[],...(n===81?{priorConfirmedScores:{P002:14,P003:94,P004:-43,P005:-65},priorConfirmedDirections:[{"fromPlayerId":"P002","toPlayerId":"P003","points":-8},{"fromPlayerId":"P002","toPlayerId":"P004","points":9},{"fromPlayerId":"P002","toPlayerId":"P005","points":13},{"fromPlayerId":"P003","toPlayerId":"P002","points":8},{"fromPlayerId":"P003","toPlayerId":"P004","points":46},{"fromPlayerId":"P003","toPlayerId":"P005","points":40},{"fromPlayerId":"P004","toPlayerId":"P002","points":-9},{"fromPlayerId":"P004","toPlayerId":"P003","points":-46},{"fromPlayerId":"P004","toPlayerId":"P005","points":12},{"fromPlayerId":"P005","toPlayerId":"P002","points":-13},{"fromPlayerId":"P005","toPlayerId":"P003","points":-40},{"fromPlayerId":"P005","toPlayerId":"P004","points":-12}]}:{})};
 }
 export const lateArchives=Object.freeze(Object.fromEntries(Object.entries(source).map(([n,block])=>{const a=archive(Number(n),block);return [a.matchId,a];})));
