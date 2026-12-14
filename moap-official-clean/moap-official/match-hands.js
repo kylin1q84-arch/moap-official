@@ -110,7 +110,7 @@ export function matchHandArchiveHtml(match,rows=[],view="full"){
  ${!dateMatches||!check.settlementVerified?`<p class="hand-note">${!dateMatches?"比赛日期与原档案待核对。":""}${esc(syncNote)}</p>`:""}
  <h4>本场概况</h4><div class="hand-archive-kpis hand-overview-kpis"><div><span>总局数</span><b>${counts.total}</b></div><div><span>胡牌人次</span><b>${counts.self+counts.discard}</b></div><div><span>自摸</span><b>${counts.self}</b></div><div><span>点炮胡</span><b>${counts.discard}</b></div><div><span>流局</span><b>${counts.draw}</b></div>${counts.pending?`<div><span>待核对</span><b>${counts.pending}</b></div>`:""}</div>
  <h4>本场牌手表现</h4><p class="hand-note hand-rate-note">胡牌率按胡牌人次、点炮率按点炮局数除以参与局数；一炮双响计1局、赔付2人次；自摸占比、点炮胡占比按胡牌人次计算。</p><div class="hand-player-grid">${players.map(playerCard).join("")}</div>
- ${archive.matchId==="MOAP0081"&&calc?`<p class="hand-note">原始胡牌番种及流局保留；部分单点杠为正式对位配平的暂定记录。</p>`:""}
+ ${archive.matchId==="MOAP0081"&&calc?`<p class="hand-note">原有胡牌番种不变；第28局胡牌及部分单点杠为正式对位配平的暂定记录，保留原始接龙。</p>`:""}
  <h4>${counts.total}局完整记录</h4><div class="hand-log-list" aria-label="逐局胡牌明细">${archive.hands.map(h=>(view==="full"&&full.segments&&(h.number===1||h.number===41)?`<h4>${h.number===1?"上半场 · 40局":"下半场 · 31局"}</h4>`:"")+handCard(h,byNumber.get(h.number))).join("")}</div>
  </section>`;
 }
