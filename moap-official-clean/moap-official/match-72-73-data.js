@@ -21,7 +21,7 @@ const first=[
 [W,"陈丰一个暗杠，陈丰屁胡，韬骏场外",a(C),fart(C)],
 [C,"升哥一个全明杠，老罗四朵花，老罗点升哥七小对，阿鬼点升哥小清。陈丰场外",k(S),h(L,4),disc(L,S,f(K,8)),disc(G,S,f(M,3))],
 [L,"升哥两个全明杠，韬骏点升哥一个明杠，韬骏屁胡，老罗场外",k(S,2),d(W,S),fart(W)],
-[W,"老罗一个全明杠，阿鬼一个全明杠，陈丰一个全明杠，流局，韬骏场外",k(L),k(G),k(C)],
+[W,"老罗一个全明杠，阿鬼一个全明杠，陈丰一个全明杠，流局，韬骏场外",k(L),k(G),k(C),{...d(C,G),audit:"用户确认补录陈丰收陈毓圣单点杠1分；暂归上半场第11局，非原始接龙"}],
 [W,"陈丰点老罗一个明杠，陈丰屁胡，韬骏场外",d(C,L),fart(C)],
 [C,"升哥点阿鬼七小对，陈丰场外",disc(S,G,f(K,8))],
 [S,"陈丰一个暗杠，韬骏一个全明杠，韬骏杠上屁胡，升哥场外",a(C),k(W),self(W,f(F,1),f(Z,1),f(T,1))],
@@ -134,11 +134,12 @@ function makeArchive(matchId,roster,m,rows,segmentKey=null,calibrations=[]){
  return {matchId,date:null,source:"用户提供原始接龙及正式对位截图；更正与人工校准单独留存",rulesVersion:"老铁门国标麻将番种特供版",pointsPerFan:1,officialScores:scores(roster,m),officialDirections:matrixRows(roster,m),hands,events:rows.map(r=>r.slice(2)),calibrations};
 }
 export const archive72=makeArchive("MOAP0072",[L,C,G,S],[[0,-15,-6,14],[15,0,9,11],[6,-9,0,10],[-14,-11,-10,0]],r72);
-export const peakFirst=makeArchive("MOAP0073",ids,m1,first,"first_half",[{payer:G,recipient:C,points:1,kind:"人工校准",audit:"用户确认上半场陈丰与阿鬼之间1分，未定位到具体手数"}]);
+export const peakFirst=makeArchive("MOAP0073",ids,m1,first,"first_half");
 export const peakSecond=makeArchive("MOAP0073",ids,m2,second,"second_half");
 peakFirst.priorConfirmedScores=scores(ids,priorM1);
 peakFirst.priorConfirmedDirections=matrixRows(ids,priorM1);
 peakFirst.hands[0].confirmedCorrection="用户最新确认恢复三色同顺2番，门前清自摸合计4番；撤销原混一色5番更正";
+peakFirst.hands[10].confirmedCorrection="用户确认补录陈丰收陈毓圣单点杠1分，归入第11局；原始接龙保留";
 peakFirst.hands[24].confirmedCorrection="用户指定补录罗海泓一个全明杠，暂归本局；原始接龙保留";
 peakSecond.hands[6].confirmedCorrection="用户确认采用混一色、碰碰胡、金钩钩5番进行校准，原始记录保留";
 peakSecond.hands[17].confirmedCorrection="门前清屁胡自摸";
