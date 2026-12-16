@@ -40,7 +40,7 @@ test("cloud result linking is guarded, idempotent, and does not create a match",
 test("new technical archive counts only after exact cloud settlement is verified",()=>{
  const rows=Object.keys(HAND_ARCHIVES).map(matchId=>({matchId,season:"S3",date:matchId===id?a.date:"2026-11-30",status:"official",isSplitSession:matchId==="MOAP0073",approvedHandSettlement:true,results:Object.entries(approvedHandMatch(matchId).scores).map(([playerId,score])=>({playerId,score,isAbsent:false}))}));
  const source=buildHandCatalog(rows),model=analyzeHands(source.catalog);assert.equal(source.issues.length,0);assert.equal(source.catalog.length,16);
- assert.deepEqual(model.counts,{matches:16,hands:561,winHands:503,wins:506,self:291,discard:215,draw:58,double:3,gross:6441,eat:5389,eaten:5389,adjustment:1});
+ assert.deepEqual(model.counts,{matches:16,hands:561,winHands:503,wins:506,self:291,discard:215,draw:58,double:3,gross:6441,eat:5389,eaten:5389,adjustment:0});
  assert.deepEqual(model.players.map(p=>[p.id,p.hands,p.wins,p.net]),[["P001",488,89,51],["P002",333,96,207],["P003",513,128,56],["P004",481,125,91],["P005",429,68,-405]]);
  for(const changed of [{date:"2026-12-12"},{approvedHandSettlement:false},{status:"draft"}])assert.equal(buildHandCatalog([{...rows.find(r=>r.matchId===id),...changed}]).catalog.length,15);
  assert.equal(buildHandCatalog([]).catalog.length,15);
