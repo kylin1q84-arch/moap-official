@@ -7,7 +7,7 @@ import {approvedHandMatch} from "../approved-match66.js";
 const matches=Object.keys(HAND_ARCHIVES).filter(id=>id!=="MOAP0081").map(id=>({matchId:id,season:"S3",status:"official",isSplitSession:id==="MOAP0073",approvedHandSettlement:true,results:Object.entries(approvedHandMatch(id).scores).map(([playerId,score])=>({playerId,score,isAbsent:false}))}));
 const source=buildHandCatalog(matches),model=analyzeHands(source.catalog);
 test("15 matches, 524 hands and official audit totals",()=>{
- assert.equal(source.issues.length,0);assert.ok(source.catalog.every(x=>x.verified));assert.deepEqual(model.counts,{matches:15,hands:524,winHands:467,wins:470,self:275,discard:195,draw:57,double:3,gross:6056,eat:5050,eaten:5050,adjustment:1});
+ assert.equal(source.issues.length,0);assert.ok(source.catalog.every(x=>x.verified));assert.deepEqual(model.counts,{matches:15,hands:524,winHands:467,wins:470,self:275,discard:195,draw:57,double:3,gross:6056,eat:5050,eaten:5050,adjustment:0});
  assert.deepEqual(model.players.map(p=>[p.id,p.hands,p.wins,p.net]),[["P001",488,89,51],["P002",296,84,187],["P003",476,117,-35],["P004",444,117,138],["P005",392,63,-341]]);
 });
 test("main fans count once and raw categories reconcile",()=>{
@@ -59,7 +59,7 @@ test("pattern queries and fan bands conserve all win events",()=>{
 });
 test("all 15 trends reconcile hand scores, sitting out and independent calibration",()=>{
  for(const match of source.catalog){const t=buildHandTrend(match);assert.equal(t.points.length,match.calc.hands.length+1);for(const r of t.summaries){assert.equal(r.final+r.adjustment,r.official);assert.equal(r.official,match.calc.totals[r.id]);assert.equal(r.comeback,r.final-r.low);assert.equal(r.lastFive,r.final-t.points[Math.max(0,t.points.length-6)].totals[r.id]);}for(let i=1;i<t.points.length;i++){const p=t.points[i];if(p.sitOutId)assert.equal(p.totals[p.sitOutId],t.points[i-1].totals[p.sitOutId]);}}
- const t=model.trends.MOAP0073;assert.equal(t.summaries.find(x=>x.id==="P002").adjustment,1);assert.equal(t.summaries.find(x=>x.id==="P003").adjustment,-1);
+ const t=model.trends.MOAP0073;assert.ok(t.summaries.every(x=>x.adjustment===0&&x.final===x.official));
 });
 test("31 record types, ties and real discard-hand rates",()=>{
  assert.equal(Object.keys(model.records).length,31);
@@ -247,7 +247,7 @@ test("V5.11.4 pattern ranking hides trivial shares for all patterns and retains 
 });
 
 test("V5.11.5 kong and flower breakdown reconciles confirmed settlement events",()=>{
- const expected={P001:[350,429,127,29,20,7,2,0,0],P002:[219,220,88,21,18,2,1,0,0],P003:[407,388,155,36,27,8,0,1,0],P004:[434,349,125,29,23,3,3,0,0],P005:[311,335,97,23,18,5,0,0,0]};
+ const expected={P001:[350,429,127,29,20,7,2,0,0],P002:[220,220,88,21,18,2,1,0,0],P003:[407,389,155,36,27,8,0,1,0],P004:[434,349,125,29,23,3,3,0,0],P005:[311,335,97,23,18,5,0,0,0]};
  for(const p of model.players){assert.deepEqual([p.kongIncome,p.kongExpense,p.flowers,p.channels["花牌"].count,...[4,5,6,7,8].map(n=>p.flowerCounts[n])],expected[p.id]);assert.equal(p.kongIncome-p.kongExpense,p.kongNet);assert.equal(Object.values(p.flowerCounts).reduce((n,c)=>n+c,0),p.channels["花牌"].count);assert.equal(Object.entries(p.flowerCounts).reduce((n,[k,c])=>n+Number(k)*c,0),p.flowers);}
  assert.equal(model.players.reduce((n,p)=>n+p.flowers,0),592);assert.equal(model.players.reduce((n,p)=>n+p.channels["花牌"].count,0),138);assert.deepEqual([4,5,6,7,8].map(k=>model.players.reduce((n,p)=>n+p.flowerCounts[k],0)),[106,25,6,1,0]);
  for(const match of source.catalog){const filtered=analyzeHands(source.catalog,{match:match.id});for(const p of filtered.players){const events=match.calc.hands.flatMap(h=>h.breakdown).filter(e=>e.kind==="花牌"&&e.recipient===p.id);for(const size of [4,5,6,7,8])assert.equal(p.flowerCounts[size],events.filter(e=>e.count===size).length);}}
