@@ -129,9 +129,6 @@ function rankRows(rows, criteria) {
 
 const H003_RANK_CRITERIA = [
     { key: "mvpStars", dir: "desc", label: "累计MVP星数", unit: "星" },
-    { key: "fiveStarMvps", dir: "desc", label: "五星MVP次数", unit: "次" },
-    { key: "fourPlusMvps", dir: "desc", label: "四星及以上MVP次数", unit: "次" },
-    { key: "threePlusMvps", dir: "desc", label: "三星及以上MVP次数", unit: "次" },
     { key: "mvps", dir: "desc", label: "MVP总次数", unit: "次" },
     { key: "mvpTotal", dir: "desc", label: "MVP场次累计积分", unit: "分" },
     { key: "mvpRate", dir: "desc", label: "MVP率", unit: "%" }
