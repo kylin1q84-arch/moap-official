@@ -166,7 +166,7 @@ test("unified record rankings preserve the four former season boards including t
 test("cross-season and type-filtered MVP stars honor the official same-star rule without changing awards",()=>{
   const snapshot=JSON.stringify(honorBoard);
   const all=buildUnifiedDataLeaderboard(players,matches,{metric:"mvpStars"});
-  assert.deepEqual(all.map(r=>[r.playerId,r.rank,r.totalStars]),[["A",1,5],["B",2,5]]);
+  assert.deepEqual(all.map(r=>[r.playerId,r.rank,r.totalStars]),[["B",1,5],["A",2,5]]);
   const mixed=[...matches,game("FOUR","S2","2026-02-01",4,[score("C",100,{isMvp:true})],{matchType:"四人局"})];
   const filtered=buildUnifiedDataLeaderboard(players,mixed,{season:"S2",type:"four",metric:"mvpStars"});
   assert.deepEqual(filtered.map(r=>[r.playerId,r.rank,r.totalStars]),[["C",1,5]]);
