@@ -1,5 +1,5 @@
 export const CORE_HONOR_IDS = new Set(["H001", "H002", "H003"]);
-export const OFFICIAL_HONOR_IDS = new Set(["H001", "H002", "H003", "H004"]);
+export const OFFICIAL_HONOR_IDS = new Set(["H001", "H002", "H003"]);
 export const HONOR_CATALOG = [
   {
     honorId:"H001", name:"MOAP赛季总冠军",

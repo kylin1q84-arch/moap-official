@@ -389,7 +389,7 @@ export async function openPlayerCompare(data, { playerId, sourceLabel, canOpen, 
       <p class="pc-muted" data-pc="shared-status" hidden></p><dl class="pc-shared"></dl>
       <h4 class="pc-precise-title">精准对位</h4><div data-pc="precise"></div>
     </section>
-    <section class="pc-section"><h3>荣誉与历史档案</h3><h4>官方荣誉对比</h4><p class="pc-muted">荣誉按赛季全量统计，不随人数及赛制筛选；进行中赛季的H001、H003暂列结果不计入已获荣誉；H002在唯一正式巅峰赛结束后计入；H004仅列已确认自然月。</p>
+    <section class="pc-section"><h3>荣誉与历史档案</h3><h4>官方荣誉对比</h4><p class="pc-muted">荣誉按赛季全量统计，不随人数及赛制筛选；进行中赛季的H001、H003暂列结果不计入已获荣誉；H002在唯一正式巅峰赛结束后计入；历史月最佳仅作已停评档案展示，不计官方荣誉。</p>
       <div class="pc-compare-head"><strong class="pc-a">A 方</strong><strong class="pc-b">B 方</strong></div><dl data-pc="honors"></dl>
       <details class="pc-archive"><summary>赛季表现对比</summary><p class="pc-muted">按筛选范围统计，四人场及五人轮换场分别显示累计／场均积分。</p><div class="pc-table-wrap" tabindex="0" role="region" aria-label="赛季表现对比表格"><table data-pc="season-table"><thead><tr>${["赛季","牌手","累计积分","场均积分","MVP","正分率","四人场","五人轮换场"].map(label=>`<th scope="col">${label}</th>`).join("")}</tr></thead></table></div></details>
       <details class="pc-archive"><summary>逐场交锋明细</summary><div class="pc-section-head pc-detail-head"><h4>共同参赛牌局</h4><div class="pc-filters"><label>明细筛选<select data-pc="outcome">${sharedFilters.map(([key,label])=>`<option value="${key}">${label}</option>`).join("")}</select></label></div></div>
@@ -450,7 +450,7 @@ export async function openPlayerCompare(data, { playerId, sourceLabel, canOpen, 
       get("efficiency").innerHTML = renderStrength(efficiency);
       const archiveHonors = [...honors];
       if (model.monthlyHonors) {
-        archiveHonors.push(comparisonRow(monthlyHonor.name, model.monthlyHonors.map(months => months.length), number,
+        archiveHonors.push(comparisonRow("历史月最佳（已停评）", model.monthlyHonors.map(months => months.length), number,
           model.monthlyHonors.map(months => months.join("、") || "暂无已确认月份")));
       }
       get("honors").innerHTML = renderStrength(archiveHonors);

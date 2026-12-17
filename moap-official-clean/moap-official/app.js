@@ -21,13 +21,7 @@ import { correctSourceData } from "./source-data-corrections.js";
 import { applyApprovedMatch66, applyApprovedMatch67, applyApprovedMatch68, applyApprovedMatch69, applyApprovedMatch70, applyApprovedMatch71, applyApprovedMatch72, applyApprovedMatch73, applyApprovedLateMatches, confirmedMatch81Draft } from "./approved-match66.js";
 import { canonicalizeMatchIds } from "./match-id.js";
 import { matchFormatKey, matchFormatLabel, matchTypeLabel, filterMatchesByFormat } from "./match-format.js?v=4.8.1-format-filters";
-let monthlyHonorSupport;
-const monthlyHonorReady = Promise.all([
-  import("./monthly-honor-engine.js?v=h004-v2-five-criteria"),
-  import("./monthly-honor-archive.js?v=h004-v2-2026-12-11"),
-]).then(([engine, archive]) => {
-  monthlyHonorSupport = { ...engine, confirmations: archive.MONTHLY_HONOR_CONFIRMATIONS };
-}).catch(error => console.error("H004 support could not be loaded", error));
+import { MONTHLY_HONOR_CONFIRMATIONS } from "./monthly-honor-archive.js";
 // Keep semantic icon markup local to the application module so the production
 // deployment remains resilient even when static module assets are edge-cached
 // independently of app.js.
@@ -172,22 +166,11 @@ function officialHonorRanking(players,stats){
     return {...row,rank};
   });
 }
-function mergeMonthlyHonorSystem(system, players, matches, sourceOptions = {}){
-  if (!monthlyHonorSupport) return system;
-  try {
-    const monthly = monthlyHonorSupport.calculateMonthlyHonorSystem(players, matches, {
-      ...sourceOptions,
-      sourceStatuses: sourceOptions.source === "cloud"
-        ? monthlyHonorSupport.monthlyHonorSourceStatuses(sourceOptions.sourceMatches, matches) : undefined,
-      confirmations: monthlyHonorSupport.confirmations,
-    });
-    const honors = Object.fromEntries(players.map(({ playerId }) =>
-      [playerId, [...(system.honors[playerId] || []), ...(monthly.honors[playerId] || [])]]));
-    return { ...system, honors, board: [...system.board, ...monthly.board] };
-  } catch (error) {
-    console.error("H004 calculation could not be loaded", error);
-    return system;
-  }
+function mergeMonthlyHonorSystem(system, players, matches){
+  // Frozen confirmed historical records only; no new monthly awards are calculated.
+  const archive=Object.entries(MONTHLY_HONOR_CONFIRMATIONS).filter(([month,r])=>r.winnerId&&r.confirmedAt&&matches.some(m=>String(m.date).slice(0,7)===month));
+  const honors=Object.fromEntries(players.map(({playerId})=>[playerId,[...(system.honors[playerId]||[]),...archive.filter(([,r])=>r.winnerId===playerId).map(([scope,r])=>({honorId:"H004",scope,name:"历史月最佳（已停评）",status:"OFFICIAL_AWARDED",details:{confirmationDate:r.confirmedAt}}))]]));
+  return {...system,honors};
 }
 function applyAnalyticsToState(target){
   if(!target?.players || !target?.matches)return target;
@@ -476,7 +459,6 @@ async function readCloudData(){
     })
   ));
   if(!players.length||!matches.length||!results.length)throw new Error("云端未返回完整核心数据，请检查公开读取权限");
-  await monthlyHonorReady;
   const nextState=buildLiveState({players,seasons,matches,results,awards,versions,matchups});
   const draft=appBooted?captureEntryDraft():null;
   state=nextState;
@@ -941,27 +923,7 @@ function monthLabel(month){
   if(!/^\d{4}-\d{2}$/.test(String(month)))return month||"—";
   const [y,m]=month.split("-");return `${y}年${Number(m)}月`;
 }
-function monthlyHonorPanelHtml(award,month){
-  if(award?.status==="INSUFFICIENT_MATCHES"){
-    const title=award.details?.monthClosed?"本月不参与评选":"本月尚未开始评选";
-    return `<section class="monthly-honor-panel"><div class="monthly-hero monthly-honor-hero"><div><span>H004 · ${escapeHtml(monthLabel(month))}</span><h4>MOAP月最佳牌手 · ${title}</h4><p>${escapeHtml(award.summary)}</p></div></div></section>`;
-  }
-  const ranking=award?.details?.ranking||[];
-  const leaders=ranking.filter(row=>row.rank===1);
-  const official=award?.status==="OFFICIAL_AWARDED";
-  const notAwarded=award?.status==="NOT_AWARDED";
-  const primary=leaders[0]||null;
-  const metrics=primary?.metrics||{};
-  const names=official?(award?.winners||[]):notAwarded?[]:leaders.map(row=>row.player);
-  const statusLabel=!award?"暂无评选数据":official?"正式获奖":notAwarded?"本月不颁发":award?.status==="DATA_REVIEW"?"数据待核验"
-    :award?.status==="PENDING_CONFIRMATION"?"等待正式确认":names.length?(leaders.length>1?"实时并列暂列":"实时暂列第一"):"等待有效月资格";
-  const title=names.length?names.join(" / "):notAwarded?"本月无获奖者":"暂无符合资格的牌手";
-  const summary=award?.summary||"本月暂无可用的H004评选数据。";
-  const topHtml=ranking.map(row=>{const m=row.metrics||{};return `<div class="monthly-honor-top-row"><span class="rank">#${row.rank}</span><strong>${escapeHtml(row.player)}</strong><b>${Number(m.starEfficiency||0).toFixed(2)}星/场</b><small>${Number(m.totalStars||0)}星 · ${Number(m.games||0)}场</small></div>`;}).join("");
-  const stats=primary?`<div class="monthly-honor-kpis"><div><span>有效参赛</span><b>${Number(metrics.games||0)}场</b></div><div><span>MVP累计星数</span><b>${Number(metrics.totalStars||0)}★</b></div><div><span>MVP次数</span><b>${Number(metrics.mvpCount||0)}次</b></div><div><span>MVP场次累计积分</span><b>${fmtScore(metrics.mvpPoints||0)}</b></div><div><span>场均积分</span><b>${fmtAvg(metrics.average)}</b></div></div>`:"";
-  const top=topHtml?`<div class="monthly-honor-top"><h4>H004评选排名</h4>${topHtml}</div>`:"";
-  return `<section class="monthly-honor-panel"><div class="monthly-hero monthly-honor-hero"><div><span>H004 · ${escapeHtml(monthLabel(month))} · ${escapeHtml(statusLabel)}</span><h4>MOAP月最佳牌手 · ${escapeHtml(title)}</h4><p>${escapeHtml(summary)}</p></div><b>${primary?Number(metrics.starEfficiency||0).toFixed(2):"—"}<small>星/场</small></b></div>${stats}${top}</section>`;
-}
+
 function monthlyRankChange(before,after){
   if(after==null)return before==null?"—":"#"+before+" → —";
   if(before==null)return "新入榜 #"+after;
@@ -975,15 +937,16 @@ function renderMonthlyReport(){
   const holder=$("#monthlyReport"),month=monthlyReportMonth;
   const brief=monthlyBriefCache.get(state,month,()=>buildMonthlyBrief(state.players||[],state.goatMatches||[],state.honors||{},month,state.recordMatchups??state.matchups??[]));
   if(!brief){holder.innerHTML='<div class="empty">该月份暂无正式场次。</div>';return;}
-  const award=(state.honorBoard||[]).find(item=>item.honorId==="H004"&&item.scope===month);
+  const archived=MONTHLY_HONOR_CONFIRMATIONS[month];
+  const archivedWinner=archived?.winnerId?(state.players||[]).find(p=>p.playerId===archived.winnerId):null;
   const standingRows=brief.standings.map(r=>`<tr><td><span class="rank ${r.rank===1?"top":""}">${r.rank??"—"}</span></td><td>${escapeHtml(r.player)}</td><td>${r.games}</td><td class="${r.games?scoreClass(r.total):""}">${r.games?fmtScore(r.total):"—"}</td><td>${fmtAvg(r.average)}</td><td>${r.seasonChanges.map(s=>`<span class="monthly-season-change">${escapeHtml(s.season)} · ${escapeHtml(monthlyRankChange(s.before,s.after))}</span>`).join("")||"—"}</td></tr>`).join("");
   const fmtIndex=n=>n==null?"—":Number(n).toFixed(1);
   const rankText=r=>r==null?"暂定":"#"+r;
   const goatRows=brief.goatRows.map(r=>`<tr><td>${escapeHtml(r.player)}</td><td>${fmtIndex(r.startIndex)}</td><td><b>${fmtIndex(r.endIndex)}</b></td><td class="${r.change==null?"":scoreClass(r.change)}">${r.change==null?"—":(r.change>0?"+":"")+r.change.toFixed(1)}</td><td>${escapeHtml(r.startGames===0&&r.endGames===0?"—":r.startRank==null&&r.endRank==null?"暂定":r.endRank==null?rankText(r.startRank)+" → 暂定":monthlyRankChange(r.startRank,r.endRank))}</td></tr>`).join("");
   const events=brief.events.map(e=>`<span><b>${escapeHtml(e.type)}</b> · ${escapeHtml(e.players)} · ${escapeHtml(e.name)} ${escapeHtml(e.value)} <small>${escapeHtml(e.date)} · <button type="button" class="site-evidence-link" data-site-match="${escapeHtml(e.matchId)}">${escapeHtml(e.matchId)}</button></small></span>`).join("");
-  holder.innerHTML=`${monthlyHonorPanelHtml(award,month)}
+  holder.innerHTML=`${archivedWinner?`<p class="monthly-brief-note">历史档案 · 月最佳（已停评）：${escapeHtml(archivedWinner.name)} · 不计官方荣誉及GOAT</p>`:""}
   <div class="monthly-section monthly-brief-section"><div class="monthly-brief-heading"><h4>月度积分榜</h4><small>正式场次 ${brief.matchCount} 场</small></div><div class="table-scroll"><table><thead><tr><th>排名</th><th>牌手</th><th>场次</th><th>积分</th><th>场均</th><th>赛季排名变化</th></tr></thead><tbody>${standingRows}</tbody></table></div></div>
-  <div class="monthly-section monthly-brief-section"><div class="monthly-brief-heading"><h4>GOAT 月度变化</h4><small>截至 ${escapeHtml(brief.lastDate)}</small></div><div class="table-scroll"><table><thead><tr><th>牌手</th><th>月初</th><th>月末 / 最新</th><th>指数变化</th><th>历史排名变化</th></tr></thead><tbody>${goatRows}</tbody></table></div><p class="monthly-brief-note">按现行 GOAT 规则，以月初前和月内最后一场正式场次为截点回算；仅纳入截点所属月份及以前已正式确认的月最佳，赛季荣誉按截点牌局重新计算。并非当时保存的指数；不足20场不列正式排名。</p></div>
+  <div class="monthly-section monthly-brief-section"><div class="monthly-brief-heading"><h4>GOAT 月度变化</h4><small>截至 ${escapeHtml(brief.lastDate)}</small></div><div class="table-scroll"><table><thead><tr><th>牌手</th><th>月初</th><th>月末 / 最新</th><th>指数变化</th><th>历史排名变化</th></tr></thead><tbody>${goatRows}</tbody></table></div><p class="monthly-brief-note">按现行 GOAT 规则，以月初前和月内最后一场正式场次为截点回算；历史月最佳不计入GOAT，赛季荣誉按截点牌局重新计算。并非当时保存的指数；不足20场不列正式排名。</p></div>
   <div class="monthly-section monthly-brief-section"><div class="monthly-brief-heading"><h4>月度历史事件</h4><small>${brief.events.length} 项纪录动态</small></div>${events?`<details class="monthly-brief-events" ${brief.events.length<=6?"open":""}><summary>查看本月新创造、打破及追平的纪录</summary><div class="monthly-record-list">${events}</div></details>`:'<p class="muted">本月没有新增、打破或追平的官方纪录。</p>'}</div>`;
 }
 function renderOverview(){
@@ -2304,14 +2267,6 @@ async function start(){
   // 先显示认证基线快照，再同步 Supabase 实时数据。
   // 即使网络、API Key 或 RLS 出错，页面也不会再变成空白数据。
   if(!appBooted)boot();
-  const snapshot = state;
-  void monthlyHonorReady.then(() => {
-    if (!monthlyHonorSupport || state !== snapshot) return;
-    const system = mergeMonthlyHonorSystem({ honors: snapshot.honors, board: snapshot.honorBoard }, snapshot.players, snapshot.matches);
-    snapshot.honorBoard = system.board;
-    monthlyBriefCache.clear();seasonHonorCache.clear();
-    if (renderedViews.has("overview")) {renderOverviewSeasonHonors();renderMonthlyReport();}
-  });
 
   const badge=document.querySelector("#accountBadge");
   if(!MOAP_CONFIG.supabaseUrl || !MOAP_CONFIG.supabaseKey){

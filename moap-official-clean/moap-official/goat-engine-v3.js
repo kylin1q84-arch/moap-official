@@ -4,7 +4,7 @@ const num = value => Number.isFinite(Number(value)) ? Number(value) : 0;
 const mean = values => values.length ? values.reduce((a,b)=>a+num(b),0)/values.length : 0;
 const stddev = values => values.length ? Math.sqrt(mean(values.map(value => (num(value)-mean(values))**2))) : 0;
 const seasonNumber = value => Number(String(value || "").replace(/\D/g, "")) || 0;
-const VALID_HONOR_IDS = new Set(["H001","H002","H003","H004"]);
+const VALID_HONOR_IDS = new Set(["H001","H002","H003"]);
 const NEGATIVE_RECORD_IDS = new Set(["HIST_SINGLE_LOW","HIST_MVP_LOW","HIST_SOLO_LOW","HIST_NEG_STREAK","HIST_NEG_STAGE_POINTS"]);
 const S_TIER_IDS = new Set(["HIST_SINGLE_HIGH","HIST_MVP_STREAK","HIST_MVP_STAGE_POINTS"]);
 const A_TIER_IDS = new Set(["HIST_MVP_HIGH","HIST_SOLO_HIGH","HIST_MAX_LEAD","HIST_POS_STREAK","HIST_POS_STAGE_POINTS","HIST_SOLO_STREAK","HIST_SOLO_STAGE_POINTS","HIST_BIG_STAGE_STREAK","HIST_BIG_STAGE_POINTS","HIST_PARTICIPATION_STREAK"]);
@@ -38,7 +38,7 @@ export const GOAT_V3_POLICY = Object.freeze({
   formatMinimumGames: 5,
   performance: Object.freeze({ finishPercentile: 15, relativeScore: 10, nonNegativeRate: 10 }),
   mvp: Object.freeze({ opportunityAdjusted: 10, starQuality: 5, expectedMultiplier: 5 }),
-  honors: Object.freeze({ H001: 1, H003: 1, H002: 0.5, H004: 0.1, scorePerWeightedValue: 4, max: 20 }),
+  honors: Object.freeze({ H001: 1, H003: 1, H002: 0.5, scorePerWeightedValue: 4, max: 20 }),
   records: Object.freeze({ S: 3, A: 2, B: 1, max: 10 }),
   stability: Object.freeze({ validSeasons: 5, attendance: 5, crossSeason: 5, formatAdaptability: 5, noEvidenceNeutral: 2.5 })
 });
@@ -87,13 +87,12 @@ function playerMatchRows(player, matches) {
 
 function honorMetrics(player, honors) {
   const seen = new Set();
-  const counts = { H001:0, H002:0, H003:0, H004:0 };
+  const counts = { H001:0, H002:0, H003:0 };
   for (const award of honors?.[player.playerId] || []) {
     const id = award?.honorId;
     if (!VALID_HONOR_IDS.has(id)) continue;
     const scope = String(award.scope || "").trim();
     if (!scope) continue;
-    if (id === "H004" && (award.status !== "OFFICIAL_AWARDED" || !/^\d{4}-\d{2}$/.test(scope))) continue;
     const key = id + "|" + scope;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -101,8 +100,7 @@ function honorMetrics(player, honors) {
   }
   const weightedValue = counts.H001*GOAT_V3_POLICY.honors.H001
     + counts.H003*GOAT_V3_POLICY.honors.H003
-    + counts.H002*GOAT_V3_POLICY.honors.H002
-    + counts.H004*GOAT_V3_POLICY.honors.H004;
+    + counts.H002*GOAT_V3_POLICY.honors.H002;
   return {
     ...counts,
     officialHonorCount: Object.values(counts).reduce((a,b)=>a+b,0),
@@ -208,7 +206,7 @@ function playerMetrics(player, matches, honors, recordCenter) {
       MVP星级质量:Number(mvp.starQualityScore.toFixed(2))
     }},
     honors:{label:"官方荣誉",score:Number(honorsRaw.score.toFixed(2)),max:20,details:{
-      H001:honorsRaw.H001,H003:honorsRaw.H003,H002:honorsRaw.H002,H004:honorsRaw.H004,
+      H001:honorsRaw.H001,H003:honorsRaw.H003,H002:honorsRaw.H002,
       加权荣誉值:Number(honorsRaw.weightedValue.toFixed(2))
     }},
     records:{label:"官方历史纪录",score:Number(recordsRaw.score.toFixed(2)),max:10,details:{
@@ -252,7 +250,7 @@ export function buildGoatV3System(players,matches,honors={},recordCenter={}) {
     .sort((a,b)=>(a.rank??Infinity)-(b.rank??Infinity)||b.rawGoatIndex-a.rawGoatIndex||String(a.playerId).localeCompare(String(b.playerId)));
   return {
     rows:finalRows,
-    methodology:"GOAT：对局竞技表现35分（平均名次百分位15、单场相对得分10、正分率10（0分计入正分））；MVP个人影响力15分（按每场实际参赛人数调整的MVP机会转化率10、MVP星级质量5）；官方荣誉20分（H001赛季总冠军1.0、H003 MOAP赛季MVP1.0、H002巅峰赛冠军0.5、H004正式月最佳0.1；每个自然月最多计一次，得分=min(20,加权值×4)）；官方历史纪录10分（S/A/B分别3/2/1，封顶10，负向纪录不计）；生涯稳定性20分（有效赛季每季1分、最多5；出勤率5；跨赛季稳定性5；四人/五人场适应5）。正式GOAT排名要求至少20场有效正式比赛；样本不足显示暂定指数。竞技和MVP采用固定分段曲线：原始完成率0%/50%/75%/100%对应得分率0%/75%/95%/100%，中间线性插值；MVP机会以实际次数达到理论次数2倍为原始100%，星级以5星为原始100%。纪录和稳定性不变。不进行牌手间Min-Max标准化。",
+    methodology:"GOAT：对局竞技表现35分（平均名次百分位15、单场相对得分10、正分率10（0分计入正分））；MVP个人影响力15分（按每场实际参赛人数调整的MVP机会转化率10、MVP星级质量5）；官方荣誉20分（H001赛季总冠军1.0、H003 MOAP赛季MVP1.0、H002巅峰赛冠军0.5；历史月最佳不计权，得分=min(20,加权值×4)）；官方历史纪录10分（S/A/B分别3/2/1，封顶10，负向纪录不计）；生涯稳定性20分（有效赛季每季1分、最多5；出勤率5；跨赛季稳定性5；四人/五人场适应5）。正式GOAT排名要求至少20场有效正式比赛；样本不足显示暂定指数。竞技和MVP采用固定分段曲线：原始完成率0%/50%/75%/100%对应得分率0%/75%/95%/100%，中间线性插值；MVP机会以实际次数达到理论次数2倍为原始100%，星级以5星为原始100%。纪录和稳定性不变。不进行牌手间Min-Max标准化。",
     policy:GOAT_V3_POLICY
   };
 }

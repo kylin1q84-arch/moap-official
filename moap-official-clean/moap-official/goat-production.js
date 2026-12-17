@@ -23,10 +23,7 @@ export function buildProductionGoat(players,matches,honors={},_recordCenter={},p
   // GOAT uses only canonical official games; other website metrics remain unchanged.
   const official=matches.filter(m=>m.status==="official"||m.status==null);
   const core=calculateHonorSystem(players,official);
-  const combined=Object.fromEntries(players.map(p=>[p.playerId,[
-    ...(core.honors[p.playerId]||[]),
-    ...(honors[p.playerId]||[]).filter(h=>h.honorId==="H004"&&h.status==="OFFICIAL_AWARDED")
-  ]]));
+  const combined=core.honors;
   const system=buildGoatV3System(players,official,combined,buildRecordCenter(players,official));
   const previousBy=new Map(previousRows.map(r=>[r.playerId,r]));
   return {...system,rows:system.rows.map(row=>{

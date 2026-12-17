@@ -129,7 +129,7 @@ test("a full tie is never awarded and can be archived as no award", () => {
 });
 
 test("VS displays confirmed calendar months once in career mode; season honors remain separate", () => {
-  assert.equal(OFFICIAL_HONOR_IDS.has("H004"), true);
+  assert.equal(OFFICIAL_HONOR_IDS.has("H004"), false);
   assert.equal(CORE_HONOR_IDS.has("H004"), false);
   const official = run(games, { confirmations: policies(games, "A") }).honors.A[0];
   const index = preparePlayerComparison({

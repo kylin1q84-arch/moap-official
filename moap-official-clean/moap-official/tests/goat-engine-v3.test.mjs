@@ -16,7 +16,7 @@ test("the fixed honor weights use the approved hierarchy",()=>{
   assert.equal(GOAT_V3_POLICY.honors.H001,1);
   assert.equal(GOAT_V3_POLICY.honors.H003,1);
   assert.equal(GOAT_V3_POLICY.honors.H002,.5);
-  assert.equal(GOAT_V3_POLICY.honors.H004,.1);
+  assert.equal(GOAT_V3_POLICY.honors.H004,undefined);
   const honors={
     A:[
       {honorId:"H001",scope:"S1"},{honorId:"H003",scope:"S1"},
@@ -29,9 +29,9 @@ test("the fixed honor weights use the approved hierarchy",()=>{
   assert.equal(row.honorRaw.H001,1);
   assert.equal(row.honorRaw.H003,1);
   assert.equal(row.honorRaw.H002,1);
-  assert.equal(row.honorRaw.H004,1);
-  assert.equal(row.honorRaw.weightedValue,2.6);
-  assert.equal(row.breakdown.honors.score,10.4);
+  assert.equal(row.honorRaw.H004,undefined);
+  assert.equal(row.honorRaw.weightedValue,2.5);
+  assert.equal(row.breakdown.honors.score,10);
 });
 
 test("fixed scores do not change when an unrelated player is added",()=>{
@@ -106,7 +106,7 @@ test("season count, cross-season stability and format adaptability use documente
   assert.equal(row.stabilityRaw.formatAdaptabilityScore,2.5);
 });
 
-test("ten monthly honors equal one H001 or H003; two H002 equal one major honor",()=>{
+test("retired monthly honors have no weight; two H002 equal one major honor",()=>{
   const monthlyAwards=Array.from({length:10},(_,i)=>award("H004",`2026-${String(i+1).padStart(2,"0")}`,"OFFICIAL_AWARDED"));
   const roster=[
     {playerId:"A",name:"甲",joinSeason:"S1"},
@@ -121,8 +121,8 @@ test("ten monthly honors equal one H001 or H003; two H002 equal one major honor"
     D:[award("H002","S1"),award("H002","S2")]
   },emptyRecords,roster);
   for(const row of rows){
-    assert.equal(row.honorRaw.weightedValue,1);
-    assert.equal(row.breakdown.honors.score,4);
+    assert.equal(row.honorRaw.weightedValue,row.playerId==="A"?0:1);
+    assert.equal(row.breakdown.honors.score,row.playerId==="A"?0:4);
   }
 });
 
