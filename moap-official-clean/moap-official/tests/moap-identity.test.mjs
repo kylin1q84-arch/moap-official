@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { canonicalizeMatchIds } from "../match-id.js";
-import { calculateHonorSystem } from "../analytics-engine.js";
+import { calculateHonorSystem, rankMvpStarLeaderboard } from "../analytics-engine.js";
 
 const players=[
   {playerId:"P1",name:"甲",joinSeason:"S1"},
@@ -59,4 +59,23 @@ test("H001 and H003 retain their independent criteria",()=>{
     match("MOAP0005",5,10,20)]);
   assert.deepEqual(system.board.find(row=>row.honorId==="H001").winners,["甲"]);
   assert.deepEqual(system.board.find(row=>row.honorId==="H003").winners,["甲"]);
+});
+
+test("H003 compares stars, MVP count, MVP points, then MVP rate; star tiers are descriptive only",()=>{
+ const scoresA=[100,100,100,100],scoresB=[80,80,80,80,80];
+ const entries=scores=>scores.map(score=>({score,isMvp:true}));
+ const rows=(a,b,ga=a.length,gb=b.length)=>[{playerId:"P1",games:ga,entries:entries(a)},{playerId:"P2",games:gb,entries:entries(b)}];
+ let rank=rankMvpStarLeaderboard(rows(scoresA,scoresB));
+ assert.deepEqual(rank.map(r=>[r.playerId,r.mvpStars,r.mvps,r.rank]),[["P2",20,5,1],["P1",20,4,2]]);
+ assert.equal(rank[1].fiveStarMvps,4);assert.equal(rank[0].fourPlusMvps,5);
+ assert.equal(rankMvpStarLeaderboard(rows([100,49],[79,79]))[0].playerId,"P2");
+ assert.equal(rankMvpStarLeaderboard(rows([100],[100],2,1))[0].playerId,"P2");
+ assert.deepEqual(rankMvpStarLeaderboard(rows([100],[100])).map(r=>r.rank),[1,1]);
+ const games=[...scoresA.map(score=>[score,-score]),...scoresB.map(score=>[-score,score])].map(([a,b],i)=>match("MOAP"+String(i+10).padStart(4,"0"),i+1,a,b));
+ const award=calculateHonorSystem(players,games).board.find(r=>r.honorId==="H003");
+ assert.deepEqual(award.winners,["乙"]);assert.equal(award.value,20);assert.equal(award.details.tiebreak.decidedBy,"mvps");
+ assert.deepEqual(award.details.formula.map(x=>x.指标),["累计MVP星数","MVP总次数","MVP场次累计积分","MVP率"]);
+ assert.equal(award.details.ranking.find(r=>r.playerId==="P1").metrics.fiveStar,4);
+ const tied=calculateHonorSystem(players,[match("MOAP0010",1,100,-100),match("MOAP0011",2,-100,100)]).board.find(r=>r.honorId==="H003");
+ assert.equal(tied.status,"PENDING_TIEBREAK");assert.deepEqual(tied.winners,[]);
 });
