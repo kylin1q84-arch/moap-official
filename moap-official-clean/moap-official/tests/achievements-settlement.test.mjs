@@ -33,7 +33,7 @@ const matches=[
 const honors={
   P001:[
     {scope:"S1",honorId:"H001",name:"MOAP赛季总冠军",details:{evidence:[{matchId:"MOAP0001"}]}},
-    {scope:"S1",honorId:"H003",name:"MOAP年度最有价值牌手",details:{evidence:[{matchId:"MOAP0001"}]}}
+    {scope:"S1",honorId:"H003",name:"MOAP赛季MVP",details:{evidence:[{matchId:"MOAP0001"}]}}
   ],
   P002:[{scope:"S1",honorId:"H002",name:"MOAP巅峰赛冠军",details:{evidence:[{matchId:"MOAP0002"}]}}],
   P003:[],P004:[]

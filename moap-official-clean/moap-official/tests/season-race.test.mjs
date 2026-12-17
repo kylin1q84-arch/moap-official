@@ -81,10 +81,10 @@ test("MVP stars and same-star resolution come directly from the official H003 ra
   const mvp = honorBoard.find(row => row.scope === "S2" && row.honorId === "H003");
   const expected = mvp.details.ranking.map(row => ({ playerId: row.playerId, player: row.player, rank: row.rank, ...row.metrics }));
   assert.deepEqual(result.boards.mvpStars, expected);
-  assert.deepEqual(expected.map(row => [row.playerId, row.rank, row.totalStars]), [["A", 1, 5], ["B", 2, 5]]);
+  assert.deepEqual(expected.map(row => [row.playerId, row.rank, row.totalStars]), [["B", 1, 5], ["A", 2, 5]]);
   const entries = result.boards.seasonTotal.find(row => row.playerId === "B").entries;
-  assert.equal(aggregateMvpStars(entries).totalStars, expected[1].totalStars);
-  assert.match(result.honors[2].gapText, /五星MVP次数/);
+  assert.equal(aggregateMvpStars(entries).totalStars, expected[0].totalStars);
+  assert.match(result.honors[2].gapText, /MVP总次数/);
 });
 
 test("three awards preserve source rank, status, and leaders across open and closed seasons", () => {

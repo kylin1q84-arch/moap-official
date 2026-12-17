@@ -129,9 +129,6 @@ function rankRows(rows, criteria) {
 
 const H003_RANK_CRITERIA = [
     { key: "mvpStars", dir: "desc", label: "累计MVP星数", unit: "星" },
-    { key: "fiveStarMvps", dir: "desc", label: "五星MVP次数", unit: "次" },
-    { key: "fourPlusMvps", dir: "desc", label: "四星及以上MVP次数", unit: "次" },
-    { key: "threePlusMvps", dir: "desc", label: "三星及以上MVP次数", unit: "次" },
     { key: "mvps", dir: "desc", label: "MVP总次数", unit: "次" },
     { key: "mvpTotal", dir: "desc", label: "MVP场次累计积分", unit: "分" },
     { key: "mvpRate", dir: "desc", label: "MVP率", unit: "%" }
@@ -501,7 +498,7 @@ function awardTiebreak(result) {
   if (contenders.length <= 1) {
     const summary = result.honorId === "H001"
       ? "本赛季由累计总积分直接决出冠军，未触发同分决胜。"
-      : "本赛季由累计MVP星数直接决出年度最有价值牌手，未触发同星决胜。";
+      : "本赛季由累计MVP星数直接决出MOAP赛季MVP，未触发同星决胜。";
     return { triggered:false, decidedBy:primary.key, decidedLabel:primary.label, candidates:[top.player], summary };
   }
   const originalCandidates = contenders.map(row => row.player);
@@ -799,7 +796,7 @@ function careerAssessment(r){
   if(c.volatility>=35)risks.push(`生涯波动指数${c.volatility.toFixed(1)}，牌局上下限差距较大`);
   if(!risks.length)risks.push('长期数据结构较均衡，主要观察能否继续抬高个人峰值');
   const best=c.bestSeason;
-  const summary=`${c.seasonRange}共出战${c.games}场，累计${c.total>=0?'+':''}${c.total}分，场均${c.average.toFixed(2)}分，正分率${(c.positiveRate*100).toFixed(1)}%，取得${c.mvps}次MVP、${c.explosionCount}场爆发，获得${c.officialHonorCount}次荣誉（赛季总冠军${c.titles}次、巅峰赛冠军${c.peakTitles}次、年度MVP${c.mvAwards}次）。`;
+  const summary=`${c.seasonRange}共出战${c.games}场，累计${c.total>=0?'+':''}${c.total}分，场均${c.average.toFixed(2)}分，正分率${(c.positiveRate*100).toFixed(1)}%，取得${c.mvps}次MVP、${c.explosionCount}场爆发，获得${c.officialHonorCount}次荣誉（赛季总冠军${c.titles}次、巅峰赛冠军${c.peakTitles}次、MOAP赛季MVP${c.mvAwards}次）。`;
   const evaluation=`${r.player}的MOAP生涯定位为“${c.ratingLabel}”，综合评分${c.overallRating}，历史排名第${c.overallRank}。${c.trend}${best?`，其中${best.season}以${best.rating}分成为目前评分最高的单赛季。`:''}${strengths.length?`长期优势主要体现在${strengths.slice(0,3).join('、')}。`:''}`;
   const outlook=c.overallRank<=2?'长期竞技表现领先，后续重点是保持场均输出、MVP效率和稳定性。':c.total>=0?'具备进入长期核心层的基础，提升MVP效率与高分场次将明显拉高综合评分。':'目前仍处于生涯追赶阶段，优先目标是改善累计积分、正分率与赛季稳定性。';
   return {label:c.ratingLabel,summary,evaluation,outlook,strengths,risks};

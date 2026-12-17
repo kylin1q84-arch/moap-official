@@ -18,7 +18,7 @@ const RARITY_LABELS = Object.freeze({
 export const ACHIEVEMENT_CATALOG = Object.freeze([
   {id:"ACH001",title:"赛季之王",category:"official",rarity:"legendary",description:"首次获得 MOAP 赛季总冠军。",icon:"crown-laurel",honorId:"H001"},
   {id:"ACH002",title:"巅峰桂冠",category:"official",rarity:"legendary",description:"首次获得 MOAP 巅峰赛冠军。",icon:"peak-trophy",honorId:"H002"},
-  {id:"ACH003",title:"年度之星",category:"official",rarity:"legendary",description:"首次获得 MOAP 年度最有价值牌手。",icon:"star-crown",honorId:"H003"},
+  {id:"ACH003",title:"年度之星",category:"official",rarity:"legendary",description:"首次获得 MOAP赛季MVP。",icon:"star-crown",honorId:"H003"},
 
   {id:"ACH004",title:"初次登场",category:"career",rarity:"standard",description:"完成 1 场正式 MOAP 牌局。",icon:"flag",metric:"games",target:1},
   {id:"ACH005",title:"渐入佳境",category:"career",rarity:"standard",description:"累计参加 10 场正式牌局。",icon:"milestone",mark:"10",metric:"games",target:10},
