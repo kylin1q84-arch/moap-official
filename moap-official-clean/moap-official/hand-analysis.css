@@ -105,3 +105,15 @@
 .ha-coverage-badge{padding:3px 8px;border:1px solid currentColor;border-radius:7px;font-weight:700;color:var(--ha-gold)}
 .ha-coverage.is-review{border-color:rgba(230,166,85,.65)}.ha-coverage.is-review .ha-coverage-badge{color:#e6ad65}
 .ha-coverage small,.ha-coverage-details{width:100%}.ha-coverage-details{font-size:12px;color:var(--muted);line-height:1.7}.ha-coverage-details summary{cursor:pointer;color:#e6ad65;font-weight:650}.ha-coverage-details ul{padding-left:20px;margin:8px 0 0;overflow-wrap:anywhere}.ha-coverage-details b{color:var(--text)}
+
+/* Three focused leaderboard groups; retain player identity while scrolling. */
+.ha-ranking-groups .ha-toggles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 8px}
+.ha-ranking-groups .ha-toggle{min-width:0;text-align:center;padding:10px 4px;min-height:40px}
+.ha-ranking-hint{display:flex;justify-content:space-between;gap:8px;margin:0 0 6px;color:var(--muted);font-size:11px;line-height:1.5}
+.ha-ranking-hint span{font-size:15px;line-height:1;color:var(--ha-gold)}
+.ha-ranking-scroll{isolation:isolate;scrollbar-width:thin;scrollbar-color:var(--border-gold) transparent;margin-top:0}
+.ha-ranking-scroll th:first-child,.ha-ranking-scroll td:first-child{position:sticky;left:0;z-index:2;background:var(--surface-1);box-shadow:3px 0 7px rgba(0,0,0,.22)}
+.ha-ranking-scroll th.ha-highlight,.ha-ranking-scroll td.ha-highlight{color:var(--ha-gold);background:rgba(215,178,91,.06)}
+.ha-ranking-scroll th.ha-highlight .ha-sort{font-weight:700}
+.ha-ranking-scroll:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+@media(max-width:540px){.ha-ranking-groups .ha-toggles{gap:6px}.ha-ranking-groups .ha-toggle{font-size:13px}.ha-ranking-scroll th,.ha-ranking-scroll td{padding:10px 9px}.ha-ranking-scroll .ha-rank{min-width:15px;margin-right:5px}.ha-ranking-scroll th:first-child,.ha-ranking-scroll td:first-child{padding-left:7px;padding-right:10px}}

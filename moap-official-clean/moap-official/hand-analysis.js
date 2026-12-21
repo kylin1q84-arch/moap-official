@@ -1,5 +1,6 @@
 import { HAND_NAMES,buildHandCatalog,analyzeHands,analyzeFanPatterns,buildFanAtlas,filterFanArchive,buildTechnicalProfile,kongFlowerEvents,buildHandAudit } from "./hand-analysis-engine.js";
-export const DEFAULT_HAND_FILTERS={tab:"overview",season:"all",format:"all",roster:"all",match:"all",player:"all",metric:"winRate",metricGroup:"core",matrix:"count",pairA:"P001",pairB:"P003",patternMode:"main",pattern:"all",fanPage:1,highPage:1,recordGroup:"all",recordMode:"leaders",focusPlayer:"P001",atlasMetric:"count",atlasMode:"main",atlasCategory:"all",archiveScope:"all",archiveMethod:"all",archiveBand:"all",archivePayer:"all",recordTone:"all",atlasView:"all",atlasPlayer:"P001",atlasSort:"count",archiveSort:"default",kongSort:"default",flowerSort:"default",eventPlayer:"all",eventKind:"all",eventPage:1,pairDirection:"all",pairPage:1,recentWindow:"5"};
+export const DEFAULT_HAND_FILTERS={tab:"overview",season:"all",format:"all",roster:"all",match:"all",player:"all",metric:"winRate",metricGroup:"attack",matrix:"count",pairA:"P001",pairB:"P003",patternMode:"main",pattern:"all",fanPage:1,highPage:1,recordGroup:"all",recordMode:"leaders",focusPlayer:"P001",atlasMetric:"count",atlasMode:"main",atlasCategory:"all",archiveScope:"all",archiveMethod:"all",archiveBand:"all",archivePayer:"all",recordTone:"all",atlasView:"all",atlasPlayer:"P001",atlasSort:"count",archiveSort:"default",kongSort:"default",flowerSort:"default",eventPlayer:"all",eventKind:"all",eventPage:1,pairDirection:"all",pairPage:1,recentWindow:"5"};
+export const HAND_METRIC_GROUP_DEFAULTS=Object.freeze({attack:"winRate",defense:"discardRate",efficiency:"per100Net"});
 function createRenderer(names){
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const name=id=>names[id]??HAND_NAMES[id]??id;
@@ -10,7 +11,7 @@ const signed=n=>n>0?"+"+n:String(n);
 const rate=(n,d)=>d?n/d:null;
 const sortPatterns=rows=>[...rows].sort((a,b)=>b.count-a.count||b.points-a.points||a.name.localeCompare(b.name));
 const tabs=[["overview","数据总览"],["fans","番种图鉴"],["deep","胡牌对位"],["records","专项纪录"]];
-const metricDefs=[["hands","参与局数",num],["wins","胡牌次数",num],["winRate","胡牌率",pct],["self","自摸次数",num],["selfRate","自摸占比",pct],["discardWins","点炮胡",num],["discards","点炮人次",num],["discardRate","点炮率",pct],["avgFans","平均番数",decimal],["avgWin","平均胡牌收益",decimal],["avgLoss","次均点炮赔付（人次）",decimal],["highDiscards","高番点炮",num],["eat","实际吃分",num],["eaten","实际被吃分",num],["net","净积分",signed]];
+const metricDefs=[["hands","参与局数",num],["wins","胡牌次数",num],["winRate","胡牌率",pct],["self","自摸次数",num],["selfRate","自摸占比",pct],["discardWins","点炮胡次数",num],["discards","点炮人次",num],["discardRate","点炮率",pct],["avgFans","平均胡牌番数",decimal],["avgWin","平均胡牌收益",decimal],["avgLoss","次均点炮赔付",decimal],["highDiscards","高番点炮人次",num],["eat","实际吃分",num],["eaten","实际被吃分",num],["net","净积分",signed]];
 const recordDefs=[["singleNet","单局最高净积分","分"],["singleLoss","单局最低净积分","分"],["fan","单次最高番数","番"],["matchWins","单场最多胡牌","次"],["matchSelf","单场最多自摸","次"],["matchDiscard","单场最多点炮胡","次"],["winRate","单场最高胡牌率","%"],["lowDiscardRate","单场最低点炮率","%"],["streakWin","连续胡牌","局"],["streakSelf","连续自摸","局"],["streakSafe","连续未点炮","局"],["singleKongFlower","单局最大杠花收益","分"],["matchDark","单场最多暗杠","次"],["matchFlowers","单场最大花牌收益","分"],["double","一炮双响","人"]];
 const panel=(title,desc,html)=>'<section class="ha-panel"><header><h3>'+esc(title)+'</h3><p>'+esc(desc)+'</p></header>'+html+'</section>';
 const empty=(msg="当前筛选暂无有效逐局档案。")=>'<p class="ha-empty">'+esc(msg)+'</p>';
@@ -26,8 +27,13 @@ function bars(rows,total,withPoints=true,ordered=false,mode=null){return rows.le
 const scoreText=n=>n==null?"—":(n>0?"+":"")+n.toFixed(2);
 const newMetrics=[["discardHands","点炮局数",num],["per100Net","每百局净积分",scoreText],["per100Win","每百局胡牌收益",decimal],["per100DiscardLoss","每百局点炮损失",decimal],["per100KongFlower","每百局杠花净收益",scoreText],["discardLoss","点炮损失",num],["selfLoss","被自摸损失",num],["highRate","高番胡牌占比",pct],["winNet","胡牌净收益",signed],["kongFlowerNet","杠花净收益",signed]];
 const metrics=[...metricDefs.map(x=>x[0]==="discards"?["discards","点炮赔付人次",num]:x),...newMetrics];
-const groups={core:["hands","wins","winRate","selfRate","discardRate","net","per100Net"],attack:["wins","winRate","self","selfRate","discardWins","avgFans","avgWin","highRate","per100Win"],defense:["discardHands","discards","discardRate","avgLoss","discardLoss","selfLoss","highDiscards","per100DiscardLoss"],efficiency:["hands","net","per100Net","per100Win","per100DiscardLoss","per100KongFlower","winNet","kongFlowerNet","eat","eaten"]};
-const groupOptions=[["core","综合"],["attack","进攻"],["defense","防守"],["efficiency","效率与收益"]];
+const groups={attack:["hands","wins","winRate","self","selfRate","discardWins","avgFans","highRate","avgWin"],defense:["hands","discardHands","discardRate","discards","discardLoss","avgLoss","selfLoss","highDiscards","per100DiscardLoss"],efficiency:["hands","net","per100Net","eat","eaten","winNet","kongFlowerNet","per100Win","per100KongFlower"]};
+const groupOptions=[["attack","进攻"],["defense","防守"],["efficiency","效率与收益"]];
+const groupDescriptions={
+ attack:"胡牌率＝胡牌人次÷参与局数；自摸占比＝自摸÷胡牌人次；高番为8番及以上。平均胡牌收益为单次胡牌总收入。",
+ defense:"点炮率＝点炮局数÷参与局数。一炮双响计1局点炮、2人次赔付；次均点炮赔付以赔付人次为分母，高番点炮为8番及以上。",
+ efficiency:"净积分＝实际吃分－实际被吃分；胡牌、杠花净收益均为收入减支出。每百局按实际参与局数折算，胡牌收益为总收入。"
+};
 const allRecords=[...recordDefs,["winIncome","单次最高胡牌收益","分"],["singleDiscardLoss","单局最大点炮损失","分"],["matchWinIncome","单场最大胡牌收益","分"],["streakNoWin","连续未胡牌","局"],["comeback","单场最大积分回升","分"],["lead","单场最大领先","分"],["matchPublic","单场最多明杠","次"],["matchHigh","单场最多高番胡牌","次"],["drawdown","单场最大回撤","分"],["reversal","第一名最大逆转","分"],["matchSelfShare","单场最高自摸占比","%"],["matchAvgFans","单场最高平均番数","番"],["matchPer100Net","单场最高每百局净积分","分"],["matchPer100Win","单场最高每百局胡牌收益","分"],["matchPer100KongFlower","单场最高每百局杠花净收益","分"],["endWinDrought","终结最长连续未胡牌","局"]];
 const recordGroups={single:["singleNet","singleLoss","fan","winIncome","singleDiscardLoss"],match:["matchWins","matchSelf","matchDiscard","matchWinIncome","winRate","lowDiscardRate","matchHigh"],streak:["streakWin","streakSelf","streakSafe","streakNoWin"],swing:["comeback","lead","drawdown","reversal"],kong:["singleKongFlower","matchDark","matchFlowers","matchPublic"],special:["double","endWinDrought"],efficiency:["matchSelfShare","matchAvgFans","matchPer100Net","matchPer100Win","matchPer100KongFlower"]};
 const recordGroupOptions=[["all","全部"],["single","单局"],["match","单场与技术"],["streak","连续"],["swing","走势"],["kong","杠花"],["efficiency","效率"],["special","特殊"]];
@@ -36,17 +42,17 @@ const toggles=(attr,options,selected)=>'<div class="ha-toggles">'+options.map(([
 const pageSlice=(rows,page,size=20)=>{const n=Math.max(1,Math.ceil(rows.length/size)),p=Math.min(n,Math.max(1,Number(page)||1));return {items:rows.slice((p-1)*size,p*size),page:p,n};};
 const pager=(key,p,n)=>n>1?'<div class="ha-pager"><button type="button" data-ha-page-key="'+key+'" data-ha-page="'+(p-1)+'" '+(p===1?'disabled':'')+'>上一页</button><span>'+p+' / '+n+'</span><button type="button" data-ha-page-key="'+key+'" data-ha-page="'+(p+1)+'" '+(p===n?'disabled':'')+'>下一页</button></div>':"";
 function overview(m,f){
- const c=m.counts,group=groups[f.metricGroup]??groups.core,sort=group.includes(f.metric)?f.metric:group[0],defs=group.map(k=>metrics.find(x=>x[0]===k));
+ const c=m.counts,groupKey=Object.hasOwn(groups,f.metricGroup)?f.metricGroup:"attack",group=groups[groupKey],sort=group.includes(f.metric)?f.metric:HAND_METRIC_GROUP_DEFAULTS[groupKey],defs=group.map(k=>metrics.find(x=>x[0]===k));
  const rows=m.players.slice().sort((a,b)=>a[sort]==null&&b[sort]==null?a.id.localeCompare(b.id):a[sort]==null?1:b[sort]==null?-1:(lowerBetter.has(sort)?a[sort]-b[sort]:b[sort]-a[sort])||a.id.localeCompare(b.id));
  let rank=0,prev;
- const headers=defs.map(([k,label])=>'<th scope="col" aria-sort="'+(k===sort?(lowerBetter.has(k)?"ascending":"descending"):"none")+'"><button type="button" class="ha-sort" data-ha-sort="'+k+'">'+esc(label)+(k===sort?(lowerBetter.has(k)?" ↑":" ↓"):"")+'</button></th>').join("");
+ const headers=defs.map(([k,label])=>'<th scope="col"'+(k===sort?' class="ha-highlight"':"")+' aria-sort="'+(k===sort?(lowerBetter.has(k)?"ascending":"descending"):"none")+'"><button type="button" class="ha-sort" data-ha-sort="'+k+'">'+esc(label)+(k===sort?(lowerBetter.has(k)?" ↑":" ↓"):"")+'</button></th>').join("");
  const rowHtml=rows.map((p,i)=>{
   if(i===0||p[sort]!==prev)rank=i+1;prev=p[sort];
   return '<tr><td><span class="ha-rank '+(rank===1?"leader":"")+'">'+(p[sort]==null?"—":rank)+'</span>'+esc(name(p.id))+'</td>'+defs.map(([k,,format])=>'<td class="'+(k===sort?"ha-highlight":"")+'">'+esc(format(p[k]))+'</td>').join("")+'</tr>';
  }).join("");
- const ranking='<div class="ha-table-wrap"><table><thead><tr><th scope="col">牌手</th>'+headers+'</tr></thead><tbody>'+rowHtml+'</tbody></table></div>';
+ const ranking='<p class="ha-ranking-hint">点击表头切换排名 · 横向滑动查看更多指标 <span aria-hidden="true">↔</span></p><div class="ha-table-wrap ha-ranking-scroll" tabindex="0" role="region" aria-label="全员技术排行榜，可横向滚动"><table><thead><tr><th scope="col">排名 / 牌手</th>'+headers+'</tr></thead><tbody>'+rowHtml+'</tbody></table></div>';
  const k=kpis([["收录场次",c.matches],["累计局数",c.hands],["胡牌局数",c.winHands],["胡牌人次",c.wins],["实际吃分",c.eat],["自摸",c.self,pct(rate(c.self,c.wins))],["点炮胡",c.discard,pct(rate(c.discard,c.wins))],["流局",c.draw,pct(rate(c.draw,c.hands))]]);
- const rankPanel=panel("全员技术排行榜","胡牌率＝胡牌人次÷参与局数；自摸占比＝自摸÷胡牌人次；点炮率＝点炮局数÷参与局数。一炮双响为1局点炮、2人次赔付。每百局指标用于统一样本比较。",toggles("data-ha-metric-group",groupOptions,f.metricGroup)+ranking);
+ const rankPanel=panel("全员技术排行榜",groupDescriptions[groupKey],'<div class="ha-ranking-groups">'+toggles("data-ha-metric-group",groupOptions,groupKey)+'</div>'+ranking);
  const flowerSizes=[4,5,6,7,8],sumPlayers=fn=>m.players.reduce((n,p)=>n+fn(p),0);
  const sortRows=(key,defs)=>{const fn=defs.find(x=>x[0]===key)?.[2];return fn?[...m.players].sort((a,b)=>fn(b)-fn(a)||a.id.localeCompare(b.id)):m.players;};
  const kongDefs=[["default","默认顺序"],["public","明杠次数",p=>p.channels["全明杠"].count],["dark","暗杠次数",p=>p.channels["暗杠"].count],["single","单点杠次数",p=>p.channels["单点杠"].count],["income","杠牌总收益",p=>p.kongIncome],["expense","杠牌支出",p=>p.kongExpense],["net","杠牌净收益",p=>p.kongNet]];

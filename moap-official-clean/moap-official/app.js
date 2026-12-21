@@ -10,7 +10,7 @@ import { fetchAllRows } from "./cloud-pagination.js";
 import { normalizeSeasonStatuses, applyS3SettlementGate } from "./season-status.js";
 import { buildMatchInsights, matchRecordEvents, matchInsightsHtml } from "./match-insights.js";
 import { getHandArchive, matchHandArchiveHtml } from "./match-hands.js";
-import { buildHandCatalog, handAnalysisHtml, personalHandSummaryHtml, buildHandAudit, DEFAULT_HAND_FILTERS } from "./hand-analysis.js";
+import { buildHandCatalog, handAnalysisHtml, personalHandSummaryHtml, buildHandAudit, DEFAULT_HAND_FILTERS, HAND_METRIC_GROUP_DEFAULTS } from "./hand-analysis.js";
 import { currentCompetitionSeason, buildSeasonRace, seasonHonorSummaryHtml } from "./season-race.js";
 import { createDatasetCache, groupByMatchId, debounceLatest, matchesParticipantSelection, fastestStatusRise } from "./experience-runtime.js";
 import { renderAbilityProfile, goatDetailsHtml } from "./scoring-transparency.js";
@@ -840,8 +840,8 @@ $("#handAnalysisContent")?.addEventListener("click",event=>{
   const target=event.target;
   if(target.closest("[data-ha-reset]")){handAnalysisFilters={...DEFAULT_HAND_FILTERS,tab:handAnalysisFilters.tab};renderHandAnalysis();return;}
   const eventLink=target.closest("[data-ha-event-player]");if(eventLink){handAnalysisFilters={...handAnalysisFilters,eventPlayer:eventLink.dataset.haEventPlayer,eventKind:eventLink.dataset.haEventKind,eventPage:1};renderHandAnalysis();$("#ha-kong-events")?.scrollIntoView({block:"start",behavior:"auto"});return;}
-  const group=target.closest("[data-ha-metric-group]");if(group){const groupKey=group.dataset.haMetricGroup;const defaults={core:"winRate",attack:"wins",defense:"discardRate",efficiency:"per100Net"};handAnalysisFilters={...handAnalysisFilters,metricGroup:groupKey,metric:defaults[groupKey]??"winRate"};renderHandAnalysis();return;}
-  const sort=target.closest("[data-ha-sort]");if(sort){handAnalysisFilters={...handAnalysisFilters,metric:sort.dataset.haSort};renderHandAnalysis();return;}
+  const group=target.closest("[data-ha-metric-group]");if(group){const groupKey=group.dataset.haMetricGroup;if(!Object.hasOwn(HAND_METRIC_GROUP_DEFAULTS,groupKey))return;handAnalysisFilters={...handAnalysisFilters,metricGroup:groupKey,metric:HAND_METRIC_GROUP_DEFAULTS[groupKey]};renderHandAnalysis();$("#handAnalysisContent")?.querySelector('[data-ha-metric-group="'+groupKey+'"]')?.focus({preventScroll:true});return;}
+  const sort=target.closest("[data-ha-sort]");if(sort){const metric=sort.dataset.haSort,left=sort.closest(".ha-ranking-scroll")?.scrollLeft??0;handAnalysisFilters={...handAnalysisFilters,metric};renderHandAnalysis();const wrap=$("#handAnalysisContent")?.querySelector(".ha-ranking-scroll");if(wrap){wrap.scrollLeft=left;wrap.querySelector('[data-ha-sort="'+metric+'"]')?.focus({preventScroll:true});}return;}
   const scroll=target.closest("[data-ha-scroll]");if(scroll){const section=scroll.dataset.haScroll;if(["filters","summary","special","archive"].includes(section))$("#ha-fan-"+section)?.scrollIntoView({block:"start",behavior:"auto"});return;}
   const atlasMode=target.closest("[data-ha-atlas-mode]");if(atlasMode){handAnalysisFilters={...handAnalysisFilters,atlasMode:atlasMode.dataset.haAtlasMode,atlasCategory:"all"};renderHandAnalysis();$("#handAnalysisContent")?.querySelector('[data-ha-atlas-mode="'+atlasMode.dataset.haAtlasMode+'"]')?.focus({preventScroll:true});return;}
   const atlasCategory=target.closest("[data-ha-atlas-category]");if(atlasCategory){handAnalysisFilters={...handAnalysisFilters,atlasCategory:atlasCategory.dataset.haAtlasCategory};renderHandAnalysis();$("#handAnalysisContent")?.querySelector('[data-ha-atlas-category="'+atlasCategory.dataset.haAtlasCategory+'"]')?.focus({preventScroll:true});return;}
