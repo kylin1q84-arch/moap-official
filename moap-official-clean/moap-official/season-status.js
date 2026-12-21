@@ -1,24 +1,40 @@
-// S3 is the 2026 season. Its July snapshot cutoff was not its closing date.
-export const S3_END_NOT_BEFORE="2026-12-31";
+// User-confirmed S3 closure on 2026-12-21; MOAP0082 is the final official match.
+export const S3_CLOSURE=Object.freeze({date:"2026-12-21",lastMatchId:"MOAP0082",firstMatch:48,lastMatch:82});
+export const S3_END_NOT_BEFORE=S3_CLOSURE.date;
 export function beijingDate(now=new Date()){
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);
  const values=Object.fromEntries(parts.map(p=>[p.type,p.value]));
  return values.year+"-"+values.month+"-"+values.day;
+}
+const finalScores={P001:6,P002:20,P003:-18,P004:-8};
+const activeResults=m=>(m?.results||[]).filter(r=>!r.isAbsent&&r.score!=null);
+export function isS3SettlementReady(matches=[]){
+ const season=matches.filter(m=>m.season==="S3");
+ const expected=Array.from({length:S3_CLOSURE.lastMatch-S3_CLOSURE.firstMatch+1},(_,i)=>"MOAP"+String(i+S3_CLOSURE.firstMatch).padStart(4,"0"));
+ if(season.length!==expected.length||new Set(season.map(m=>m.matchId)).size!==expected.length||!expected.every(id=>season.some(m=>m.matchId===id)))return false;
+ if(!season.every(m=>{const rows=activeResults(m);return m.status==="official"&&[4,5].includes(rows.length)&&new Set(rows.map(r=>r.playerId)).size===rows.length&&rows.every(r=>Number.isInteger(r.score))&&rows.reduce((s,r)=>s+r.score,0)===0&&m.date&&m.date<=S3_CLOSURE.date;}))return false;
+ const last=season.find(m=>m.matchId===S3_CLOSURE.lastMatchId),rows=activeResults(last);
+ return last?.approvedHandSettlement===true&&rows.length===4&&rows.every(r=>Object.hasOwn(finalScores,r.playerId)&&finalScores[r.playerId]===r.score);
 }
 export function normalizeSeasonStatuses(declared=[],matches=[],{today=beijingDate(),baseline=false}={}){
  const byId=new Map(declared.filter(s=>s?.id).map(s=>[s.id,s]));
  const ids=[...new Set([...byId.keys(),...matches.map(m=>m.season).filter(Boolean)])].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
  return ids.map(id=>{
    const raw=byId.get(id),sourceStatus=raw?.status??null,sourceEndDate=raw?.end_date??raw?.endDate??null;
-   let status=sourceStatus||(baseline&&["S1","S2"].includes(id)?"closed":"unknown");
-   let statusNote="";
+   let status=sourceStatus||(baseline&&["S1","S2"].includes(id)?"closed":"unknown"),statusNote="",settlementReady;
    if(id==="S3"){
-     // No end-of-season settlement before the entire December has elapsed.
-     // After that, require a non-stale declared closing record; never infer closure from the last game.
-     const confirmedClosed=sourceStatus==="closed"&&typeof sourceEndDate==="string"&&sourceEndDate>=S3_END_NOT_BEFORE&&today>sourceEndDate;
-     status=confirmedClosed?"closed":"active";
-     if(!confirmedClosed)statusNote=today<=S3_END_NOT_BEFORE?"2026年12月尚未结束，赛季荣誉为实时暂列；最早在12月31日结束后确认结算。":"等待正式赛季结算确认，当前仍按进行中展示。";
+     const closed=today>=S3_CLOSURE.date;
+     status=closed?"closed":"active";
+     settlementReady=closed&&isS3SettlementReady(matches);
+     statusNote=!closed?"赛季荣誉为实时暂列。":settlementReady?"2026-12-21确认赛季结束，第82场为最终场次，正式荣誉按完整成绩结算。":"赛季已于2026-12-21正式结束，等待第82场及全部正式场次同步核验后颁发赛季荣誉。";
    }
-   return {...raw,id,name:raw?.name||id,status,sourceStatus,sourceEndDate,endDate:id==="S3"&&(!sourceEndDate||sourceEndDate<S3_END_NOT_BEFORE)?S3_END_NOT_BEFORE:sourceEndDate,statusNote};
+   return {...raw,id,name:raw?.name||id,status,sourceStatus,sourceEndDate,endDate:id==="S3"?S3_CLOSURE.date:sourceEndDate,statusNote,...(id==="S3"?{settlementReady,closingMatchId:S3_CLOSURE.lastMatchId}:{})};
  });
+}
+// A stale snapshot must not turn provisional S3 regular awards into career honors.
+export function applyS3SettlementGate(system,seasons){
+ const s3=seasons.find(s=>s.id==="S3");
+ if(s3?.status!=="closed"||s3.settlementReady!==false)return system;
+ const pending=a=>a.scope==="S3"&&["H001","H003"].includes(a.honorId);
+ return {...system,honors:Object.fromEntries(Object.entries(system.honors).map(([id,rows])=>[id,rows.filter(a=>!pending(a))])),board:system.board.map(a=>pending(a)?{...a,settlementStatus:"PENDING_SYNC"}:a)};
 }

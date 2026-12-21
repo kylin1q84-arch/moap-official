@@ -7,7 +7,7 @@ import { buildRecordCenter, buildExtendedRecordCenter, buildGroupedDataLeaderboa
 import { buildProductionGoat as buildGoatSystem, normalizeGoatSnapshot } from "./goat-production.js?v=calibrated-20261201";
 import { validateMoapData } from "./data-validation.js";
 import { fetchAllRows } from "./cloud-pagination.js";
-import { normalizeSeasonStatuses } from "./season-status.js";
+import { normalizeSeasonStatuses, applyS3SettlementGate } from "./season-status.js";
 import { buildMatchInsights, matchRecordEvents, matchInsightsHtml } from "./match-insights.js";
 import { getHandArchive, matchHandArchiveHtml } from "./match-hands.js";
 import { buildHandCatalog, handAnalysisHtml, personalHandSummaryHtml, buildHandAudit, DEFAULT_HAND_FILTERS } from "./hand-analysis.js";
@@ -177,7 +177,7 @@ function applyAnalyticsToState(target){
   target.seasons=normalizeSeasonStatuses(target.seasons||[],target.matches,{baseline:true});
   target.matches.forEach(match=>{match.venue=normalizedVenue(match.matchId,match.venue);});
   const orderedMatches=[...target.matches].sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.round||0)-Number(b.round||0)||String(a.matchId).localeCompare(String(b.matchId)));
-  const seasonSystem=calculateHonorSystem(target.players,orderedMatches);
+  const seasonSystem=applyS3SettlementGate(calculateHonorSystem(target.players,orderedMatches),target.seasons);
   const honorSystem=mergeMonthlyHonorSystem(seasonSystem,target.players,orderedMatches,{source:"snapshot"});
   const honors=honorSystem.honors;
   target.honors=honors;
@@ -216,7 +216,7 @@ function applyAnalyticsToState(target){
   target.meta={...(target.meta||{}),healthScore:Math.round(target.healthChecks.filter(check=>check.result==="PASS").length/target.healthChecks.length*100)};
   const top=target.goat.find(row=>row.rank===1),honorTop=officialHonorRanking(target.players,stats)[0];
   const seasonIds=[...new Set(orderedMatches.map(match=>match.season))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
-  const awardWinners=id=>seasonIds.map(season=>{const row=target.honorBoard.find(item=>item.scope===season&&item.honorId===id);return row?.winners?.length?`${season} ${row.winners.join("/")}`:null;}).filter(Boolean).join("；")||"暂无";
+  const awardWinners=id=>seasonIds.map(season=>{const row=target.honorBoard.find(item=>item.scope===season&&item.honorId===id);return row?.settlementStatus!=="PENDING_SYNC"&&row?.winners?.length?`${season} ${row.winners.join("/")}`:null;}).filter(Boolean).join("；")||"暂无";
   target.version={...(target.version||{}),...MOAP_RELEASE,formulaIntegrity:target.meta.healthScore===100?"PASS":"CHECK WARNINGS",currentGoat:top?.player||"—",goatIndex:top?.goatIndex||0,honorKing:honorTop?`${target.players.find(p=>p.playerId===honorTop.playerId)?.name||honorTop.playerId} · ${honorTop.honorCount}次荣誉`:"—",seasonMvp:awardWinners("H003")};
   return target;
 }
@@ -331,7 +331,8 @@ function buildLiveState(db){
     sourceMatchIds:m.sourceMatchIds||[m.id],primarySourceMatchId:m.primarySourceMatchId||m.id,sourceOrdinalStart:m.sourceOrdinalStart??null,sourceRounds:m.sourceRounds||[m.round],isSplitSession:!!m.isSplitSession,
     results:(resultMap[m.id]||[]).map(r=>({playerId:r.player_id,player:nameBy[r.player_id]||r.player_id,score:r.score==null||String(r.score).trim()===""?null:Number(r.score),isMvp:!!r.is_mvp,isAbsent:!!r.is_absent}))
   }));
-  const seasonSystem = calculateHonorSystem(players,matches);
+  const seasons=normalizeSeasonStatuses(db.seasons||[],matches);
+  const seasonSystem = applyS3SettlementGate(calculateHonorSystem(players,matches),seasons);
   const sourceIds = new Set(source.matches.map(match => match.id));
   const honorSystem=mergeMonthlyHonorSystem(seasonSystem,players,matches,{
     source: "cloud", sourceMatches: source.matches,
@@ -340,7 +341,6 @@ function buildLiveState(db){
   });
   const honors=honorSystem.honors;
   const seasonIds=[...new Set([...(db.seasons||[]).map(s=>s.id),...matches.map(m=>m.season)])].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
-  const seasons=normalizeSeasonStatuses(db.seasons||[],matches);
 
   function metrics(pid,season=null){
     let streak=0,bestStreak=0;const played=[];let absences=0;
@@ -405,7 +405,7 @@ function buildLiveState(db){
   checks.push(...validation.checks);
   const passCount=checks.filter(x=>x.result==="PASS").length,healthScore=Math.round(passCount/checks.length*100);
   const topGoat=goat.find(row=>row.rank===1),topHonor=officialHonorRanking(players,honorStats)[0];
-  const awardWinners=id=>seasonIds.map(s=>{const row=honorSystem.board.find(a=>a.scope===s&&a.honorId===id);return row?.winners?.length?`${s} ${row.winners.join("/")}`:null}).filter(Boolean).join("；")||"暂无";
+  const awardWinners=id=>seasonIds.map(s=>{const row=honorSystem.board.find(a=>a.scope===s&&a.honorId===id);return row?.settlementStatus!=="PENDING_SYNC"&&row?.winners?.length?`${s} ${row.winners.join("/")}`:null}).filter(Boolean).join("；")||"暂无";
   const version={...CERTIFIED_SNAPSHOT.version,...MOAP_RELEASE,formulaIntegrity:healthScore===100?"PASS":"CHECK WARNINGS",currentGoat:topGoat?.player||"—",goatIndex:topGoat?.goatIndex||0,honorKing:topHonor?`${players.find(p=>p.playerId===topHonor.playerId)?.name||topHonor.playerId} · ${topHonor.honorCount}次荣誉`:"—",seasonMvp:awardWinners("H003"),scoringKing:"已由记录中心替代"};
   const statusCenter=buildMoapStatusCenter(players,matches,seasonSystem.honors);
   return {...JSON.parse(JSON.stringify(CERTIFIED_SNAPSHOT)),meta:{...CERTIFIED_SNAPSHOT.meta,matches:matches.length,results:db.results.length,players:players.length,healthScore},players,seasons,matches,goatMatches,leaderboard,seasonStats,honors,honorBoard:honorSystem.board,honorCatalog:honorSystem.catalog,profiles,goat,goatMethodology:goatSystem.methodology,statusCenter,recordCenter:buildExtendedRecordCenter(players,matches,matchupRows),recordMatchups:matchupRows,matchups:validMatchupRows,matchSegments:normalizeMatchSegments(normalization.segments,players),sourceToOfficialMatchId:normalization.sourceToOfficialMatchId,rawSourceContext:normalization.rawSourceContext,rivalNet,rivalHistory,rivalSummary,rivalryMeta,version,healthChecks:checks};
@@ -1204,7 +1204,7 @@ function populateSelects(){
   matchSeason.innerHTML='<option value="all">全部赛季</option>'+seasons.map(s=>`<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
   matchSeason.value=seasons.includes(selectedMatchSeason)?selectedMatchSeason:"all";
   const currentSeason=latestActualSeason();
-  $("#entrySeason").innerHTML=(state.seasons||[]).map(s=>`<option value="${s.id}" ${s.id===currentSeason?"selected":""}>${s.id}${s.id===currentSeason?"（进行中）":""}</option>`).join("");
+  $("#entrySeason").innerHTML=(state.seasons||[]).map(s=>`<option value="${s.id}" ${s.id===currentSeason?"selected":""}>${s.id}${s.status==="closed"?"（已结束）":s.status==="active"?"（进行中）":""}</option>`).join("");
   if(!state.players.some(p=>p.playerId===currentPlayer)) currentPlayer=state.players[0]?.playerId||"P001";
   $("#playerSelect").value=currentPlayer;
   syncPremiumDropdowns();
@@ -1730,6 +1730,7 @@ $("#saveMatchBtn").addEventListener("click",async()=>{
   try{
     const selected=entryData().filter(x=>x.selected),matchup=entryMatchupData(),season=$("#entrySeason").value,date=$("#entryDate").value;
     if(!date) throw new Error("请选择比赛日期");
+    if(season==="S3"&&state.seasons.find(s=>s.id==="S3")?.status==="closed"&&(state.matches.some(m=>m.matchId==="MOAP0082")||date>"2026-12-21"))throw new Error("S3赛季已正式结束，不再录入新比赛");
     const sourceContext=state.rawSourceContext;
     if(!sourceContext?.nextSourceMatchId)throw new Error("云端场次编号尚未同步");
     const nextRound=sourceContext.nextSourceRoundBySeason?.[season]||1;

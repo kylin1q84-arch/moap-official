@@ -33,7 +33,9 @@ function honorRace(honor, row, season, matches) {
   const settledPeak=peakHonor&&peakMatches.length===1&&(peakMatches[0].status==null||peakMatches[0].status==="official")&&row?.status==="LIVE_CALCULATED"&&row?.winners?.length>0;
   const waiting = !matches.length || (peakHonor && !peakMatches.length);
   let status, tone, leaders;
-  if (["PENDING_TIEBREAK", "DATA_ISSUE"].includes(row?.status)|| (peakHonor&&peakMatches.length>1)) {
+  if (!peakHonor&&ended&&season.settlementReady===false) {
+    status = "待同步核验"; tone = "pending"; leaders = [];
+  } else if (["PENDING_TIEBREAK", "DATA_ISSUE"].includes(row?.status)|| (peakHonor&&peakMatches.length>1)) {
     status = "待定"; tone = "pending";
     leaders = row?.status === "PENDING_TIEBREAK" ? leadRows.map(item => item.player) : [];
   } else if (row?.winners?.length && (!peakHonor||settledPeak)) {
@@ -52,7 +54,7 @@ function honorRace(honor, row, season, matches) {
       ? `主指标相同 · ${row.details.tiebreak.decidedLabel}决胜` : "主指标并列";
   return {
     ...honor, status, tone, leaders, ranking, value: leaders.length ? row.value : null, gapText,
-    note: tone === "pending" ? row?.summary || "尚待确认评选结果"
+    note: tone === "pending" ? (!peakHonor&&ended&&season.settlementReady===false ? season.statusNote : row?.summary || "尚待确认评选结果")
       : settledPeak ? `本赛季唯一巅峰赛已结束 · ${peakMatches[0].date} · ${peakMatches[0].matchId}。冠军已确定，不随常规场变化。`
       : peakHonor && !leaders.length ? (waiting ? "本赛季暂无有效巅峰赛牌局" : "巅峰赛成绩尚待正式确认")
       : waiting && !leaders.length ? "本赛季暂无已完成牌局" : "",
@@ -101,7 +103,7 @@ export function currentCompetitionSeason(data) {
 }
 export function seasonHonorSummaryHtml(model) {
   if(!model?.season)return empty("暂无已开始的赛季。");
-  return `<div class="season-honor-meta"><span>${esc(model.season.name||model.season.id)} · ${model.completed} 场</span><span>${model.season.status==="active"?"进行中 · 常规荣誉实时评选":model.season.status==="closed"?"已结束 · 历史结果":"赛季状态未确认"}</span></div>
+  return `<div class="season-honor-meta"><span>${esc(model.season.name||model.season.id)} · ${model.completed} 场</span><span>${model.season.status==="active"?"进行中 · 常规荣誉实时评选":model.season.status==="closed"?(model.season.settlementReady===false?"已结束 · 荣誉待同步核验":"已结束 · 正式结果"):"赛季状态未确认"}</span></div>
     <div class="season-honor-grid">${model.honors.map(honor=>{
       const ranking=honor.ranking||[];
       const nextRank=ranking.filter(r=>r.rank>1).reduce((rank,row)=>Math.min(rank,row.rank),Infinity);

@@ -2,6 +2,7 @@ import { buildGoatV3System } from "./goat-engine-v3.js?v=calibrated-20261201";
 import { calculateHonorSystem } from "./analytics-engine.js?v=season-race-1";
 import { buildRecordCenter } from "./records-engine.js?v=season-race-2";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
+import { normalizeSeasonStatuses, applyS3SettlementGate } from "./season-status.js";
 
 export function normalizeGoatSnapshot(matches) {
   // The certified baseline predates the canonical split-session archive.
@@ -23,7 +24,7 @@ export function buildProductionGoat(players,matches,honors={},_recordCenter={},p
   // GOAT uses only canonical official games; other website metrics remain unchanged.
   const official=matches.filter(m=>m.status==="official"||m.status==null);
   const core=calculateHonorSystem(players,official);
-  const combined=core.honors;
+  const combined=applyS3SettlementGate(core,normalizeSeasonStatuses([],official)).honors;
   const system=buildGoatV3System(players,official,combined,buildRecordCenter(players,official));
   const previousBy=new Map(previousRows.map(r=>[r.playerId,r]));
   return {...system,rows:system.rows.map(row=>{
