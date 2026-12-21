@@ -195,10 +195,29 @@ export function handAnalysisHtml(source,filters=DEFAULT_HAND_FILTERS){return cre
 export {buildHandCatalog,buildHandAudit};
 
 export function personalHandSummaryHtml(source,id){
- const p=analyzeHands(source.catalog).players.find(p=>p.id===id);
- const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+ const players=analyzeHands(source.catalog).players,p=players.find(p=>p.id===id);
+ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const pct=n=>n==null?"—":(n*100).toFixed(2)+"%";
  if(!p)return '<p class="ha-note">暂无该牌手的逐局档案；未收录比赛不参与统计。</p>';
- const items=[["参与局数",p.hands],["胡牌率",pct(p.winRate)],["自摸占比",pct(p.selfRate)],["点炮率",pct(p.discardRate)],["平均番数",p.avgFans?.toFixed(2)??"—"],["每百局净积分",(p.per100Net>0?"+":"")+p.per100Net.toFixed(2)]];
- return '<p class="ha-note">覆盖 '+p.matches+'场 · '+p.hands+'局；仅统计已收录逐局档案。</p><div class="ha-kpis">'+items.map(([label,v])=>'<article><span>'+esc(label)+'</span><strong>'+esc(v)+'</strong></article>').join("")+'</div><button class="btn" type="button" data-ha-personal="'+esc(id)+'">查看个人番种图鉴</button><div class="ha-personal-links"><button class="btn" type="button" data-ha-personal-tab="overview" data-ha-personal="'+esc(id)+'">技术画像</button><button class="btn" type="button" data-ha-personal-tab="deep" data-ha-personal="'+esc(id)+'">胡牌对位</button><button class="btn" type="button" data-ha-personal-tab="records" data-ha-personal="'+esc(id)+'">专项纪录</button></div>';
+ const rank=(key,low=false)=>{
+  if(!Number.isFinite(p[key]))return null;
+  const sample=players.filter(q=>Number.isFinite(q[key]));
+  return {position:1+sample.filter(q=>low?q[key]<p[key]:q[key]>p[key]).length,total:sample.length};
+ };
+ const items=[
+  ["参与局数",p.hands,null,"样本量"],
+  ["胡牌率",pct(p.winRate),rank("winRate")],
+  ["自摸占比",pct(p.selfRate),rank("selfRate")],
+  ["点炮率",pct(p.discardRate),rank("discardRate",true)],
+  ["平均番数",p.avgFans?.toFixed(2)??"—",rank("avgFans")],
+  ["每百局净积分",p.per100Net==null?"—":(p.per100Net>0?"+":"")+p.per100Net.toFixed(2),rank("per100Net"),"",p.per100Net>0?"score-pos":p.per100Net<0?"score-neg":""]
+ ];
+ const icons={
+  overview:'<path d="M3 17v-5m6 5V7m6 10V4m6 13V9"/>',
+  fans:'<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>',
+  deep:'<path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4"/>',
+  records:'<path d="M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v6m-5 2h10"/>'
+ };
+ const links=[["overview","技术画像"],["fans","番种图鉴"],["deep","胡牌对位"],["records","专项纪录"]];
+ return '<p class="ha-note ha-personal-coverage">覆盖 '+p.matches+'场 · '+p.hands+'局；仅统计已收录逐局档案。</p><div class="ha-kpis ha-personal-kpis">'+items.map(([label,value,r,note="",tone=""])=>'<article><span>'+esc(label)+'</span><strong class="'+tone+'">'+esc(value)+'</strong>'+(r?'<small class="ha-personal-rank'+(r.position===1?' is-first':'')+'" aria-label="同口径有效样本第'+r.position+'名，共'+r.total+'名">第'+r.position+'名 <i>/ '+r.total+'</i></small>':'<small class="ha-personal-rank">'+esc(note||"暂无排名")+'</small>')+'</article>').join("")+'</div><p class="ha-personal-rank-note">排名按已收录档案的有效样本比较；点炮率越低越好，其余指标按数值从高到低排列，并列同名次。平均番数仅反映胡牌质量。</p><div class="ha-personal-links" aria-label="个人技术分析入口">'+links.map(([tab,label])=>'<button class="btn" type="button" data-ha-personal-tab="'+tab+'" data-ha-personal="'+esc(id)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[tab]+'</svg><span>'+label+'</span><span class="ha-personal-arrow" aria-hidden="true">›</span></button>').join("")+'</div>';
 }

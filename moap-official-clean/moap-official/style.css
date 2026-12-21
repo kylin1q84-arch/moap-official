@@ -7307,3 +7307,19 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
  .profile-honor-mvp-metrics>div:last-child:nth-child(odd){grid-column:1/-1}
  .profile-honor-ranking .profile-honor-compact-ranking th,.profile-honor-ranking .profile-honor-compact-ranking td{font-size:11px;padding:8px 3px}
 }
+
+/* Keep the two personal-data panels visually separated; four equal filters. */
+[data-view="player"] .player-observatory-panel.ha-personal-profile{padding:24px 2px 0;margin:0 0 28px}
+[data-view="player"] .ha-personal-profile+.player-season-data-card{padding-top:24px;border-top:1px solid var(--player-rule-strong)}
+[data-view="player"] .player-season-data-card .player-season-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(440px,100%);max-width:100%}
+[data-view="player"] .player-season-data-card .player-season-filters>label{grid-column:auto;min-width:0;width:100%}
+[data-view="player"] .player-season-data-card .player-season-filters .moap-select-trigger{width:100%;min-width:0;height:44px;min-height:44px}
+@media(max-width:1200px){
+ [data-view="player"] .player-season-data-card .player-season-filters{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ [data-view="player"] .player-observatory-panel.ha-personal-profile{padding:18px 2px 0;margin-bottom:24px}
+ [data-view="player"] .ha-personal-profile+.player-season-data-card{padding-top:18px}
+ [data-view="player"] .player-season-data-card .player-season-data-head{gap:14px}
+ [data-view="player"] .player-season-data-card .player-season-filters{gap:10px 8px}
+}

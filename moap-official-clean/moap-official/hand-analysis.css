@@ -117,3 +117,32 @@
 .ha-ranking-scroll th.ha-highlight .ha-sort{font-weight:700}
 .ha-ranking-scroll:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 @media(max-width:540px){.ha-ranking-groups .ha-toggles{gap:6px}.ha-ranking-groups .ha-toggle{font-size:13px}.ha-ranking-scroll th,.ha-ranking-scroll td{padding:10px 9px}.ha-ranking-scroll .ha-rank{min-width:15px;margin-right:5px}.ha-ranking-scroll th:first-child,.ha-ranking-scroll td:first-child{padding-left:7px;padding-right:10px}}
+
+/* Personal center only: six compact indicators and aligned navigation. */
+[data-view="player"] .ha-personal-profile .ha-personal-coverage{margin:0 0 12px;font-size:12px;line-height:1.65}
+[data-view="player"] .ha-personal-profile .ha-personal-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+[data-view="player"] .ha-personal-kpis article{min-width:0;padding:12px;gap:5px;border-radius:10px;border:1px solid rgba(168,183,177,.12);background:rgba(12,40,33,.48)}
+[data-view="player"] .ha-personal-kpis article>span{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+[data-view="player"] .ha-personal-kpis article>strong{font-size:clamp(19px,2.3vw,27px);line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+[data-view="player"] .ha-personal-kpis strong.score-pos{color:var(--green)}
+[data-view="player"] .ha-personal-kpis strong.score-neg{color:var(--red)}
+[data-view="player"] .ha-personal-kpis .ha-personal-rank{font-size:11px;line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums}
+[data-view="player"] .ha-personal-kpis .ha-personal-rank.is-first{color:var(--gold2);font-weight:650}
+[data-view="player"] .ha-personal-rank i{font-style:normal;color:var(--muted);font-weight:400}
+[data-view="player"] .ha-personal-rank-note{margin:8px 0 12px;color:var(--muted);font-size:11px;line-height:1.6}
+[data-view="player"] .ha-personal-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+[data-view="player"] .ha-personal-links .btn{display:flex;align-items:center;justify-content:flex-start;gap:7px;width:100%;min-width:0;min-height:44px;margin:0;padding:9px 11px;border-radius:9px;font-size:13px;white-space:nowrap}
+[data-view="player"] .ha-personal-links svg{width:16px;height:16px;flex:0 0 16px;color:var(--gold2)}
+[data-view="player"] .ha-personal-arrow{margin-left:auto;color:var(--muted);font-size:19px;font-weight:400;line-height:1}
+@media(max-width:760px){
+ [data-view="player"] .ha-personal-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+ [data-view="player"] .ha-personal-kpis article{padding:10px 8px;gap:5px}
+ [data-view="player"] .ha-personal-kpis article>span{font-size:11px;min-height:2.7em}
+ [data-view="player"] .ha-personal-kpis article>strong{font-size:clamp(16px,4.7vw,22px)}
+}
+@media(max-width:360px){
+ [data-view="player"] .ha-personal-profile .ha-personal-kpis{gap:5px}
+ [data-view="player"] .ha-personal-kpis article{padding:8px 5px}
+ [data-view="player"] .ha-personal-kpis article>strong{font-size:16px}
+ [data-view="player"] .ha-personal-links .btn{padding:8px 7px;font-size:12px}
+}
