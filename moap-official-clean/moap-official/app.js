@@ -1251,6 +1251,24 @@ function playerSeasonFields(row,group,sort,scope){
   if(group==="points")fields.push(["单场最高积分",row.best==null?"—":fmtScore(row.best),row.best==null?"":scoreClass(row.best)],["单场最低积分",row.worst==null?"—":fmtScore(row.worst),row.worst==null?"":scoreClass(row.worst)]);
   return fields;
 }
+// Keep the shared ranking field catalog authoritative; only partition presentation.
+function splitPersonalSeasonMetrics(fields,group){
+  const [primary,...rest]=fields;
+  const extraCount=group==="mvp"?5:group==="explosion"?6:0;
+  const core=extraCount?rest.slice(0,-extraCount):rest,extras=extraCount?rest.slice(-extraCount):[];
+  const preferred=group==="points"?["累计积分","场均积分","有效场次","单场最高积分","单场最低积分"]:group==="mvp"?["MVP星数","MVP次数","MVP率","有效场次","MVP积分"]:[group==="positive"?"正分次数":group==="negative"?"负分次数":group==="soloWin"?"独赢次数":group==="soloLoss"?"独输次数":"爆发次数",group==="positive"?"正分率":group==="negative"?"负分率":group==="soloWin"?"独赢率":group==="soloLoss"?"独输率":"爆发率","有效场次",group==="positive"?"正分积分":group==="negative"?"负分积分":group==="soloWin"?"独赢积分":group==="soloLoss"?"独输积分":"爆发积分",group==="positive"?"正分场均":group==="negative"?"负分场均":group==="soloWin"?"独赢场均":group==="soloLoss"?"独输场均":"爆发场均"];
+  const visible=preferred.map(label=>core.find(f=>f[0]===label)).filter(Boolean).slice(0,4);
+  return {primary,visible,detail:core.filter(f=>!visible.includes(f)),extras};
+}
+function personalSeasonSummaryHtml({scope,label,row,fields,rankedCount},group,sortLabel,animationKey){
+  const title='<span class="chip '+(scope==="all"?"":"gold")+'">'+escapeHtml(scope==="all"?"生涯合计":label)+'</span>';
+  const base='<article class="player-season-summary-card player-season-compact-card'+(scope==="all"?" is-total":"")+'">';
+  if(!row||!fields.length)return base+'<header>'+title+'<small>'+escapeHtml(sortLabel)+'</small></header><p class="muted">暂无参赛数据</p></article>';
+  const {primary,visible,detail,extras}=splitPersonalSeasonMetrics(fields,group);
+  const dataCells=items=>items.map(([name,value,cls=""])=>'<div><span>'+escapeHtml(name)+'</span><b class="'+escapeHtml(cls)+'" data-player-number data-animation-key="'+escapeHtml(animationKey(scope,name))+'">'+escapeHtml(value)+'</b></div>').join("");
+  const detailHtml=(detail.length||extras.length)?'<details class="player-season-extra"><summary>查看详细数据 <small>'+(detail.length+extras.length)+'项</small><span aria-hidden="true"></span></summary>'+(detail.length?'<div class="player-season-compact-grid">'+dataCells(detail)+'</div>':"")+(extras.length?'<div class="player-season-breakdown"><small>'+(group==="mvp"?"MVP星级分布":"爆发档位分布")+'</small><div class="player-season-breakdown-grid">'+dataCells(extras)+'</div></div>':"")+'</details>':"";
+  return base+'<header>'+title+'<small class="player-season-rank">排名 <b class="'+(row.rank===1?"is-first":"")+'">'+escapeHtml(row.rank==null?"—":"#"+row.rank)+'</b>'+(row.rank!=null?' / '+rankedCount:"")+'</small><div class="player-season-key"><small>'+escapeHtml(primary[0])+'</small><b class="'+escapeHtml(primary[2]||"")+'" data-player-number data-animation-key="'+escapeHtml(animationKey(scope,primary[0]))+'">'+escapeHtml(primary[1])+'</b></div></header><div class="player-season-compact-grid">'+dataCells(visible)+'</div>'+detailHtml+'</article>';
+}
 function renderPlayerSeasonData(pid){
   const typeSel=$("#playerSeasonMatchType"),formatSel=$("#playerSeasonFormat"),metricSel=$("#playerSeasonMetric"),sortSel=$("#playerSeasonSort"),head=$("#playerSeasonHead"),body=$("#playerSeasonTable"),cards=$("#playerSeasonCards");
   if(!head||!body||!cards||!sortSel)return;
@@ -1288,15 +1306,7 @@ function renderPlayerSeasonData(pid){
     const byLabel=new Map(fields.map(f=>[f[0],f]));
     return `<tr class="${scope==="all"?"season-total-row":""}">${seasonCell}<td><span class="rank ${row.rank===1?"top":""}">${escapeHtml(rankText(row))}</span></td>${columns.map((label,i)=>{const [,value,cls=""]=byLabel.get(label)||[label,"—",""];return `<td class="${cls} ${i===0?"player-season-primary":""}" data-player-number data-animation-key="${escapeHtml(animationKey(scope,label))}">${escapeHtml(value)}</td>`;}).join("")}</tr>`;
   }).join("");
-  cards.innerHTML=seasonRows.map(({scope,label,row,fields,rankedCount})=>{
-    const title=`<span class="chip ${scope==="all"?"":"gold"}">${escapeHtml(label)}</span>`;
-    const base=`<article class="player-season-summary-card ${scope==="all"?"is-total":""}">`;
-    if(!row)return base+`<header>${title}<small>${escapeHtml(sortLabel)}</small></header><p class="muted">暂无参赛数据</p></article>`;
-    const [primary,...rest]=fields,extrasCount=group==="mvp"?5:group==="explosion"?6:0;
-    const core=extrasCount?rest.slice(0,-extrasCount):rest,extras=extrasCount?rest.slice(-extrasCount):[];
-    const dataCells=items=>items.map(([name,value,cls=""])=>`<div><span>${escapeHtml(name)}</span><b class="${cls}" data-player-number data-animation-key="${escapeHtml(animationKey(scope,name))}">${escapeHtml(value)}</b></div>`).join("");
-    return base+`<header>${title}<small class="player-season-rank">排名 <b class="${row.rank===1?"is-first":""}">${escapeHtml(rankText(row))}</b>${row.rank!=null?` / ${rankedCount}`:""}</small><div class="player-season-key"><small>${escapeHtml(primary[0])}</small><b class="${primary[2]||""}" data-player-number data-animation-key="${escapeHtml(animationKey(scope,primary[0]))}">${escapeHtml(primary[1])}</b></div></header><div class="player-season-summary-grid">${dataCells(core)}</div>${extras.length?`<div class="player-season-breakdown"><small>${group==="mvp"?"MVP星级分布":"爆发档位分布"}</small><div class="player-season-breakdown-grid">${dataCells(extras)}</div></div>`:""}</article>`;
-  }).join("");
+  cards.innerHTML=seasonRows.map(entry=>personalSeasonSummaryHtml(entry,group,sortLabel,animationKey)).join("");
   syncPremiumDropdowns();
 }
 
