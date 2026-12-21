@@ -2020,13 +2020,30 @@ function honorWinnerRow(award){
 function honorStatHtml(label,value,className=""){
   return `<div><span>${escapeHtml(label)}</span><b class="${escapeHtml(className)}">${escapeHtml(value)}</b></div>`;
 }
+function honorRankTableHtml(rows,columns,{mvpBadge=false}={}){
+  const headers=columns.map(c=>'<th scope="col">'+escapeHtml(c.label)+'</th>').join("");
+  return '<div class="profile-honor-ranking-scroll profile-honor-compact-ranking"><table><thead><tr><th scope="col">排名</th><th scope="col">牌手</th>'+headers+'</tr></thead><tbody>'+rows.map(row=>'<tr'+(row.rank===1?' class="is-champion"':"")+'><td>'+escapeHtml(String(row.rank??"—").padStart(2,"0"))+'</td><th scope="row">'+escapeHtml(row.player)+'</th>'+columns.map(c=>'<td class="'+escapeHtml(c.className?.(row)??"")+'">'+(c.badge?(row.peakMatch?.isMvp===true?'<span class="profile-honor-mvp-badge">MVP</span>':"—"):escapeHtml(c.value(row)))+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+}
+function honorRankingEvidenceHtml(rows,fields){
+  return '<details class="profile-honor-rule profile-honor-ranking-evidence"><summary>查看完整评选数据</summary><div class="profile-honor-evidence-list">'+rows.map(row=>'<section><h5>#'+escapeHtml(row.rank)+' · '+escapeHtml(row.player)+'</h5><div class="profile-honor-compact-grid">'+fields.map(([label,value,cls])=>honorStatHtml(label,value(row.metrics||{}),cls?.(row.metrics||{})??"")).join("")+'</div></section>').join("")+'</div></details>';
+}
 function championRankingHtml(award){
-  const rows=award?.details?.ranking||[];
-  return `<section class="profile-honor-ranking"><h4>赛季完整排名</h4><div class="profile-honor-ranking-scroll"><table><thead><tr><th>排名</th><th>牌手</th><th>累计总积分</th><th>场均积分</th><th>MVP场次积分</th><th>正分场次积分</th><th>爆发场次积分</th></tr></thead><tbody>${rows.map(row=>{const m=row.metrics||{};return `<tr><td>#${row.rank}</td><td>${escapeHtml(row.player)}</td><td class="${scoreClass(m.total)}">${escapeHtml(fmtScore(m.total||0))}</td><td>${escapeHtml(fmtAvg(m.average||0))}</td><td class="${scoreClass(m.mvpPoints)}">${escapeHtml(fmtScore(m.mvpPoints||0))}</td><td class="${scoreClass(m.positivePoints)}">${escapeHtml(fmtScore(m.positivePoints||0))}</td><td class="${scoreClass(m.explosionPoints)}">${escapeHtml(fmtScore(m.explosionPoints||0))}</td></tr>`}).join("")}</tbody></table></div></section>`;
+  const rows=award?.details?.ranking||[],score=m=>fmtScore(m??0);
+  const table=honorRankTableHtml(rows,[{label:"总积分",value:r=>score(r.metrics?.total),className:r=>scoreClass(r.metrics?.total)},{label:"场均",value:r=>fmtAvg(r.metrics?.average??0)}]);
+  const evidence=honorRankingEvidenceHtml(rows,[["MVP场次积分",m=>score(m.mvpPoints),m=>scoreClass(m.mvpPoints)],["正分场次积分",m=>score(m.positivePoints),m=>scoreClass(m.positivePoints)],["爆发场次积分",m=>score(m.explosionPoints),m=>scoreClass(m.explosionPoints)]]);
+  return '<section class="profile-honor-ranking"><h4>赛季完整排名</h4>'+table+evidence+'</section>';
 }
 function mvpRankingHtml(award){
   const rows=award?.details?.ranking||[];
-  return `<section class="profile-honor-ranking"><h4>赛季完整排名</h4><div class="profile-honor-ranking-scroll"><table class="mvp-ranking-table"><thead><tr><th>排名</th><th>牌手</th><th>累计MVP星数</th><th>MVP次数</th><th>★</th><th>★★</th><th>★★★</th><th>★★★★</th><th>★★★★★</th><th>MVP场次累计积分</th><th>MVP率</th></tr></thead><tbody>${rows.map(row=>{const m=row.metrics||{};return `<tr><td>#${row.rank}</td><td>${escapeHtml(row.player)}</td><td>${Number(m.totalStars||0)}★</td><td>${Number(m.mvpCount||0)}</td><td>${Number(m.oneStar||0)}</td><td>${Number(m.twoStar||0)}</td><td>${Number(m.threeStar||0)}</td><td>${Number(m.fourStar||0)}</td><td>${Number(m.fiveStar||0)}</td><td class="${scoreClass(m.mvpPoints)}">${escapeHtml(fmtScore(m.mvpPoints||0))}</td><td>${escapeHtml(fmtPct(m.mvpRate||0))}</td></tr>`}).join("")}</tbody></table></div></section>`;
+  const table=honorRankTableHtml(rows,[{label:"MVP星数",value:r=>Number(r.metrics?.totalStars||0)+"★"},{label:"次数",value:r=>Number(r.metrics?.mvpCount||0)}]);
+  const evidence=honorRankingEvidenceHtml(rows,[...["oneStar","twoStar","threeStar","fourStar","fiveStar"].map((key,i)=>[(i+1)+"星MVP",m=>Number(m[key]||0)+"次"]),["MVP场次累计积分",m=>fmtScore(m.mvpPoints||0),m=>scoreClass(m.mvpPoints)],["MVP率",m=>fmtPct(m.mvpRate||0)]]);
+  return '<section class="profile-honor-ranking"><h4>赛季完整排名</h4>'+table+evidence+'</section>';
+}
+function honorWinnerHtml(winner,context,badge=""){
+  return '<div class="profile-honor-winner profile-honor-winner-compact"><div><span>获奖者</span><strong>'+escapeHtml(winner||"—")+'</strong></div><div class="profile-honor-winner-context"><span>'+escapeHtml(context)+'</span>'+(badge?'<b class="profile-honor-mvp-badge">'+escapeHtml(badge)+'</b>':"")+'</div></div>';
+}
+function honorDecisionHtml(award,basis,tieLabel="",tie={}){
+  return '<details class="profile-honor-rule profile-honor-decision-compact"><summary><span>评选依据</span><b>'+escapeHtml(basis)+'</b></summary><div class="profile-honor-rule-content">'+(tieLabel?'<p>'+escapeHtml(tieLabel)+'：<strong>'+(tie.triggered?"已触发":"未触发")+'</strong></p>':"")+(tie.summary?'<p>'+escapeHtml(tie.summary)+'</p>':"")+'<p>'+escapeHtml(award.details?.rule||honorCatalogItem(award.honorId)?.rule||"")+'</p></div></details>';
 }
 function profileHonorSeasonCardHtml({award,title,summary,body,isOpen=false}){
   const panelId=`profile-honor-season-${award.honorId||"honor"}-${award.scope||"season"}`.replace(/[^A-Za-z0-9_-]/g,"-");
@@ -2035,15 +2052,15 @@ function profileHonorSeasonCardHtml({award,title,summary,body,isOpen=false}){
 function championSeasonDetailHtml(award,isOpen=false){
   const row=honorWinnerRow(award),m=row?.metrics||{},tie=award?.details?.tiebreak||{},basis=tie.triggered?(tie.decidedLabel||"全部条件相同"):"累计总积分";
   const winner=award.details?.winner||"—";
-  const body=`<div class="profile-honor-winner">获奖者：<strong>${escapeHtml(winner)}</strong> · 赛季排名 #${row?.rank||1}</div><div class="profile-honor-metric-grid champion-metrics">${honorStatHtml("累计总积分",fmtScore(m.total||0),scoreClass(m.total||0))}${honorStatHtml("场均积分",fmtAvg(m.average||0))}${honorStatHtml("MVP场次积分",fmtScore(m.mvpPoints||0),scoreClass(m.mvpPoints||0))}${honorStatHtml("正分场次积分",fmtScore(m.positivePoints||0),scoreClass(m.positivePoints||0))}${honorStatHtml("爆发场次积分",fmtScore(m.explosionPoints||0),scoreClass(m.explosionPoints||0))}</div><div class="profile-honor-decision"><span>同分决胜：<b>${tie.triggered?"已触发":"未触发"}</b></span><span>最终依据：<b>${escapeHtml(basis)}</b></span><p>${escapeHtml(tie.summary||"本赛季由累计总积分直接决出冠军，未触发同分决胜。")}</p></div>${championRankingHtml(award)}<details class="profile-honor-rule"><summary>查看荣誉规则</summary><p>${escapeHtml(award.details?.rule||honorCatalogItem("H001")?.rule||"")}</p></details>`;
-  return profileHonorSeasonCardHtml({award,title:honorDisplayName("H001","MOAP赛季总冠军"),summary:winner,body,isOpen});
+  const body=honorWinnerHtml(winner,"赛季排名 #"+(row?.rank||1))+'<div class="profile-honor-compact-grid">'+honorStatHtml("场均积分",fmtAvg(m.average||0))+honorStatHtml("MVP场次积分",fmtScore(m.mvpPoints||0),scoreClass(m.mvpPoints||0))+honorStatHtml("正分场次积分",fmtScore(m.positivePoints||0),scoreClass(m.positivePoints||0))+honorStatHtml("爆发场次积分",fmtScore(m.explosionPoints||0),scoreClass(m.explosionPoints||0))+'</div>'+honorDecisionHtml(award,basis,"同分决胜",{...tie,summary:tie.summary||"本赛季由累计总积分直接决出冠军，未触发同分决胜。"})+championRankingHtml(award);
+  return profileHonorSeasonCardHtml({award,title:honorDisplayName("H001","MOAP赛季总冠军"),summary:fmtScore(m.total??award.value??0)+"分",body,isOpen});
 }
 function peakSeasonDetailHtml(award,isOpen=false){
   const rows=award?.details?.ranking||[],winner=honorWinnerRow(award),match=winner?.peakMatch||award?.details?.evidence?.[0]||{};
   const score=Number(winner?.metrics?.peakScore??award.value??0);
-  const ranking=`<section class="profile-honor-ranking"><h4>巅峰赛全场排名</h4><div class="profile-honor-ranking-scroll"><table><thead><tr><th>排名</th><th>牌手</th><th>最终积分</th></tr></thead><tbody>${rows.map(row=>`<tr><td>#${row.rank}</td><td>${escapeHtml(row.player)}</td><td class="${scoreClass(row.value)}">${escapeHtml(fmtScore(row.value))}</td></tr>`).join("")}</tbody></table></div></section>`;
-  const body=`<div class="profile-honor-winner">获奖者：<strong>${escapeHtml(award.details?.winner||"—")}</strong> · ${escapeHtml(match.matchId||"—")}</div><div class="profile-honor-metric-grid champion-metrics">${honorStatHtml("巅峰赛最终积分",`${fmtScore(score)}分`,scoreClass(score))}${honorStatHtml("场次",match.matchId||"—")}${honorStatHtml("赛季 / 场次",`${match.season||award.scope} · 第${match.round||"—"}场`)}${honorStatHtml("日期",match.date||"—")}${honorStatHtml("场次类型",matchTypeLabel(match.matchType))}${honorStatHtml("场地",match.venue||"—")}${honorStatHtml("最终MVP",match.isMvp?"是":"否")}</div><div class="profile-honor-decision"><p>巅峰赛全场最高分并列时共同获得冠军，不设额外决胜。</p></div>${ranking}<details class="profile-honor-rule"><summary>查看荣誉规则</summary><p>${escapeHtml(award.details?.rule||honorCatalogItem("H002")?.rule||"")}</p></details>`;
-  return profileHonorSeasonCardHtml({award,title:"MOAP巅峰赛冠军",summary:`${fmtScore(score)}分`,body,isOpen});
+  const ranking='<section class="profile-honor-ranking"><h4>巅峰赛全场排名</h4>'+honorRankTableHtml(rows,[{label:"积分",value:r=>fmtScore(r.value),className:r=>scoreClass(r.value)},{label:"标识",badge:true}])+'</section>';
+  const body=honorWinnerHtml(award.details?.winner,match.matchId||"—",match.isMvp===true?"全场MVP":match.isMvp===false?"非MVP":"MVP未记录")+'<div class="profile-honor-compact-grid">'+honorStatHtml("赛季 / 场次",(match.season||award.scope)+" · 第"+(match.round||"—")+"场")+honorStatHtml("日期",match.date||"—")+honorStatHtml("场次类型",matchTypeLabel(match.matchType))+honorStatHtml("场地",match.venue||"—")+'</div>'+honorDecisionHtml(award,"巅峰赛最终积分","",{summary:"巅峰赛全场最高分并列时共同获得冠军，不设额外决胜。"})+ranking;
+  return profileHonorSeasonCardHtml({award,title:"MOAP巅峰赛冠军",summary:fmtScore(score)+"分",body,isOpen});
 }
 function mvpMatchDetailHtml(match){
   const label=[match.matchId,match.round? `第${match.round}场`:""].filter(Boolean).join(" · ");
@@ -2051,8 +2068,9 @@ function mvpMatchDetailHtml(match){
 }
 function mvpSeasonDetailHtml(award,isOpen=false){
   const row=honorWinnerRow(award),m=row?.metrics||{},matches=row?.mvpMatches||[],tie=award?.details?.tiebreak||{},basis=tie.triggered?(tie.decidedLabel||"全部条件相同"):"累计MVP星数";
-  const stars=`${Number(m.totalStars||0)}★`;
-  const body=`<div class="profile-honor-winner">获奖者：<strong>${escapeHtml(award.details?.winner||"—")}</strong> · 赛季排名 #${row?.rank||1}</div><div class="profile-honor-metric-grid mvp-star-metrics">${honorStatHtml("累计MVP星数",stars)}${honorStatHtml("MVP次数",`${Number(m.mvpCount||0)}次`)}${honorStatHtml("★",`${Number(m.oneStar||0)}次`)}${honorStatHtml("★★",`${Number(m.twoStar||0)}次`)}${honorStatHtml("★★★",`${Number(m.threeStar||0)}次`)}${honorStatHtml("★★★★",`${Number(m.fourStar||0)}次`)}${honorStatHtml("★★★★★",`${Number(m.fiveStar||0)}次`)}${honorStatHtml("MVP场次累计积分",fmtScore(m.mvpPoints||0),scoreClass(m.mvpPoints||0))}${honorStatHtml("MVP率",fmtPct(m.mvpRate||0))}</div><div class="profile-honor-decision"><span>同星决胜：<b>${tie.triggered?"已触发":"未触发"}</b></span><span>最终依据：<b>${escapeHtml(basis)}</b></span><p>${escapeHtml(tie.summary||"本赛季由累计MVP星数直接决出MOAP赛季MVP，未触发同星决胜。")}</p></div>${mvpRankingHtml(award)}<section class="profile-mvp-matches"><h4>每场MVP明细</h4>${matches.map(mvpMatchDetailHtml).join("")||'<div class="empty compact">暂无MVP明细</div>'}</section><details class="profile-honor-rule"><summary>查看荣誉规则</summary><p>${escapeHtml(award.details?.rule||honorCatalogItem("H003")?.rule||"")}</p></details>`;
+  const stars=Number(m.totalStars||0)+"★";
+  const distribution='<section class="profile-honor-star-section"><h4>MVP星级分布</h4><div class="profile-honor-star-strip">'+["oneStar","twoStar","threeStar","fourStar","fiveStar"].map((k,i)=>'<div><span>'+(i+1)+'星</span><b>'+Number(m[k]||0)+'<small>次</small></b></div>').join("")+'</div></section>';
+  const body=honorWinnerHtml(award.details?.winner,"赛季排名 #"+(row?.rank||1))+'<div class="profile-honor-compact-grid profile-honor-mvp-metrics">'+honorStatHtml("MVP次数",Number(m.mvpCount||0)+"次")+honorStatHtml("MVP率",fmtPct(m.mvpRate||0))+honorStatHtml("MVP场次累计积分",fmtScore(m.mvpPoints||0),scoreClass(m.mvpPoints||0))+'</div>'+distribution+honorDecisionHtml(award,basis,"同星决胜",{...tie,summary:tie.summary||"本赛季由累计MVP星数直接决出MOAP赛季MVP，未触发同星决胜。"})+mvpRankingHtml(award)+'<section class="profile-mvp-matches"><h4>每场MVP明细</h4>'+(matches.map(mvpMatchDetailHtml).join("")||'<div class="empty compact">暂无MVP明细</div>')+'</section>';
   return profileHonorSeasonCardHtml({award,title:"MOAP赛季MVP",summary:stars,body,isOpen});
 }
 function monthlyHonorRankingHtml(award){
