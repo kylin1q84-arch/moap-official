@@ -24,22 +24,28 @@ function mainAndSide(fans){
 }
 export function buildHandCatalog(matches=[],archives=HAND_ARCHIVES,players=[]){
  const names={...HAND_NAMES};for(const p of players){if(p.playerId&&typeof p.name==="string"&&p.name.trim())names[p.playerId]=p.name.trim();}
- const byId=new Map(matches.map(m=>[m.matchId,m]));
- const catalog=[],issues=[];
+ const byId=new Map();for(const m of matches){const list=byId.get(m.matchId)??[];list.push(m);byId.set(m.matchId,list);}
+ const catalog=[],issues=[],syncIssues=[];let archiveVerified=0;
  for(const [id,archive] of Object.entries(archives).sort(([a],[b])=>a.localeCompare(b))){
   try{
    const calc=calculateHandSettlement(archive),approved=approvedHandMatch(id);
    if(!calc?.complete||!calc.conservation||!approved||!Object.entries(approved.scores).every(([p,v])=>calc.totals[p]===v))throw Error("逐局档案未通过结算");
-   const m=byId.get(id),actual=m?.results?.filter(r=>!r.isAbsent&&r.score!=null)??[];
+   archiveVerified++;
+   const candidates=byId.get(id)??[],m=candidates[0],actual=m?.results?.filter(r=>!r.isAbsent&&r.score!=null)??[];
    const signature=target=>actual.length===calc.ids.length&&new Set(actual.map(r=>r.playerId)).size===calc.ids.length&&actual.every(r=>Object.hasOwn(target,r.playerId)&&r.score===target[r.playerId]);
-   const identityMatches=signature(approved.scores)||signature(archive.officialScores);
-   const linked=Boolean(m&&identityMatches&& (id!=="MOAP0081"||(m.date===archive.date&&m.season==="S3"&&m.status==="official"))&&(id!=="MOAP0082"||m.status==="official"));
-   // A new archive is not counted in production until the corresponding cloud result is synchronized and verified.
-   if(["MOAP0081","MOAP0082"].includes(id)&&(!linked||!m.approvedHandSettlement||!signature(approved.scores)))continue;
-   catalog.push({id,archive,calc,linked,verified:linked&&!!m.approvedHandSettlement&&signature(approved.scores),season:linked?m.season??"":"",date:linked?m.date??"":"",roster:calc.ids,format:archive.segments?"split_long":linked?matchFormatKey(m):"regular"});
+   const exact=signature(approved.scores),identityMatches=exact||signature(archive.officialScores);
+   const required=["MOAP0081","MOAP0082"].includes(id);
+   const reason=!candidates.length?"当前载入数据缺少正式比赛":candidates.length!==1?"正式场次编号重复":m.status!=="official"?"比赛尚非正式状态":id==="MOAP0081"&&(m.date!==archive.date||m.season!=="S3")?"比赛日期或赛季不符":!identityMatches?"参赛名单或正式积分与档案不符":!exact?"仍为修正前积分，尚未关联最终定案":!m.approvedHandSettlement?"最终结算及对位尚未关联核验":null;
+   const linked=candidates.length===1&&m.status==="official"&&identityMatches&&(id!=="MOAP0081"||(m.date===archive.date&&m.season==="S3"));
+   const verified=linked&&exact&&!!m.approvedHandSettlement;
+   // Keep historical standalone archives, but clearly distinguish them from linked official settlement.
+   // Match 81/82 retain their strict existing production inclusion rules.
+   if(!verified)syncIssues.push({id,reason,status:required?"excluded":"standalone"});
+   if(required&&!verified)continue;
+   catalog.push({id,archive,calc,linked,verified,season:linked?m.season??"":"",date:linked?m.date??"":"",roster:calc.ids,format:archive.segments?"split_long":linked?matchFormatKey(m):"regular"});
   }catch(e){issues.push({id,reason:String(e.message??e)});}
  }
- return {catalog,issues,names};
+ return {catalog,issues,names,syncIssues,expected:Object.keys(archives).length,archiveVerified};
 }
 export function selectHandCatalog(catalog,filters={}){
  const {season="all",format="all",roster="all",match="all"}=filters;
@@ -211,5 +217,12 @@ export function buildHandAudit(source){
  const m=analyzeHands(source.catalog),events=kongFlowerEvents(m,{kind:"花牌"}),total=fn=>m.players.reduce((n,p)=>n+fn(p),0),counts=m.counts;
  const flowers=[4,5,6,7,8].map(k=>events.filter(e=>e.count===k).length);
  const checks=[{label:"逐局档案结算验证",ok:source.issues.length===0&&counts.matches>0},{label:"胡牌与流局局数一致",ok:counts.winHands+counts.draw===counts.hands},{label:"胡牌方式人次一致",ok:counts.self+counts.discard===counts.wins},{label:"全部牌手收支平衡",ok:total(p=>p.net)===0&&counts.eat===counts.eaten},{label:"杠花收支与事件一致",ok:m.players.every(p=>p.kongIncome-p.kongExpense===p.kongNet&&p.channels["花牌"].income-p.channels["花牌"].expense===p.flowerNet&&Object.values(p.flowerCounts).reduce((n,x)=>n+x,0)===p.channels["花牌"].count)&&events.length===total(p=>p.channels["花牌"].count)&&events.length===flowers.reduce((n,x)=>n+x,0)&&events.reduce((n,e)=>n+e.count,0)===total(p=>p.flowers)}];
- return {counts,linked:source.catalog.filter(m=>m.linked).length,verified:source.catalog.filter(m=>m.verified).length,issues:source.issues,flowerEvents:events.length,flowerCards:total(p=>p.flowers),flowers,checks};
+ const expected=source.expected??source.catalog.length,archiveVerified=source.archiveVerified??source.catalog.length,linked=source.catalog.filter(m=>m.linked).length,verified=source.catalog.filter(m=>m.verified).length,syncIssues=source.syncIssues??[];
+ const localChecks=checks.slice();
+ localChecks.push({label:"实际参与局数与轮空一致",ok:total(p=>p.hands)===counts.hands*4},{label:"主番及胡牌明细一致",ok:m.main.reduce((s,p)=>s+p.count,0)===counts.wins&&m.winEvents.length===counts.wins},{label:"胡牌对位正负对称",ok:Object.entries(m.pairs).every(([k,p])=>{const [a,b]=k.split("|"),q=m.pairs[b+"|"+a];return !!q&&p.joint===q.joint&&p.winNet===-q.winNet&&p.winDiff===-q.winDiff&&(p.per100Net===null?q.per100Net===null:p.per100Net===-q.per100Net);})},{label:"个人净积分与各项收益一致",ok:m.players.every(p=>p.eat-p.eaten===p.net&&p.winNet+p.kongFlowerNet+p.adjustmentNet===p.net&&p.self+p.discardWins===p.wins&&p.per100Net===(p.hands?100*p.net/p.hands:null))});
+ const archiveOk=expected>0&&archiveVerified===expected&&source.issues.length===0&&localChecks.every(c=>c.ok);
+ const coverageOk=expected>0&&counts.matches===expected;
+ const settlementOk=expected>0&&verified===expected&&syncIssues.length===0;
+ const syncChecks=[{label:"已登记档案覆盖完整",ok:coverageOk,pending:archiveOk&&!coverageOk},{label:"正式成绩及对位全部关联",ok:settlementOk,pending:archiveOk&&!settlementOk}];
+ return {counts,expected,archiveVerified,linked,verified,issues:source.issues,syncIssues,archiveOk,coverageOk,settlementOk,status:!archiveOk?"error":coverageOk&&settlementOk?"verified":"pending",flowerEvents:events.length,flowerCards:total(p=>p.flowers),flowers,localChecks,checks:[...localChecks,...syncChecks]};
 }
