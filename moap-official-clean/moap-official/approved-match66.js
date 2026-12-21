@@ -438,7 +438,8 @@ const LATE_EXPECTED=Object.freeze({
       ]
     ]
   ],
-  "MOAP0081": [37,339,385,[[0,-6,13,13],[6,0,46,39],[-13,-46,0,12],[-13,-39,-12,0]]]
+  "MOAP0081": [37,339,385,[[0,-6,13,13],[6,0,46,39],[-13,-46,0,12],[-13,-39,-12,0]]],
+  "MOAP0082": [37,264,336,[[0,-8,6,8],[8,0,10,2],[-6,-10,0,-2],[-8,-2,2,0]]]
 });
 
 export function approvedLateMatch(id){
@@ -453,6 +454,7 @@ export function applyApprovedLateMatches(db){
   const m=db.matches.find(r=>r.id===id);if(!m||m.status!=="official"||m.isSplitSession)continue;
   const archive=HAND_ARCHIVES[id],approved=approvedLateMatch(id),rows=db.results.filter(r=>r.match_id===id);
   if(id==="MOAP0081"&&(String(m.match_date).slice(0,10)!==archive.date||m.season_id!=="S3"||m.match_type!=="四人局"))continue;
+  if(id==="MOAP0082"&&m.match_type!=="四人局")continue;
   const absent=["P001","P002","P003","P004","P005"].find(p=>!Object.hasOwn(approved.scores,p))??null;
   const directions=(db.matchups||[]).filter(r=>r.match_id===id);
   const matches=target=>directions.length===target.length&&target.every(t=>directions.filter(r=>r.from_player_id===t.fromPlayerId&&r.to_player_id===t.toPlayerId&&Number(r.points)===t.points).length===1);

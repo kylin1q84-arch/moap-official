@@ -100,7 +100,7 @@ export function matchHandArchiveHtml(match,rows=[],view="full"){
  // Match 69 and 70 source ledgers are explicitly approved by the user. Keep its
  // independently validated cards readable even when cloud metadata or directions
  // have not reconciled. Never silently mark the cloud record as verified.
- const approvedSourceHands={MOAP0069:31,MOAP0070:33,MOAP0071:33,MOAP0072:33,MOAP0073:archive.hands.length,MOAP0074:27,MOAP0075:23,MOAP0076:29,MOAP0077:38,MOAP0078:36,MOAP0079:37,MOAP0080:33,MOAP0081:37}[archive.matchId];
+ const approvedSourceHands={MOAP0069:31,MOAP0070:33,MOAP0071:33,MOAP0072:33,MOAP0073:archive.hands.length,MOAP0074:27,MOAP0075:23,MOAP0076:29,MOAP0077:38,MOAP0078:36,MOAP0079:37,MOAP0080:33,MOAP0081:37,MOAP0082:37}[archive.matchId];
  const sourceCalc=approvedSourceHands?calculateHandSettlement(archive):null;
  const sourceVerified=!!sourceCalc&&sourceCalc.complete&&sourceCalc.conservation&&sourceCalc.balancedHands===approvedSourceHands&&Object.entries(view==="full"?approvedHandMatch(archive.matchId).scores:archive.officialScores).every(([id,v])=>sourceCalc.totals[id]===v);
  const calc=check.settlementVerified?(sourceCalc||calculateHandSettlement(archive)):sourceVerified?sourceCalc:null;
@@ -110,6 +110,7 @@ export function matchHandArchiveHtml(match,rows=[],view="full"){
  ${!dateMatches||!check.settlementVerified?`<p class="hand-note">${!dateMatches?"比赛日期与原档案待核对。":""}${esc(syncNote)}</p>`:""}
  <h4>本场概况</h4><div class="hand-archive-kpis hand-overview-kpis"><div><span>总局数</span><b>${counts.total}</b></div><div><span>胡牌人次</span><b>${counts.self+counts.discard}</b></div><div><span>自摸</span><b>${counts.self}</b></div><div><span>点炮胡</span><b>${counts.discard}</b></div><div><span>流局</span><b>${counts.draw}</b></div>${counts.pending?`<div><span>待核对</span><b>${counts.pending}</b></div>`:""}</div>
  <h4>本场牌手表现</h4><p class="hand-note hand-rate-note">胡牌率按胡牌人次、点炮率按点炮局数除以参与局数；一炮双响计1局、赔付2人次；自摸占比、点炮胡占比按胡牌人次计算。</p><div class="hand-player-grid">${players.map(playerCard).join("")}</div>
+ ${archive.matchId==="MOAP0082"?`<p class="hand-note">第27、33局为用户授权胡牌配平的暂定记录，原始接龙保留；非已证实的漏记事件。</p>`:""}
  ${archive.matchId==="MOAP0081"&&calc?`<p class="hand-note">原有胡牌番种不变；第28局胡牌及部分单点杠为正式对位配平的暂定记录，保留原始接龙。</p>`:""}
  <h4>${counts.total}局完整记录</h4><div class="hand-log-list" aria-label="逐局胡牌明细">${archive.hands.map(h=>(view==="full"&&full.segments&&(h.number===1||h.number===41)?`<h4>${h.number===1?"上半场 · 40局":"下半场 · 31局"}</h4>`:"")+handCard(h,byNumber.get(h.number))).join("")}</div>
  </section>`;

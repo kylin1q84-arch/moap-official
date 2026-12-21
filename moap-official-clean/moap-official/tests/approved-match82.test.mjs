@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {HAND_ARCHIVES} from "../match-hand-archive.js";
+import {calculateHandSettlement} from "../hand-settlement.js";
+import {approvedHandMatch,applyApprovedLateMatches} from "../approved-match66.js";
+import {buildHandCatalog,analyzeHands} from "../hand-analysis-engine.js";
+import {summarizeHands,matchHandArchiveHtml} from "../match-hands.js";
+const id="MOAP0082",a=HAND_ARCHIVES[id],scores={P001:6,P002:20,P003:-18,P004:-8},net=[[0,-8,6,8],[8,0,10,2],[-6,-10,0,-2],[-8,-2,2,0]];
+test("match 82 approved ledger, source preservation and calibration labels",()=>{
+ const c=calculateHandSettlement(a),approved=approvedHandMatch(id);
+ assert.deepEqual(approved.scores,scores);assert.equal(c.balancedHands,37);assert.ok(c.complete&&c.conservation);
+ assert.equal(c.directions.totalEat,264);assert.equal(c.directions.totalEaten,264);
+ assert.equal(c.hands.flatMap(h=>h.transfers).reduce((s,e)=>s+e.points,0),336);
+ assert.deepEqual(c.ids.map(p=>c.ids.map(q=>p===q?0:c.directions.net.get(p+"|"+q))),net);
+ assert.deepEqual(c.hands.map(h=>h.breakdown.find(e=>e.kind==="胡牌")?.totalFans??0),[3,8,3,2,3,2,5,3,3,3,3,6,0,2,0,6,3,6,3,6,4,0,0,0,8,0,4,3,3,7,2,2,6,3,0,2,2]);
+ assert.equal(a.hands[26].raw,"流局");assert.equal(a.hands[26].winnerId,"P001");assert.equal(a.hands[26].discarderId,"P002");
+ assert.equal(a.hands[32].raw,"陈丰花上小清一色三步高自摸");assert.equal(a.calibrations.length,0);
+ assert.deepEqual(a.hands.filter(h=>h.confirmedCorrection).map(h=>h.number),[27,33]);
+ assert.ok(a.events[26][0].audit&&a.events[32][0].audit);
+ const s=summarizeHands(a);assert.deepEqual(s.counts,{total:37,draw:7,win:30,pending:0,self:11,discard:19});
+ assert.deepEqual(s.players.map(p=>[p.playerId,p.wins,p.self,p.discardWins]),[["P001",8,2,6],["P002",10,5,5],["P003",4,2,2],["P004",8,2,6]]);
+ const html=matchHandArchiveHtml({matchId:id,results:[]},[]);assert.equal((html.match(/data-hand-number=/g)||[]).length,37);assert.ok(html.includes("用户授权胡牌配平"));
+});
+test("match 82 only links an existing official exact result and directions",()=>{
+ const match={id,status:"official",match_type:"四人局"};
+ const db={matches:[match],results:Object.entries(scores).map(([player_id,score])=>({match_id:id,player_id,score,is_absent:false})),matchups:a.officialDirections.map(r=>({match_id:id,from_player_id:r.fromPlayerId,to_player_id:r.toPlayerId,points:r.points}))};
+ const next=applyApprovedLateMatches(db);assert.ok(next.matches[0].approvedHandSettlement);assert.equal(next.results.find(r=>r.is_mvp).player_id,"P002");assert.deepEqual(applyApprovedLateMatches(next),next);
+ assert.equal(applyApprovedLateMatches({...db,matchups:[]}).matches[0].approvedHandSettlement,undefined);
+ assert.equal(applyApprovedLateMatches({...db,matches:[{...match,status:"draft"}]}).matches[0].approvedHandSettlement,undefined);
+ assert.equal(applyApprovedLateMatches({...db,matches:[]}).matches.length,0);
+ const row={matchId:id,status:"official",approvedHandSettlement:true,results:Object.entries(scores).map(([playerId,score])=>({playerId,score,isAbsent:false}))};
+ const catalog=buildHandCatalog([row]);assert.equal(catalog.issues.length,0);const c=analyzeHands(catalog.catalog,{match:id}).counts;
+ assert.deepEqual(c,{matches:1,hands:37,winHands:30,wins:30,self:11,discard:19,draw:7,double:0,gross:336,eat:264,eaten:264,adjustment:0});
+ assert.equal(buildHandCatalog([{...row,approvedHandSettlement:false}]).catalog.some(x=>x.id===id),false);
+});
