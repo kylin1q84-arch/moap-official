@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {normalizeSeasonStatuses,beijingDate,isS3SettlementReady,applyS3SettlementGate} from "../season-status.js";
+import {normalizeSeasonStatuses,beijingDate,isS3SettlementReady,settleSeasonHonors} from "../season-status.js";
 import {buildSeasonRace} from "../season-race.js";
 import {forecastSeason} from "../championship-forecast.js";
 import {calculateHonorSystem} from "../analytics-engine.js";
@@ -20,13 +20,13 @@ test("explicit S3 closure settles full verified archive, not stale or wrong fina
  for(const today of ["2026-12-21","2027-01-01"]){
   const seasons=normalizeSeasonStatuses(old,matches,{today}),s3=seasons.find(s=>s.id==="S3");
   assert.equal(s3.status,"closed");assert.equal(s3.endDate,"2026-12-21");assert.equal(s3.settlementReady,true);
-  const core=calculateHonorSystem(players,matches),honorBoard=applyS3SettlementGate(core,seasons).board,state={players,matches,seasons,honorBoard};
+  const core=calculateHonorSystem(players,matches),honorBoard=settleSeasonHonors(core,seasons,matches).board,state={players,matches,seasons,honorBoard};
   assert.equal(buildSeasonRace(state,"S3").honors.find(h=>h.honorId==="H001").status,"正式获奖");
   assert.equal(buildSeasonRace(state,"S3").honors.find(h=>h.honorId==="H003").status,"正式获奖");
   assert.equal(forecastSeason(state,"S3",{remaining:5,trials:30}).status,"closed");
  }
  for(const incomplete of [matches.slice(0,-1),matches.map((m,i)=>i===34?{...m,approvedHandSettlement:false}:m),matches.map((m,i)=>i===34?{...m,results:m.results.map(r=>r.playerId==="P001"?{...r,score:7}:r)}:m)]){
-  const seasons=normalizeSeasonStatuses(old,incomplete,{today:"2026-12-21"}),s3=seasons.find(s=>s.id==="S3"),core=calculateHonorSystem(players,incomplete),gated=applyS3SettlementGate(core,seasons);
+  const seasons=normalizeSeasonStatuses(old,incomplete,{today:"2026-12-21"}),s3=seasons.find(s=>s.id==="S3"),core=calculateHonorSystem(players,incomplete),gated=settleSeasonHonors(core,seasons,incomplete);
   assert.equal(s3.status,"closed");assert.equal(s3.settlementReady,false);
   assert.ok(Object.values(gated.honors).flat().every(a=>a.scope!=="S3"||a.honorId==="H002"));
   assert.equal(buildSeasonRace({players,matches:incomplete,seasons,honorBoard:gated.board},"S3").honors.find(h=>h.honorId==="H001").status,"待同步核验");

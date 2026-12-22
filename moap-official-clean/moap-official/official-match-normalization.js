@@ -178,7 +178,7 @@ function normalizationChecks(matches, results, matchups, issues) {
   ];
 }
 
-export function normalizeOfficialMatchArchive(db) {
+export function normalizeOfficialMatchArchive(db, {sourceMatches} = {}) {
   const rawMatches = Array.isArray(db.matches) ? db.matches : [];
   const sourceResults = Array.isArray(db.results) ? db.results : [];
   const sourceMatchups = Array.isArray(db.matchups) ? db.matchups : [];
@@ -220,7 +220,8 @@ export function normalizeOfficialMatchArchive(db) {
   assigned.matches = assignOfficialRounds(assigned.matches);
   const maxSourceOrdinal = Math.max(0,...ordered.map(row => sourceOrdinal(row.id)).filter(Number.isFinite));
   const nextSourceRoundBySeason = {};
-  for (const row of ordered) nextSourceRoundBySeason[row.season_id] =
+  // A read-time season correction cannot release a unique (season_id, round) in storage.
+  for (const row of sourceMatches ?? ordered) nextSourceRoundBySeason[row.season_id] =
     Math.max(nextSourceRoundBySeason[row.season_id] || 0, Number(row.round) || 0);
   for (const season of Object.keys(nextSourceRoundBySeason)) nextSourceRoundBySeason[season]++;
   const rawSourceContext = {maxSourceOrdinal,

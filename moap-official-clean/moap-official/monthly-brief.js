@@ -6,16 +6,15 @@ const compareMatch = (a,b)=>String(a.date).localeCompare(String(b.date))||Number
 const played = r => r && !r.isAbsent && r.score!=null && Number.isFinite(Number(r.score));
 const eq=(a,b)=>Math.abs(a-b)<1e-9;
 
-export function buildMonthlyBrief(players,matches,honors,month,matchups=[]){
+export function buildMonthlyBrief(players,matches,_honors,month,matchups=[],seasonStatuses=[]){
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return null;
   const ordered=[...matches].filter(m=>(m.status==null||m.status==="official")&&/^\d{4}-\d{2}-\d{2}$/.test(String(m.date))).sort(compareMatch);
   const before=ordered.filter(m=>monthOf(m)<month);
   const during=ordered.filter(m=>monthOf(m)===month);
   if(!during.length)return null;
   const through=[...before,...during];
-  const honorSubset=inclusive=>Object.fromEntries(players.map(p=>[p.playerId,(honors?.[p.playerId]||[]).filter(h=>h.honorId==="H004"&&h.status==="OFFICIAL_AWARDED"&&/^\d{4}-(0[1-9]|1[0-2])$/.test(h.scope)&&(inclusive?h.scope<=month:h.scope<month))]));
-  const start=buildProductionGoat(players,before,honorSubset(false)).rows;
-  const end=buildProductionGoat(players,through,honorSubset(true)).rows;
+  const atCutoff=list=>buildProductionGoat(players,list,{}, {}, [],seasonStatuses,seasonStatuses.length?ordered:list).rows;
+  const start=atCutoff(before),end=atCutoff(through);
   const startBy=new Map(start.map(r=>[r.playerId,r]));
   const goatRows=end.map(r=>{
     const a=startBy.get(r.playerId);

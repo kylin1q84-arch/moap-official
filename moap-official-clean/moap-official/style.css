@@ -161,8 +161,7 @@
     .empty{padding:28px;text-align:center;color:var(--muted)}
     .mobile-nav{display:none}
     @media(max-width:980px){
-      .layout{grid-template-columns:1fr}.sidebar{display:none}.mobile-nav{display:flex;overflow:auto;gap:7px;margin-bottom:14px}
-      .mobile-nav .nav-btn{width:auto;white-space:nowrap;background:rgba(255,255,255,.035);border:1px solid var(--line2)}
+      .layout{grid-template-columns:1fr}.sidebar{display:none}
       .kpis{grid-template-columns:repeat(2,1fr)}.grid-2{grid-template-columns:1fr}.grid-3{grid-template-columns:1fr}
     }
     @media(max-width:680px){
@@ -1438,31 +1437,16 @@ tbody tr:hover{background:rgba(215,178,91,.025)}
 
 @media(max-width:980px){
   .layout{grid-template-columns:1fr}
-  .mobile-nav{
-    display:flex;
-    gap:6px;
-    margin-bottom:var(--space-md);
-    padding:5px;
-    overflow-x:auto;
-    overscroll-behavior-inline:contain;
-    scrollbar-width:none;
-    border:1px solid var(--border-soft);
-    border-radius:var(--radius-md);
-    background:rgba(6,20,17,.62);
-  }
-  .mobile-nav::-webkit-scrollbar{display:none}
-  .mobile-nav .nav-btn{
-    flex:0 0 auto;
-    min-height:36px;
-    padding:8px 11px;
-    border:1px solid transparent;
-    background:transparent;
-    white-space:nowrap;
-  }
-  .mobile-nav .nav-btn.active{
-    border-color:var(--border-gold);
-    background:rgba(215,178,91,.09);
-  }
+  .sidebar,.top-actions #exportBtn{display:none}
+  .mobile-nav{display:block;margin:0 0 14px}
+  .mobile-primary,.mobile-subnav:not([hidden]){display:grid;align-items:stretch;gap:2px}
+  .mobile-primary{grid-template-columns:repeat(6,minmax(0,1fr));padding:3px;background:rgba(5,21,17,.75);border:1px solid var(--border-soft);border-radius:14px}
+  .mobile-nav button{appearance:none;border:0;min-width:0;padding:0 1px;min-height:44px;background:none;color:var(--muted);font:inherit;font-size:14px;letter-spacing:0;font-weight:600;white-space:nowrap;cursor:pointer}
+  .mobile-nav button:focus-visible{outline:2px solid var(--gold2);outline-offset:-3px}
+  .mobile-primary .active{background:rgba(220,182,98,.14);border-radius:10px;color:var(--gold2);box-shadow:inset 0 0 0 1px rgba(220,182,98,.18)}
+  .mobile-subnav:not([hidden]){grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-bottom:1px solid var(--border-soft)}
+  .mobile-subnav button{font-size:13px}
+  .mobile-subnav [aria-current]{color:var(--text);box-shadow:inset 0 -2px 0 var(--gold2)}
 }
 
 @media(max-width:760px){
@@ -3366,16 +3350,6 @@ select.moap-native-select{
     padding-bottom:0;
     border-bottom:0;
   }
-  [data-view="player"] .player-season-filters{
-    display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:12px;
-    width:100%;
-    margin:0;
-  }
-  [data-view="player"] .player-season-filters label{min-width:0;width:100%}
-  [data-view="player"] .player-season-filters .moap-select{width:100%;min-width:0;margin-top:6px}
-  [data-view="player"] .player-season-filters .moap-select-trigger{height:46px;min-height:46px}
   [data-view="player"] .season-rating-hero{grid-template-columns:minmax(0,1fr) 116px;gap:12px}
   [data-view="player"] .season-rating-hero>div:first-child>strong{font-size:64px}
   [data-view="player"] .season-rating-hero>div:first-child>b{display:block;margin:8px 0 0;padding:0;font-size:12px}
@@ -3467,9 +3441,7 @@ select.moap-native-select{
 }
 
 @media(max-width:340px){
-  [data-view="player"] .player-season-filters{grid-template-columns:1fr;gap:10px}
   [data-view="player"] .player-season-data-head{gap:16px}
-  [data-view="player"] .player-season-filters .moap-select-trigger{height:44px;min-height:44px}
 }
 
 .ambient-reduced [data-view="player"].active .season-dimension .bar>i,
@@ -3514,16 +3486,6 @@ select.moap-native-select{
 }
 [data-view="status"] .status-live-masthead h2{margin:9px 0 6px;font-size:clamp(31px,3.2vw,44px);letter-spacing:-.035em}
 [data-view="status"] .status-live-masthead p{margin:0;color:var(--status-muted);font-size:12px}
-[data-view="status"] .status-current-leader{
-  min-width:170px;
-  padding:0 0 2px 22px;
-  border-left:1px solid var(--status-rule);
-  text-align:right;
-}
-[data-view="status"] .status-current-leader span,
-[data-view="status"] .status-current-leader small{display:block;color:var(--status-muted);font-size:11px;letter-spacing:.13em}
-[data-view="status"] .status-current-leader strong{display:block;margin:7px 0 4px;color:var(--gold2);font-size:20px;letter-spacing:.02em}
-
 [data-view="status"] .status-signal-stage{margin-bottom:52px}
 [data-view="status"] .status-ranking-stage{margin-bottom:66px}
 [data-view="status"] .status-observation-stage{margin-bottom:56px}
@@ -3539,31 +3501,6 @@ select.moap-native-select{
 }
 [data-view="status"] .status-stage-head h3{margin:5px 0 0;font-size:clamp(19px,1.8vw,25px);letter-spacing:-.018em}
 [data-view="status"] .status-stage-head>small{color:var(--status-muted);font-size:11px;letter-spacing:.09em;text-align:right}
-
-[data-view="status"] .status-signal-rail{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  border-bottom:1px solid var(--status-rule);
-}
-[data-view="status"] .status-signal-cell{
-  min-width:0;
-  min-height:116px;
-  padding:20px 26px 19px;
-  border-left:1px solid var(--status-rule);
-  background:transparent;
-}
-[data-view="status"] .status-signal-cell:first-child{padding-left:2px;border-left:0}
-[data-view="status"] .status-signal-label{display:flex;align-items:center;justify-content:space-between;gap:12px}
-[data-view="status"] .status-signal-label span{color:var(--status-muted);font-size:11px;font-weight:760;letter-spacing:.13em}
-[data-view="status"] .status-signal-label small{color:rgba(181,198,191,.42);font-size:12px}
-[data-view="status"] .status-signal-value{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-top:13px}
-[data-view="status"] .status-signal-value strong{min-width:0;color:var(--text);font-size:22px;letter-spacing:.01em;overflow-wrap:anywhere}
-[data-view="status"] .status-signal-value b{color:var(--status-soft);font-size:24px;font-variant-numeric:tabular-nums}
-[data-view="status"] .status-signal-cell.is-hot .status-signal-value strong,
-[data-view="status"] .status-signal-cell.is-hot .status-signal-value b{color:var(--gold2)}
-[data-view="status"] .status-signal-cell.is-cold .status-signal-value b{color:rgba(255,151,151,.82)}
-[data-view="status"] .status-signal-cell.is-rise .status-signal-value b{color:rgba(105,220,169,.88)}
-[data-view="status"] .status-signal-cell>p{margin:6px 0 0;color:var(--status-muted);font-size:12px;font-variant-numeric:tabular-nums}
 
 [data-view="status"] #powerRanking{display:block;gap:0}
 [data-view="status"] .status-ranking-row{
@@ -3652,9 +3589,6 @@ select.moap-native-select{
   background:var(--gold2);
   transform:translateX(-50%);
 }
-[data-view="status"] .status-rating-pair{display:flex;gap:14px;margin-top:5px;color:var(--status-muted);font-size:11px;line-height:1.25;letter-spacing:.045em}
-[data-view="status"] .status-rating-pair span+span{padding-left:14px;border-left:1px solid var(--status-rule)}
-[data-view="status"] .status-rating-pair b{color:var(--status-soft);font-size:12px;font-variant-numeric:tabular-nums}
 [data-view="status"] .status-index-rail{height:2px;margin-top:7px;overflow:hidden;background:rgba(168,183,177,.09)}
 [data-view="status"] .status-index-rail>i{position:relative;display:block;height:100%;overflow:hidden;background:rgba(215,178,91,.24)}
 [data-view="status"] .status-index-rail>i::after{
@@ -3736,35 +3670,12 @@ select.moap-native-select{
   [data-view="status"] .status-live-masthead{grid-template-columns:1fr;gap:17px;margin-bottom:31px;padding:3px 1px 19px}
   [data-view="status"] .status-live-masthead h2{margin-top:8px;font-size:30px}
   [data-view="status"] .status-live-masthead p{font-size:12px}
-  [data-view="status"] .status-current-leader{min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:12px 0 0;border-top:1px solid var(--status-rule);border-left:0;text-align:left}
-  [data-view="status"] .status-current-leader strong{margin:0 0 0 auto;font-size:15px}
-  [data-view="status"] .status-current-leader small{font-size:11px}
   [data-view="status"] .status-signal-stage{margin-bottom:40px}
   [data-view="status"] .status-ranking-stage{margin-bottom:48px}
   [data-view="status"] .status-observation-stage{margin-bottom:44px}
   [data-view="status"] .status-stage-head{align-items:flex-start;margin-bottom:10px;padding:0 1px 9px}
   [data-view="status"] .status-stage-head h3{font-size:20px}
   [data-view="status"] .status-stage-head>small{max-width:120px;font-size:11px;line-height:1.45}
-  [data-view="status"] .status-signal-rail{grid-template-columns:1fr}
-  [data-view="status"] .status-signal-cell,
-  [data-view="status"] .status-signal-cell:first-child{
-    min-height:0;
-    display:grid;
-    grid-template-columns:minmax(0,1fr) auto;
-    gap:4px 13px;
-    padding:13px 1px;
-    border-top:1px solid var(--status-rule);
-    border-left:0;
-  }
-  [data-view="status"] .status-signal-cell:first-child{border-top:0}
-  [data-view="status"] .status-signal-label{display:block}
-  [data-view="status"] .status-signal-label small{display:block;margin-top:3px;font-size:11px}
-  [data-view="status"] .status-signal-value{grid-column:2;grid-row:1/3;display:flex;align-items:baseline;gap:10px;margin:0}
-  [data-view="status"] .status-signal-value strong{font-size:15px}
-  [data-view="status"] .status-signal-value b{font-size:18px}
-  [data-view="status"] .status-signal-cell>p{grid-column:1;margin:0;font-size:11px}
-  [data-view="status"] .status-signal-cell.is-rise{order:2}
-  [data-view="status"] .status-signal-cell.is-cold{order:3}
   [data-view="status"] .status-ranking-row,
   [data-view="status"] .status-ranking-row.is-leader{
     min-height:0;
@@ -3787,9 +3698,6 @@ select.moap-native-select{
   [data-view="status"] .status-recent-strip{grid-template-columns:repeat(5,minmax(0,1fr));max-width:none;margin-top:12px}
   [data-view="status"] .status-recent-node{padding:4px 3px;font-size:12px}
   [data-view="status"] .status-recent-node:first-child{justify-content:center;padding-left:0}
-  [data-view="status"] .status-rating-pair{gap:9px;margin-top:9px;font-size:11px}
-  [data-view="status"] .status-rating-pair span+span{padding-left:9px}
-  [data-view="status"] .status-rating-pair b{font-size:12px}
   [data-view="status"] .status-index-rail{margin-top:9px}
   [data-view="status"] .status-rank-index>b{font-size:29px}
   [data-view="status"] .status-ranking-row.is-leader .status-rank-index>b{font-size:33px;letter-spacing:-.04em}
@@ -3808,15 +3716,10 @@ select.moap-native-select{
 }
 
 @media(max-width:340px){
-  [data-view="status"] .status-current-leader{gap:7px}
-  [data-view="status"] .status-current-leader span{font-size:11px}
-  [data-view="status"] .status-current-leader strong{font-size:14px}
   [data-view="status"] .status-ranking-row,
   [data-view="status"] .status-ranking-row.is-leader{grid-template-columns:25px minmax(0,1fr) 52px;gap:7px}
   [data-view="status"] .status-state-summary small{display:none}
   [data-view="status"] .status-recent-node{font-size:12px}
-  [data-view="status"] .status-rating-pair{gap:6px}
-  [data-view="status"] .status-rating-pair span+span{padding-left:6px}
   [data-view="status"] .status-rank-index>b{font-size:26px}
   [data-view="status"] .status-ranking-row.is-leader .status-rank-index>b{font-size:29px}
 }
@@ -3959,8 +3862,8 @@ select.moap-native-select{
 [data-view="matches"] .match-ledger-view{color:rgba(215,178,91,.52);font-size:11px;font-weight:740;letter-spacing:.1em;white-space:nowrap;opacity:.72;transition:color .18s ease,opacity .18s ease}
 [data-view="matches"] .match-result-strip{
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
-  gap:0;
+  grid-template-columns:repeat(auto-fit,minmax(152px,1fr));
+  gap:5px 0;
   margin:12px 0 0 164px;
   opacity:.88;
   transition:opacity .18s ease;
@@ -3968,10 +3871,10 @@ select.moap-native-select{
 [data-view="matches"] .match-result-item{
   min-width:0;
   display:grid;
-  grid-template-columns:20px minmax(0,1fr) auto 25px;
-  gap:6px;
+  grid-template-columns:17px minmax(0,1fr) auto 25px;
+  gap:4px;
   align-items:baseline;
-  padding:2px 11px;
+  padding:2px 6px;
   border-left:1px solid var(--match-rule);
 }
 [data-view="matches"] .match-result-item:first-child{padding-left:0;border-left:0}
@@ -4480,7 +4383,7 @@ select.moap-native-select{
 
 [data-view="rival"] .rival-signal-rail{
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
   margin:0 0 42px;
   border-top:1px solid var(--rival-rule);
   border-bottom:1px solid var(--rival-rule);
@@ -4936,11 +4839,6 @@ select.moap-native-select{
 }
 [data-view="records"] .records-workbench-masthead h2{margin:10px 0 7px;font-size:36px;line-height:1.05;letter-spacing:-.025em}
 [data-view="records"] .records-workbench-masthead p{margin:0;color:var(--records-muted);font-size:12px;letter-spacing:.02em}
-[data-view="records"] .records-official-mark{min-width:132px;padding:0 0 2px 23px;border-left:1px solid var(--records-rule);text-align:right}
-[data-view="records"] .records-official-mark span,
-[data-view="records"] .records-official-mark strong{display:block}
-[data-view="records"] .records-official-mark span{color:var(--records-muted);font-size:12px;letter-spacing:.15em}
-[data-view="records"] .records-official-mark strong{margin-top:7px;color:var(--gold2);font-size:17px;letter-spacing:.11em}
 
 [data-view="records"] .records-query-stage{
   margin:0;
@@ -5149,8 +5047,6 @@ select.moap-native-select{
   [data-view="records"] .records-workbench-masthead{grid-template-columns:1fr;gap:17px;min-height:0;margin-bottom:30px;padding:3px 1px 19px}
   [data-view="records"] .records-workbench-masthead h2{font-size:30px}
   [data-view="records"] .records-workbench-masthead p{font-size:12px}
-  [data-view="records"] .records-official-mark{display:flex;min-width:0;align-items:baseline;justify-content:space-between;padding:11px 0 0;border-top:1px solid var(--records-rule);border-left:0;text-align:left}
-  [data-view="records"] .records-official-mark strong{margin:0;font-size:13px}
   [data-view="records"] .records-query-head{display:block;margin-bottom:20px}
   [data-view="records"] .records-query-head h3{font-size:21px}
   [data-view="records"] .records-query-head>div:first-child>small{font-size:12px}
@@ -5504,6 +5400,9 @@ select.moap-native-select{
 [data-view="entry"] .entry-actions .btn.primary{min-width:184px}
 [data-view="entry"] .entry-actions .btn.utility{opacity:.78}
 
+@media(min-width:761px) and (max-width:1400px){
+  [data-view="entry"] .entry-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(max-width:760px){
   [data-view="entry"] .entry-console-masthead{grid-template-columns:1fr;gap:17px;min-height:0;margin-bottom:30px;padding:3px 1px 19px}
   [data-view="entry"] .entry-console-masthead h2{font-size:30px}
@@ -5589,8 +5488,8 @@ select.moap-native-select{
 [data-view="overview"] .command-goat-standing .command-zone-head small{max-width:110px;text-align:right;line-height:1.45}
 [data-view="overview"] .command-goat-standing #goatRanking{min-width:0}
 [data-view="overview"] .command-goat-standing #goatRanking .goat-row{
-  grid-template-columns:30px minmax(0,1fr) auto;
-  gap:11px;
+  grid-template-columns:39px minmax(0,1fr) auto;
+  gap:9px;
   min-height:65px;
   padding:13px 0;
 }
@@ -5646,7 +5545,7 @@ select.moap-native-select{
 }
 @media(max-width:340px){
   [data-view="overview"] .command-goat-standing{padding-right:17px;padding-left:17px}
-  [data-view="overview"] .command-goat-standing #goatRanking .goat-row{grid-template-columns:31px minmax(0,1fr) 58px;gap:8px}
+  [data-view="overview"] .command-goat-standing #goatRanking .goat-row{grid-template-columns:36px minmax(0,1fr) 58px;gap:6px}
   [data-view="overview"] .command-goat-standing #goatRanking .goat-row-title strong{font-size:12px}
   [data-view="overview"] .command-goat-standing #goatRanking .goat-row:first-child .goat-row-title strong{font-size:18px}
   [data-view="overview"] .command-goat-standing #goatRanking .goat-row:first-child .goat-score-v2 b{font-size:24px}
@@ -5688,7 +5587,7 @@ select.moap-native-select{
 [data-view="status"] .status-ranking-row,
 [data-view="status"] .status-ranking-row.is-leader{
   box-sizing:border-box;
-  grid-template-columns:72px 230px minmax(360px,1fr) 160px 140px;
+  grid-template-columns:64px 210px minmax(300px,1fr) 150px 140px;
   grid-template-rows:minmax(0,1fr) auto;
   gap:20px 24px;
   min-height:150px;
@@ -5703,11 +5602,6 @@ select.moap-native-select{
 [data-view="status"] .status-ranking-row.is-leader .status-player-primary strong{font-size:27px}
 [data-view="status"] .status-view-cue{font-size:11px}
 [data-view="status"] .status-state-summary{display:block;margin-top:9px;overflow:hidden;color:var(--status-soft);font-size:11px;line-height:1.45;text-overflow:ellipsis;white-space:nowrap}
-[data-view="status"] .status-rating-pair{display:flex;gap:16px;margin-top:15px;color:var(--status-muted);font-size:12px;line-height:1.25;letter-spacing:.04em}
-[data-view="status"] .status-rating-pair span{display:flex;align-items:baseline;gap:5px;min-width:0}
-[data-view="status"] .status-rating-pair span+span{padding-left:16px;border-left:1px solid var(--status-rule)}
-[data-view="status"] .status-rating-pair small{font-size:12px;white-space:nowrap}
-[data-view="status"] .status-rating-pair b{color:var(--status-soft);font-size:14px;font-variant-numeric:tabular-nums}
 [data-view="status"] .status-recent-form{grid-column:3;grid-row:1;min-width:0}
 [data-view="status"] .status-recent-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0;color:var(--status-soft)}
 [data-view="status"] .status-recent-head>span{font-size:12px;font-weight:680;white-space:nowrap}
@@ -5740,7 +5634,7 @@ select.moap-native-select{
 
 @media(max-width:1320px) and (min-width:761px){
   [data-view="status"] .status-ranking-row,
-  [data-view="status"] .status-ranking-row.is-leader{grid-template-columns:58px 190px minmax(270px,1fr) 130px 112px;gap:18px;padding-left:9px}
+  [data-view="status"] .status-ranking-row.is-leader{grid-template-columns:48px minmax(130px,180px) minmax(255px,1fr) 102px 104px;gap:13px;padding-left:9px}
   [data-view="status"] .status-player-primary strong{font-size:20px}
   [data-view="status"] .status-ranking-row.is-leader .status-player-primary strong{font-size:24px}
   [data-view="status"] .status-recent-node{padding-right:8px;padding-left:8px}
@@ -5771,10 +5665,6 @@ select.moap-native-select{
   [data-view="status"] .status-ranking-row.is-leader .status-player-primary strong{font-size:18px}
   [data-view="status"] .status-view-cue{display:none}
   [data-view="status"] .status-state-summary{margin-top:7px;font-size:12px;line-height:1.4;white-space:normal}
-  [data-view="status"] .status-rating-pair{gap:8px;margin-top:9px;font-size:11px;letter-spacing:.02em}
-  [data-view="status"] .status-rating-pair span+span{padding-left:8px}
-  [data-view="status"] .status-rating-pair small{font-size:11px}
-  [data-view="status"] .status-rating-pair b{font-size:12px}
   [data-view="status"] .status-recent-form{grid-area:recent;min-width:0}
   [data-view="status"] .status-recent-head{gap:8px}
   [data-view="status"] .status-recent-head>span{font-size:12px}
@@ -5992,7 +5882,9 @@ select.moap-native-select{
   font-size:12px;
   letter-spacing:.06em;
 }
-[data-view="status"] .status-intelligence-signal .status-signal-rail{border-bottom:0}
+[data-view="status"] .status-rise{font-size:14px;color:var(--status-soft);margin:0;line-height:1.7}
+[data-view="status"] .status-rise strong{color:var(--text);margin:0 5px}
+[data-view="status"] .status-rise b{color:var(--gold2)}
 [data-view="status"] .status-intelligence-observation .status-observation-grid{border-top:0}
 [data-view="status"] .status-intelligence-method .status-method-list{border-top:0}
 [data-view="status"] .status-intelligence-method .status-method-list{
@@ -6121,13 +6013,9 @@ body main .view .page-identity .page-identity-meta-control{
 }
 body main .view .page-identity .page-identity-meta-control select,
 body main .view .page-identity .page-identity-meta-control .moap-select{width:100%;min-width:0}
-body main .view .page-identity .status-current-leader>strong,
 body main .view .page-identity .match-ledger-total>strong,
-body main .view .page-identity .records-official-mark>strong,
 body main .view .page-identity .rival-tracked-signal>strong,
 body main .view .page-identity .system-health-anchor>strong{color:var(--text)}
-body main .view .page-identity .records-official-mark,
-body main .view .page-identity .status-current-leader,
 body main .view .page-identity .match-ledger-total,
 body main .view .page-identity .rival-tracked-signal,
 body main .view .page-identity .system-health-anchor,
@@ -6275,10 +6163,6 @@ body main .view .page-identity .system-shield-icon{width:14px;height:14px}
   padding:0 2px 12px;
   border-bottom:1px solid var(--player-rule);
 }
-[data-view="player"] .player-season-data-card .player-season-filters{display:grid;grid-template-columns:repeat(2,minmax(180px,220px));gap:10px;width:auto;margin:0}
-[data-view="player"] .player-season-data-card .player-season-filters label{min-width:0;width:100%}
-[data-view="player"] .player-season-data-card .player-season-filters .moap-select{width:100%;min-width:0;margin-top:6px}
-[data-view="player"] .player-season-data-card .player-season-filters .moap-select-trigger{height:42px;min-height:42px}
 [data-view="player"] .player-season-data-card .player-season-data-table{min-width:0;width:100%;table-layout:fixed}
 [data-view="player"] .player-season-data-card .player-season-data-table th,
 [data-view="player"] .player-season-data-card .player-season-data-table td{padding:9px 8px}
@@ -6304,13 +6188,8 @@ body main .view .page-identity .system-shield-icon{width:14px;height:14px}
   [data-view="player"] .player-profile-stage .profile-honor-row{min-height:62px;padding:14px 2px 14px 17px}
   [data-view="player"] .player-season-data-card{margin-bottom:36px!important;padding:0 1px 22px}
   [data-view="player"] .player-season-data-card .player-season-data-head{grid-template-columns:1fr;gap:20px;margin-bottom:25px;padding:0 0 0;border-bottom:0}
-  [data-view="player"] .player-season-data-card .player-season-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
-  [data-view="player"] .player-season-data-card .player-season-filters .moap-select-trigger{height:44px;min-height:44px}
   [data-view="player"] .player-season-data-card .player-season-desktop{display:none}
   [data-view="player"] .player-season-data-card .player-season-summary-cards{display:grid}
-}
-@media(max-width:340px){
-  [data-view="player"] .player-season-data-card .player-season-filters{grid-template-columns:1fr;gap:10px}
 }
 
 @media(max-width:760px){
@@ -6503,8 +6382,7 @@ body main .view .page-identity .system-shield-icon{width:14px;height:14px}
 
 /* Global Chinese UI readability: legible labels without changing layout hierarchy. */
 .nav-group-label{font-size:12px;letter-spacing:.08em}
-.sidebar .nav-btn,
-.mobile-nav .nav-btn{font-size:15px;line-height:1.4}
+.sidebar .nav-btn{font-size:15px;line-height:1.4}
 .side-footer,
 .topbar .badge,
 .topbar .btn{font-size:12px}
@@ -6744,7 +6622,6 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
 /* Format filters use the existing Premium Dropdown; only their local layout changes. */
 [data-view="records"] .records-data-filters,
 [data-view="records"] .record-filter-cluster .records-record-filters{grid-template-columns:repeat(4,minmax(124px,148px))}
-[data-view="player"] .player-season-data-card .player-season-filters{grid-template-columns:repeat(3,minmax(150px,200px))}
 [data-view="rival"] .rival-stage-controls{display:flex;align-items:flex-end;gap:16px;min-width:0}
 [data-view="rival"] .rival-format-filter{display:block;min-width:145px;color:var(--rival-muted);font-size:12px;font-weight:650;letter-spacing:.07em}
 [data-view="rival"] .rival-format-filter .moap-select{min-width:0;margin-top:6px}
@@ -6757,15 +6634,15 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
 }
 @media(max-width:760px){
   [data-view="records"] .records-query-stage .record-filter-cluster .records-record-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
-  [data-view="player"] .player-season-data-card .player-season-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
-  [data-view="rival"] .rival-stage-controls{width:100%;justify-content:space-between;gap:12px}
-  [data-view="rival"] .rival-format-filter{flex:1 1 0;min-width:0}
-  [data-view="rival"] #rivalModeToggle{flex:0 0 auto;align-self:flex-end}
+  [data-view="rival"] .rival-stage-controls{display:grid;grid-template-columns:1fr 1.15fr 1fr;width:100%;gap:10px 6px}
+  [data-view="rival"] .rival-format-filter{min-width:0}
+  [data-view="rival"] .rival-format-filter .moap-select-trigger{padding:0 21px 0 7px;letter-spacing:0}
+  [data-view="rival"] .rival-format-filter .moap-select-trigger::after{right:8px;width:6px;height:6px}
+  [data-view="rival"] #rivalModeToggle{grid-column:1/-1;width:100%}
 }
 @media(max-width:340px){
   [data-view="records"] .records-data-filters,
   [data-view="records"] .records-query-stage .record-filter-cluster .records-record-filters{grid-template-columns:1fr}
-  [data-view="player"] .player-season-data-card .player-season-filters{grid-template-columns:1fr}
 }
 
 /* Player honor identity: three reusable inline SVG marks, with no new surface. */
@@ -6992,8 +6869,6 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
 @media(max-width:680px){#matchModalBackdrop .match-insight-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#matchModalBackdrop .match-insight-grid>div{padding:9px}#matchModalBackdrop .match-record-events li{grid-template-columns:4em minmax(0,1fr)}#matchModalBackdrop .match-record-events li small{grid-column:2}}
 
 /* Personal season rows share the grouped records catalog; keep the season axis chronological. */
-[data-view="player"] .player-season-data-card .player-season-filters{display:grid;grid-template-columns:repeat(4,minmax(105px,1fr));gap:10px;max-width:100%}
-[data-view="player"] .player-season-filters label{min-width:0}
 [data-view="player"] .player-season-method{margin:0 0 12px;font-size:11px;line-height:1.65;color:var(--muted)}
 [data-view="player"] .player-season-data-table{table-layout:auto;width:100%;min-width:810px}
 [data-view="player"] .player-season-data-card[data-category="points"] .player-season-data-table{min-width:1180px}
@@ -7013,7 +6888,6 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
 [data-view="player"] .player-season-breakdown-grid>div{min-width:0;background:rgba(168,183,177,.045);padding:8px 5px;text-align:center;border-radius:7px}
 [data-view="player"] .player-season-breakdown-grid span{display:block;font-size:10px;color:var(--muted)}
 [data-view="player"] .player-season-breakdown-grid b{display:block;margin-top:4px;font-size:15px;font-variant-numeric:tabular-nums}
-@media(max-width:1200px){[data-view="player"] .player-season-data-card .player-season-filters{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}}
 @media(max-width:760px){
  [data-view="player"] .player-season-summary-card header{display:grid;grid-template-columns:auto 1fr;align-items:center}
  [data-view="player"] .player-season-rank{text-align:right}
@@ -7309,24 +7183,18 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
 /* Keep the two personal-data panels visually separated; four equal filters. */
 [data-view="player"] .player-observatory-panel.ha-personal-profile{padding:24px 2px 0;margin:0 0 28px}
 [data-view="player"] .ha-personal-profile+.player-season-data-card{padding-top:24px;border-top:1px solid var(--player-rule-strong)}
-[data-view="player"] .player-season-data-card .player-season-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(440px,100%);max-width:100%}
-[data-view="player"] .player-season-data-card .player-season-filters>label{grid-column:auto;min-width:0;width:100%}
-[data-view="player"] .player-season-data-card .player-season-filters .moap-select-trigger{width:100%;min-width:0;height:44px;min-height:44px}
-@media(max-width:1200px){
- [data-view="player"] .player-season-data-card .player-season-filters{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 @media(max-width:760px){
  [data-view="player"] .player-observatory-panel.ha-personal-profile{padding:18px 2px 0;margin-bottom:24px}
  [data-view="player"] .ha-personal-profile+.player-season-data-card{padding-top:18px}
  [data-view="player"] .player-season-data-card .player-season-data-head{gap:14px}
- [data-view="player"] .player-season-data-card .player-season-filters{gap:10px 8px}
 }
 
 /* Compact personal season cards — preserve all canonical metrics on demand. */
-[data-view="player"] .player-season-data-card .player-season-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(440px,100%);gap:10px}
-[data-view="player"] .player-season-data-card .player-season-filters>label,
+[data-view="player"] .player-season-data-card .player-season-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(440px,100%);gap:10px;margin:0}
+[data-view="player"] .player-season-data-card .player-season-filters .moap-select{width:100%;min-width:0;margin-top:6px}
+[data-view="player"] .player-season-data-card .player-season-filters>label{grid-column:auto;min-width:0;width:100%}
 [data-view="player"] .player-season-data-card .player-season-filters>label:last-child{grid-column:auto;grid-row:auto;min-width:0;width:100%;margin:0}
-[data-view="player"] .player-season-data-card .player-season-filters .moap-select-trigger{height:44px;min-height:44px}
+[data-view="player"] .player-season-data-card .player-season-filters .moap-select-trigger{width:100%;min-width:0;height:44px;min-height:44px}
 [data-view="player"] .player-season-method-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:0 0 14px;color:var(--muted);font-size:11px;line-height:1.6}
 [data-view="player"] .player-season-method-details{min-width:0}
 [data-view="player"] .player-season-method-details summary{color:var(--gold2);cursor:pointer;font-size:11px}
@@ -7363,3 +7231,6 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
  [data-view="player"] .player-season-summary-card.player-season-compact-card{padding:10px}
  [data-view="player"] .player-season-compact-grid>div{padding:7px}
 }
+
+.monthly-expand>summary,.audit-passed>summary{cursor:pointer;color:var(--gold2);font-size:14px;line-height:1.5;padding:13px 2px}
+.monthly-expand[open]>summary,.audit-passed[open]>summary{border-bottom:1px solid var(--line2);margin-bottom:10px}

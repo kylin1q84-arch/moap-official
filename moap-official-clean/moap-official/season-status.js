@@ -1,3 +1,4 @@
+import { isPeakMatch } from "./match-format.js";
 // User-confirmed S3 closure on 2026-12-21; MOAP0082 is the final official match.
 export const S3_CLOSURE=Object.freeze({date:"2026-12-21",lastMatchId:"MOAP0082",firstMatch:48,lastMatch:82});
 export const S3_END_NOT_BEFORE=S3_CLOSURE.date;
@@ -31,10 +32,36 @@ export function normalizeSeasonStatuses(declared=[],matches=[],{today=beijingDat
    return {...raw,id,name:raw?.name||id,status,sourceStatus,sourceEndDate,endDate:id==="S3"?S3_CLOSURE.date:sourceEndDate,statusNote,...(id==="S3"?{settlementReady,closingMatchId:S3_CLOSURE.lastMatchId}:{})};
  });
 }
-// A stale snapshot must not turn provisional S3 regular awards into career honors.
-export function applyS3SettlementGate(system,seasons){
- const s3=seasons.find(s=>s.id==="S3");
- if(s3?.status!=="closed"||s3.settlementReady!==false)return system;
- const pending=a=>a.scope==="S3"&&["H001","H003"].includes(a.honorId);
- return {...system,honors:Object.fromEntries(Object.entries(system.honors).map(([id,rows])=>[id,rows.filter(a=>!pending(a))])),board:system.board.map(a=>pending(a)?{...a,settlementStatus:"PENDING_SYNC"}:a)};
+
+// Keep the live leaderboard, but only settle awards earned at this cutoff.
+// An active or unknown season can only award its one completed peak match.
+export function settleSeasonHonors(system, seasons, matches, fullArchive = matches) {
+  const byId = new Map(seasons.map(season => [season.id, season]));
+  const visible = new Set(matches.map(m => m.matchId));
+  const incomplete = new Set(fullArchive.filter(m => !visible.has(m.matchId)).map(m => m.season));
+  const peaks = new Map();
+  for (const m of matches.filter(isPeakMatch)) {
+    const scores = (m.results || []).filter(r => !r.isAbsent);
+    const complete = (m.status == null || m.status === "official") &&
+      [4,5].includes(scores.length) && new Set(scores.map(r => r.playerId)).size === scores.length &&
+      scores.every(r => Number.isInteger(r.score)) && scores.reduce((sum,r) => sum + r.score, 0) === 0;
+    peaks.set(m.season, !peaks.has(m.season) && complete);
+  }
+  function status({scope, honorId}) {
+    if (honorId === "H002") return peaks.get(scope) ? "SETTLED" : "PROVISIONAL";
+    const season = byId.get(scope);
+    if (season?.status !== "closed" || incomplete.has(scope)) return "PROVISIONAL";
+    return season.settlementReady === false ? "PENDING_SYNC" : "SETTLED";
+  }
+  return {
+    ...system,
+    honors: Object.fromEntries(Object.entries(system.honors).map(([id, rows]) =>
+      [id, rows.filter(row => status(row) === "SETTLED")])),
+    board: system.board.map(row => ({...row, settlementStatus: status(row)}))
+  };
+}
+
+export function entrySeasonId(seasons, preferred) {
+  const active = seasons.filter(s => s.status === "active");
+  return active.find(s => s.id === preferred)?.id ?? active.at(-1)?.id ?? "";
 }

@@ -301,7 +301,7 @@ function sceneHeaderParts(root){
   return [
     root?.querySelector?.(".hero h2, .status-live-masthead h2, .match-ledger-masthead h2, .rival-intelligence-masthead h2"),
     root?.querySelector?.(".hero p, .status-live-masthead p, .match-ledger-masthead p, .rival-intelligence-masthead p"),
-    root?.querySelector?.(".hero > .chip, .hero > label, .hero > div + *, .status-current-leader, .match-ledger-total, .rival-tracked-signal")
+    root?.querySelector?.(".hero > .chip, .hero > label, .hero > div + *, .match-ledger-total, .rival-tracked-signal")
   ].filter(Boolean);
 }
 
@@ -377,11 +377,10 @@ function animateOverviewEntry(root){
 function animateStatusEntry(root){
   const gsap=motionEngine();
   statusTimeline?.kill();
-  const signalHead=root.querySelector(".status-signal-stage .status-intelligence-subhead");
-  const signals=[...root.querySelectorAll("#statusKpis > .status-signal-cell")];
+  const signals=[...root.querySelectorAll("#statusKpis > .status-rise")];
   const rankingHead=root.querySelector(".status-ranking-stage .status-stage-head");
   const rows=[...root.querySelectorAll("#powerRanking > .status-ranking-row")].slice(0,6);
-  const animated=[...sceneHeaderParts(root),signalHead,...signals,rankingHead,...rows].filter(Boolean);
+  const animated=[...sceneHeaderParts(root),...signals,rankingHead,...rows].filter(Boolean);
   const firstEntry=!enteredStatusViews.has(root);
   enteredStatusViews.add(root);
   if(motionDisabled()||!firstEntry){
@@ -393,7 +392,6 @@ function animateStatusEntry(root){
   const mobile=mobileMotion();
   statusTimeline=gsap.timeline({onComplete:()=>{clearMotionProps(animated);statusTimeline=null;}});
   addHeaderSequence(statusTimeline,root,0);
-  if(signalHead)statusTimeline.fromTo(signalHead,{autoAlpha:SCENE_ENTRY_ALPHA,y:4},{autoAlpha:1,y:0,duration:.26,ease:MOAP_MOTION.ease.enter},.12);
   if(signals.length)statusTimeline.fromTo(signals,{autoAlpha:SCENE_ENTRY_ALPHA,y:mobile?4:6},{autoAlpha:1,y:0,duration:mobile?.27:.32,stagger:mobile?.03:.045,ease:MOAP_MOTION.ease.enter},.18);
   if(rankingHead)statusTimeline.fromTo(rankingHead,{autoAlpha:SCENE_ENTRY_ALPHA,y:4},{autoAlpha:1,y:0,duration:.27,ease:MOAP_MOTION.ease.enter},.3);
   if(rows.length)statusTimeline.fromTo(rows,{autoAlpha:.6,y:mobile?4:6},{autoAlpha:1,y:0,duration:mobile?.3:.36,stagger:mobile?.035:.05,ease:MOAP_MOTION.ease.enter},.36);

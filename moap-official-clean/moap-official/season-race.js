@@ -30,7 +30,7 @@ function honorRace(honor, row, season, matches) {
   const leadRows = ranking.filter(item => item.rank === 1);
   const peakHonor=honor.honorId==="H002";
   const peakMatches=peakHonor?matches.filter(isPeakMatch):[];
-  const settledPeak=peakHonor&&peakMatches.length===1&&(peakMatches[0].status==null||peakMatches[0].status==="official")&&row?.status==="LIVE_CALCULATED"&&row?.winners?.length>0;
+  const settledPeak=peakHonor&&row?.settlementStatus!=="PROVISIONAL"&&peakMatches.length===1&&(peakMatches[0].status==null||peakMatches[0].status==="official")&&row?.status==="LIVE_CALCULATED"&&row?.winners?.length>0;
   const waiting = !matches.length || (peakHonor && !peakMatches.length);
   let status, tone, leaders;
   if (!peakHonor&&ended&&season.settlementReady===false) {
@@ -39,7 +39,7 @@ function honorRace(honor, row, season, matches) {
     status = "待定"; tone = "pending";
     leaders = row?.status === "PENDING_TIEBREAK" ? leadRows.map(item => item.player) : [];
   } else if (row?.winners?.length && (!peakHonor||settledPeak)) {
-    const settled=peakHonor?settledPeak:ended;
+    const settled=peakHonor?settledPeak:ended&&row.settlementStatus!=="PROVISIONAL";
     status = settled ? "正式获奖" : "实时暂列";
     tone = settled ? "official" : "live";
     leaders = row.winners;
@@ -52,8 +52,10 @@ function honorRace(honor, row, season, matches) {
   const gapText = gap == null ? "暂无可比较差距" : gap !== 0 ? unitValue(gap, honor.unit)
     : row?.details?.tiebreak?.triggered && row.details.tiebreak.decidedLabel && tone !== "pending"
       ? `主指标相同 · ${row.details.tiebreak.decidedLabel}决胜` : "主指标并列";
+  const mvpTie = honor.honorId==="H003" && gap===0 && top?.metrics?.mvpCount!==next?.metrics?.mvpCount
+    && row?.details?.tiebreak?.triggered && tone!=="pending";
   return {
-    ...honor, status, tone, leaders, ranking, value: leaders.length ? row.value : null, gapText,
+    ...honor, status, tone, leaders, ranking, value: leaders.length ? row.value : null, gapText:mvpTie?`同为 ${top.value} 星，MVP总次数 ${top.metrics.mvpCount} 比 ${next.metrics.mvpCount}`:gapText,
     note: tone === "pending" ? (!peakHonor&&ended&&season.settlementReady===false ? season.statusNote : row?.summary || "尚待确认评选结果")
       : settledPeak ? `本赛季唯一巅峰赛已结束 · ${peakMatches[0].date} · ${peakMatches[0].matchId}。冠军已确定，不随常规场变化。`
       : peakHonor && !leaders.length ? (waiting ? "本赛季暂无有效巅峰赛牌局" : "巅峰赛成绩尚待正式确认")
@@ -110,8 +112,8 @@ export function seasonHonorSummaryHtml(model) {
       const rivals=ranking.filter(r=>r.rank===nextRank);
       return `<article class="season-honor-card"><header><h4>${esc(honor.name)}</h4><span class="race-badge" data-tone="${esc(honor.tone)}">${esc(honor.status)}</span></header>
         <div class="season-honor-leader"><span>${honor.tone==="official"?"获奖牌手":"当前领先者"}</span><strong>${esc(honor.leaders.join("、")||"—")}</strong><b>${esc(unitValue(honor.value,honor.unit))}</b></div>
-        ${rivals.length?`<p class="season-honor-rival"><span>${honor.settledPeak?"下一名（最终）":"下一名"}</span><b>${rivals.map(r=>esc(r.player)).join("、")}</b><span>${esc(unitValue(rivals[0].value,rivals[0].unit||honor.unit))}</span></p>`:""}
-        ${ranking.length>1?`<p class="season-honor-gap">${esc(honor.gapText==="主指标并列"?"主指标并列": (honor.settledPeak?"最终分差 · ":"领先差距 · ")+honor.gapText)}</p>`:""}
+        ${rivals.length?`<p class="season-honor-rival"><span>${honor.tone==="official"?"次名":"下一名"}</span><b>${rivals.map(r=>esc(r.player)).join("、")}</b><span>${esc(unitValue(rivals[0].value,rivals[0].unit||honor.unit))}</span></p>`:""}
+        ${ranking.length>1?`<p class="season-honor-gap">${esc(honor.gapText==="主指标并列"?"主指标并列": (honor.tone==="official"?"最终差距 · ":"领先差距 · ")+honor.gapText)}</p>`:""}
         ${honor.note?`<p class="race-note">${esc(honor.note)}</p>`:""}
         <details class="race-rules"><summary>${honor.settledPeak?"比赛结果与评选规则":"评选规则与前三名"}</summary>${ranking.length?`<div class="race-table-wrap" role="region" aria-label="${esc(honor.name)}前三名" tabindex="0"><table class="race-table"><thead><tr><th scope="col">排名</th><th scope="col">牌手</th><th scope="col">主指标</th></tr></thead><tbody>${ranking.filter(row=>row.rank<=3).map(row=>`<tr><td>${row.rank}</td><th scope="row"><button class="race-player-link" type="button" data-season-honor-player="${esc(row.playerId)}">${esc(row.player)}</button></th><td>${esc(unitValue(row.value,row.unit||honor.unit))}</td></tr>`).join("")}</tbody></table></div>`:""}<p>${esc(honor.rule)}</p></details>
       </article>`;
