@@ -115,7 +115,7 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.14.2",
+  version:"v5.14.3",
   releaseStage:"正式维护版",
   releaseDate:"2026-12-25",
   currentStatus:"正式运行",
@@ -778,6 +778,7 @@ function updateMobileNav(id){
     button.classList.toggle("active",selected);
     button.setAttribute("aria-pressed",String(selected));
     if(!selected)continue;
+    button.parentElement.style.setProperty("--active-column",button.dataset.group);
     const sub=nav.querySelector(".mobile-subnav");
     sub.hidden=ids.length===1;
     sub.setAttribute("aria-label",label+"栏目");
@@ -785,9 +786,11 @@ function updateMobileNav(id){
     const visible=ids.filter(key=>key!=="entry"||currentRole==="admin");
     if(sub.dataset.owner!==button.dataset.group){
       sub.dataset.owner=button.dataset.group;
+      sub.style.setProperty("--nav-count",visible.length);
       sub.innerHTML=ids.length===1?"":visible.map(key=>
         `<button type="button" data-section="${key}">${labels[key]}</button>`).join("");
     }
+    sub.style.setProperty("--active-column",visible.indexOf(id));
     for(const child of sub.querySelectorAll("button")){
       if(child.dataset.section===id)child.setAttribute("aria-current","page");
       else child.removeAttribute("aria-current");
@@ -795,10 +798,15 @@ function updateMobileNav(id){
   }
 }
 
+function positionDesktopNav({immediate=false}={}){
+  const nav=$("#sidebarNav");
+  animateNavIndicator(nav,nav.querySelector(".nav-btn.active"),{immediate});
+}
+
 function initNav(){
   const desktop=$("#sidebarNav"), mobile=$("#mobileNav");
   const visibleNav = NAV.filter(([id])=>id!=="entry" || currentRole==="admin");
-  const navButton=([id,label])=>`<button type="button" class="nav-btn ${id===currentView?"active":""}" data-nav="${id}">${label}</button>`;
+  const navButton=([id,label])=>`<button type="button" class="nav-btn ${id===currentView?"active":""}" data-nav="${id}"${id===currentView?' aria-current="page"':""}>${label}</button>`;
   desktop.innerHTML = `<span class="nav-active-indicator" aria-hidden="true"></span>`+NAV_GROUPS.map(group=>{
     const items=visibleNav.filter(([id])=>group.ids.includes(id));
     if(!items.length)return "";
@@ -817,7 +825,7 @@ function initNav(){
     showView(ids.includes(currentView)?currentView:ids[0]);
   };
   $$('[data-nav]').forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.nav)));
-  requestAnimationFrame(()=>animateNavIndicator(desktop,desktop.querySelector(`.nav-btn[data-nav="${currentView}"]`),{immediate:true}));
+  positionDesktopNav({immediate:true});
 }
 
 const seasonHonorCache=createDatasetCache(4);
@@ -907,9 +915,13 @@ function showView(id,{immediate=false,forceRender=false}={}){
   const swap=()=>{
     currentView=id;
     $$(".view").forEach(v=>v.classList.toggle("active",v.dataset.view===id));
-    $$("[data-nav]").forEach(b=>b.classList.toggle("active",b.dataset.nav===id));
-    const desktopNav=$("#sidebarNav");
-    animateNavIndicator(desktopNav,desktopNav?.querySelector(`.nav-btn[data-nav="${id}"]`));
+    $$("[data-nav]").forEach(b=>{
+      const selected=b.dataset.nav===id;
+      b.classList.toggle("active",selected);
+      if(selected)b.setAttribute("aria-current","page");
+      else b.removeAttribute("aria-current");
+    });
+    positionDesktopNav({immediate});
     updateMobileNav(id);
     window.scrollTo({top:0,behavior:"auto"});
     if(forceRender||!renderedViews.has(id)){
@@ -2354,6 +2366,8 @@ function initImmersiveBackground(){
 function boot(){
   initImmersiveBackground();
   initAnimationSystem();
+  // The sidebar has no measurable rows while the mobile menu is visible.
+  window.matchMedia?.("(max-width: 980px)")?.addEventListener?.("change",()=>positionDesktopNav({immediate:true}));
   initNav(); populateSelects(); initEntry(); initPremiumDropdownSystem();
   showView("overview",{immediate:true});appBooted=true;
 }

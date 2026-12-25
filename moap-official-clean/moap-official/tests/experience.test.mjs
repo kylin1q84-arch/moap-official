@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
+import {transitionView,animateNavIndicator} from "../animations.js";
 import {createDatasetCache,groupByMatchId,debounceLatest} from "../experience-runtime.js";
 import {requestForecast,forecastPanelHtml} from "../championship-forecast-ui.js";
 import {forecastSeason} from "../championship-forecast.js";
@@ -66,4 +67,60 @@ test("updated browser modules parse",()=>{
  for(const file of ["../app.js","../animations.js","../season-race.js","../championship-forecast-ui.js","../championship-forecast-worker.js"]){
   execFileSync(process.execPath,["--check",fileURLToPath(new URL(file,import.meta.url))]);
  }
+});
+
+
+function navFixture(t){
+  const original=globalThis.window;
+  let reduced=false;
+  globalThis.window={matchMedia:()=>({matches:reduced})};
+  t.after(()=>{if(original===undefined)delete globalThis.window;else globalThis.window=original;});
+  function node(){
+    const flags=new Set();
+    return {style:{},flags,removeAttribute:key=>flags.delete(key),
+      toggleAttribute:(key,on)=>on?flags.add(key):flags.delete(key)};
+  }
+  return {node,setReduced:value=>{reduced=value;}};
+}
+
+test("navigation commits in click order and leaves only the last page animated",t=>{
+  const {node,setReduced}=navFixture(t);
+  const pages=Array.from({length:9},node);
+  let active=pages[0];
+  const log=[];
+  function go(i,animate,immediate=false){
+    const incoming=pages[i];
+    transitionView({outgoing:active,incoming,immediate,
+      swap(){active=incoming;log.push(i);},
+      onEntered(){assert.equal(active,incoming);log.push("entered");}});
+    assert.equal(active,incoming);
+    assert.deepEqual(pages.map(p=>p.flags.has("data-arrival")),pages.map(p=>p===incoming&&animate));
+  }
+  go(0,false,true);
+  for(let i=1;i<9;i++)go(i,true);
+  go(0,true);go(3,true);go(0,true);
+  go(0,false);
+  go(5,false,true);
+  setReduced(true);go(6,false);
+  assert.deepEqual(log,[0,1,2,3,4,5,6,7,8,0,3,0,0,5,6].flatMap(i=>[i,"entered"]));
+});
+
+test("sidebar marker honors measured positions, hidden layout and reduced motion",t=>{
+  const {node,setReduced}=navFixture(t),indicator=node();
+  const nav={querySelector:()=>indicator};
+  function select(offsetTop,offsetHeight,immediate=false){
+    animateNavIndicator(nav,{offsetTop,offsetHeight},{immediate});
+  }
+  select(18,41);
+  assert.equal(indicator.flags.has("data-travel"),false);
+  select(286,43);
+  assert.equal(indicator.flags.has("data-travel"),true);
+  assert.equal(indicator.style.height,"43px");
+  select(0,0);
+  assert.equal(indicator.style.transform,"translateY(286px)");
+  select(227,41,true);
+  assert.equal(indicator.flags.has("data-travel"),false);
+  setReduced(true);select(115,41);
+  assert.equal(indicator.style.transform,"translateY(115px)");
+  assert.equal(indicator.flags.has("data-travel"),false);
 });

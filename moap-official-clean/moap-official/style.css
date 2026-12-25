@@ -28,7 +28,7 @@
       --space-xl:32px;
     }
     *{box-sizing:border-box}
-    html{scroll-behavior:auto}
+    html{scroll-behavior:auto;scrollbar-gutter:stable}
     body{margin:0;background:
       radial-gradient(circle at 12% -10%,rgba(57,164,122,.18),transparent 32%),
       radial-gradient(circle at 92% 12%,rgba(215,178,91,.12),transparent 28%),
@@ -58,8 +58,6 @@
     .nav-btn{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;color:var(--muted);
       padding:12px 13px;border-radius:12px;text-align:left;margin:2px 0}
     .nav-btn:hover{background:rgba(255,255,255,.04);color:var(--text)}
-    .nav-btn.active{background:linear-gradient(90deg,rgba(215,178,91,.18),rgba(215,178,91,.04));color:var(--gold2);
-      box-shadow:inset 3px 0 0 var(--gold)}
     .nav-icon{width:22px;text-align:center}
     .side-footer{padding:15px 10px 6px;color:var(--muted);font-size:11px;line-height:1.7;border-top:1px solid var(--line2);margin-top:10px}
     main{min-width:0}
@@ -1122,24 +1120,22 @@ body::-webkit-scrollbar-thumb,
 @media(hover:hover) and (pointer:fine){
   .nav-btn:not(:disabled):hover{transform:none;filter:none}
 }
-.nav-btn.active{
-  background:linear-gradient(90deg,rgba(215,178,91,.105),rgba(215,178,91,.025));
-  color:var(--gold2);
-  box-shadow:none;
-}
+#sidebarNav .nav-btn.active{background:transparent;color:var(--gold2)}
 .nav-active-indicator{
   position:absolute;
-  z-index:2;
-  left:0;
-  top:0;
-  width:3px;
-  height:41px;
-  border-radius:0 4px 4px 0;
-  background:linear-gradient(180deg,var(--gold2),var(--gold));
-  box-shadow:0 0 14px rgba(215,178,91,.22);
-  opacity:0;
+  inset:0 0 auto;
+  border-radius:var(--radius-sm);
+  background:linear-gradient(90deg,rgba(215,178,91,.15),rgba(215,178,91,.03) 86%,transparent);
   pointer-events:none;
-  will-change:transform;
+}
+.nav-active-indicator::before{
+  content:"";
+  position:absolute;
+  inset:5px auto 5px 0;
+  width:3px;
+  border-radius:3px;
+  background:linear-gradient(var(--gold2),var(--gold));
+  box-shadow:0 0 12px rgba(215,178,91,.25);
 }
 .side-footer{
   margin-top:14px;
@@ -1148,6 +1144,54 @@ body::-webkit-scrollbar-thumb,
   color:rgba(168,183,177,.66);
   font-size:12px;
   line-height:1.75;
+}
+
+/* Keep text on its final baseline. The only moving elements are the
+   selection marker and a single stroke on the existing header divider. */
+@keyframes moapPageFade{
+  from{opacity:var(--arrival-opacity,.32)}
+  to{opacity:1}
+}
+@keyframes moapDivider{
+  0%{transform:scaleX(.06);opacity:0}
+  24%{opacity:.8}
+  100%{transform:scaleX(1);opacity:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  .nav-active-indicator[data-travel],.mobile-primary::before,.mobile-subnav:not([hidden])::before{
+    transition:transform .26s cubic-bezier(.22,1,.36,1);
+  }
+  .mobile-nav button{transition:color .16s ease}
+  .view.active[data-arrival]>.page-identity{
+    --arrival-opacity:.48;
+    animation:moapPageFade .18s cubic-bezier(.2,.72,.28,1);
+  }
+  .view.active[data-arrival]>.page-identity~*{
+    animation:moapPageFade .22s cubic-bezier(.2,.72,.28,1) .055s backwards;
+  }
+  .view.active[data-arrival]>.page-identity+*{animation-delay:.025s}
+  .motion-lite .view.active[data-arrival]>*{
+    --arrival-opacity:.62;
+    animation-duration:.14s;
+    animation-delay:0s;
+  }
+  html:not(.motion-lite) .view.active[data-arrival]>.page-identity::before{
+    content:"";
+    position:absolute;
+    left:0;
+    bottom:-1px;
+    width:min(100%,640px);
+    height:1px;
+    pointer-events:none;
+    background:linear-gradient(90deg,var(--gold),var(--gold2) 38%,transparent);
+    transform-origin:left;
+    opacity:0;
+    animation:moapDivider .46s cubic-bezier(.22,.68,.24,1);
+  }
+  @media(max-width:980px){
+    .view.active[data-arrival]>.page-identity~*{animation-duration:.18s;animation-delay:.025s}
+    .mobile-primary::before,.mobile-subnav:not([hidden])::before{transition-duration:.21s}
+  }
 }
 
 /* Scene headers */
@@ -1435,14 +1479,42 @@ tbody tr:hover{background:rgba(215,178,91,.025)}
   .layout{grid-template-columns:1fr}
   .sidebar,.top-actions #exportBtn{display:none}
   .mobile-nav{display:block;margin:0 0 14px}
-  .mobile-primary,.mobile-subnav:not([hidden]){display:grid;align-items:stretch;gap:2px}
+  .mobile-primary,.mobile-subnav:not([hidden]){
+    --nav-gap:2px;
+    position:relative;
+    display:grid;
+    grid-template-rows:auto;
+    align-items:stretch;
+    gap:var(--nav-gap);
+  }
+  /* Size the marker from the first grid cell, including at fractional zoom. */
+  .mobile-primary::before,.mobile-subnav:not([hidden])::before{
+    content:"";
+    position:absolute;
+    grid-column:1 / 2;
+    grid-row:1 / 2;
+    inset:0;
+    pointer-events:none;
+    transform:translateX(calc(var(--active-column,0) * (100% + var(--nav-gap))));
+  }
+  .mobile-primary::before{
+    background:rgba(220,182,98,.14);
+    border-radius:10px;
+    box-shadow:inset 0 0 0 1px rgba(220,182,98,.18);
+  }
+  .mobile-subnav:not([hidden])::before{
+    top:auto;
+    height:2px;
+    border-radius:2px;
+    background:var(--gold2);
+  }
   .mobile-primary{grid-template-columns:repeat(6,minmax(0,1fr));padding:3px;background:rgba(5,21,17,.75);border:1px solid var(--border-soft);border-radius:14px}
-  .mobile-nav button{appearance:none;border:0;min-width:0;padding:0 1px;min-height:44px;background:none;color:var(--muted);font:inherit;font-size:14px;letter-spacing:0;font-weight:600;white-space:nowrap;cursor:pointer}
+  .mobile-nav button{position:relative;appearance:none;border:0;min-width:0;padding:0 1px;min-height:44px;background:none;color:var(--muted);font:inherit;font-size:14px;letter-spacing:0;font-weight:600;white-space:nowrap;cursor:pointer}
   .mobile-nav button:focus-visible{outline:2px solid var(--gold2);outline-offset:-3px}
-  .mobile-primary .active{background:rgba(220,182,98,.14);border-radius:10px;color:var(--gold2);box-shadow:inset 0 0 0 1px rgba(220,182,98,.18)}
-  .mobile-subnav:not([hidden]){grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-bottom:1px solid var(--border-soft)}
+  .mobile-primary .active{color:var(--gold2)}
+  .mobile-subnav:not([hidden]){grid-template-columns:repeat(var(--nav-count),minmax(0,1fr));border-bottom:1px solid var(--border-soft)}
   .mobile-subnav button{font-size:13px}
-  .mobile-subnav [aria-current]{color:var(--text);box-shadow:inset 0 -2px 0 var(--gold2)}
+  .mobile-subnav [aria-current]{color:var(--text)}
 }
 
 @media(max-width:760px){
@@ -1494,7 +1566,6 @@ tbody tr:hover{background:rgba(215,178,91,.025)}
 }
 
 @media(prefers-reduced-motion:reduce){
-  .nav-active-indicator,
   .nav-btn,
   .btn,
   .card,
@@ -2337,21 +2408,6 @@ select.moap-native-select{
 }
 @keyframes moapLiveOrbit{to{transform:rotate(360deg)}}
 
-.nav-active-indicator{
-  background:
-    linear-gradient(180deg,transparent 0%,rgba(255,231,165,.78) 19%,var(--gold) 38%,rgba(215,178,91,.42) 52%,transparent 67%,rgba(255,231,165,.7) 84%,transparent 100%),
-    rgba(215,178,91,.62);
-  background-size:100% 240%,100% 100%;
-  background-position:50% 0%,0 0;
-  background-repeat:repeat-y,no-repeat;
-  animation:moapNavGoldFlow 8.5s linear infinite;
-  animation-delay:-2.7s;
-}
-@keyframes moapNavGoldFlow{
-  from{background-position:50% 0%,0 0}
-  to{background-position:50% 240%,0 0}
-}
-
 /* Overview ambient hierarchy: GOAT hero, then ranking #1. */
 .command-goat-spotlight.motion-atmosphere{
   isolation:isolate;
@@ -2450,7 +2506,6 @@ select.moap-native-select{
 /* Background tabs and inactive views do not spend animation work. */
 .motion-paused .ambient-background::after,
 .motion-paused .top-actions .badge:first-child .dot::after,
-.motion-paused .nav-active-indicator,
 .motion-paused .season-dimension .bar > i,
 .motion-paused .trend-line-ambient,
 .motion-paused #saveMatchBtn.is-ready,
@@ -2474,7 +2529,6 @@ select.moap-native-select{
 .ambient-reduced .ambient-background::before,
 .ambient-reduced .ambient-background::after,
 .ambient-reduced .top-actions .badge:first-child .dot::after,
-.ambient-reduced .nav-active-indicator,
 .ambient-reduced .command-goat-spotlight.motion-atmosphere::after,
 .ambient-reduced .goat-row.motion-leader::after,
 .ambient-reduced .view[data-view="player"].active .season-dimension .bar > i,
@@ -2489,7 +2543,6 @@ select.moap-native-select{
   .ambient-background::before,
   .ambient-background::after,
   .top-actions .badge:first-child .dot::after,
-  .nav-active-indicator,
   .command-goat-spotlight.motion-atmosphere::after,
   .goat-row.motion-leader::after,
   .view[data-view="player"].active .season-dimension .bar > i,
@@ -5845,6 +5898,7 @@ select.moap-native-select{
 
 /* MOAP 4.0 · Global Page Identity Foundation */
 body main .view .page-identity{
+  position:relative;
   display:grid;
   grid-template-columns:minmax(0,1fr) auto;
   align-items:end;

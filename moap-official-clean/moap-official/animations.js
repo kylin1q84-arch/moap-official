@@ -1,7 +1,6 @@
 import { gsap } from "./motion-runtime.js";
 
 const MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-const SCENE_ENTRY_ALPHA = .94;
 const BUTTON_SELECTOR = "button:not(:disabled), .btn:not(:disabled), [role='button']:not([aria-disabled='true'])";
 const NUMBER_SELECTOR = [
   "[data-animate-number]",
@@ -38,13 +37,9 @@ export const MOAP_MOTION = Object.freeze({
 });
 
 let initialized = false;
-let viewTimeline = null;
-let viewMotionTargets=[];
-let recordTimeline = null;
 let filterTimeline = null;
 let detailTimeline = null;
 let matchDetailTimeline = null;
-let playerEntryTimeline = null;
 let playerSwitchTimeline = null;
 let playerSeasonRowsTween = null;
 let playerHonorTween = null;
@@ -55,24 +50,13 @@ let playerTrendRevealObserver = null;
 let playerTrendRevealToken = 0;
 let goatRankingTimeline = null;
 let shellTimeline = null;
-let overviewTimeline = null;
-let statusTimeline = null;
-let matchTimeline = null;
 let matchContentTimeline = null;
 let matchRowsTween = null;
 let rivalTimeline = null;
 let rivalDetailTimeline = null;
-let systemTimeline = null;
-let entryTimeline = null;
 let validationTimeline = null;
 let monthlyTimeline = null;
-let revealObserver = null;
-let pendingReveals=[];
 let rivalMatrixInteractionCleanup = null;
-const revealedSections = new WeakSet();
-const enteredStatusViews = new WeakSet();
-const enteredMatchesViews = new WeakSet();
-const enteredSystemViews = new WeakSet();
 const numberHistory = new Map();
 const numberTweens = new Map();
 
@@ -168,7 +152,7 @@ function timelineTargets(timeline){
 }
 
 function killEntryMotion(){
-  const timelines=[recordTimeline,overviewTimeline,statusTimeline,matchTimeline,rivalTimeline,systemTimeline,entryTimeline,playerEntryTimeline,playerSwitchTimeline,filterTimeline,matchContentTimeline,monthlyTimeline];
+  const timelines=[rivalTimeline,playerSwitchTimeline,filterTimeline,matchContentTimeline,monthlyTimeline];
   const rowTweens=[matchRowsTween,playerSeasonRowsTween,playerHonorTween];
   const interrupted=[...timelines.flatMap(timelineTargets),...rowTweens.flatMap(tween=>tween?.targets?.()||[])];
   timelines.forEach(killTimeline);
@@ -176,7 +160,7 @@ function killEntryMotion(){
   matchRowsTween=null;
   playerSeasonRowsTween=null;
   playerHonorTween=null;
-  recordTimeline=overviewTimeline=statusTimeline=matchTimeline=rivalTimeline=systemTimeline=entryTimeline=playerEntryTimeline=playerSwitchTimeline=filterTimeline=matchContentTimeline=monthlyTimeline=null;
+  rivalTimeline=playerSwitchTimeline=filterTimeline=matchContentTimeline=monthlyTimeline=null;
   clearMotionProps(interrupted);
 }
 
@@ -207,7 +191,7 @@ function animateShellEntry(){
   if(topbar)shellTimeline.fromTo(topbar,{autoAlpha:0,y:-4},{autoAlpha:1,y:0,duration:.34},0);
   if(sidebar)shellTimeline.fromTo(sidebar,{autoAlpha:0,x:-6},{autoAlpha:1,x:0,duration:.38},.08);
   if(mobileNav)shellTimeline.fromTo(mobileNav,{autoAlpha:0,y:-3},{autoAlpha:1,y:0,duration:.3},.08);
-  if(main)shellTimeline.fromTo(main,{autoAlpha:0,y:6},{autoAlpha:1,y:0,duration:.4},.16);
+  if(main)shellTimeline.fromTo(main,{autoAlpha:.35},{autoAlpha:1,duration:.24},.06);
 }
 
 export function initAnimationSystem(){
@@ -222,7 +206,7 @@ export function initAnimationSystem(){
   document.addEventListener("pointerdown",event=>{
     if(motionDisabled())return;
     const target=event.target.closest?.(BUTTON_SELECTOR);
-    if(!target||!target.isConnected||target.matches(".nav-btn"))return;
+    if(!target||!target.isConnected||target.matches(".nav-btn, .mobile-nav button"))return;
     const engine=motionEngine();
     engine.killTweensOf(target);
     engine.timeline()
@@ -244,156 +228,23 @@ export function initAnimationSystem(){
 }
 
 export function animateNavIndicator(navRoot,activeButton,{immediate=false}={}){
-  const indicator=navRoot?.querySelector?.(".nav-active-indicator");
-  if(!indicator||!activeButton)return;
-  const y=activeButton.offsetTop;
-  const height=activeButton.offsetHeight;
-  const gsap=motionEngine();
-  if(immediate||motionDisabled()||!gsap){
-    indicator.style.setProperty("transform",`translate3d(0,${y}px,0)`,motionDisabled()?"important":"");
-    indicator.style.height=`${height}px`;
-    indicator.style.opacity="1";
-    return;
-  }
-  gsap.killTweensOf(indicator);
-  if(indicator.style.getPropertyPriority("transform")==="important"){
-    indicator.style.setProperty("transform",indicator.style.getPropertyValue("transform"));
-  }
-  gsap.set(indicator,{height,autoAlpha:1});
-  gsap.to(indicator,{y,duration:.22,ease:"power3.out",overwrite:true});
+  const indicator=navRoot?.querySelector(".nav-active-indicator");
+  if(!indicator||!activeButton?.offsetHeight)return;
+  // Anchor to the actual button, including spacing between navigation groups.
+  indicator.toggleAttribute("data-travel",!immediate&&!!indicator.style.height&&!prefersReducedMotion());
+  indicator.style.height=activeButton.offsetHeight+"px";
+  indicator.style.transform=`translateY(${activeButton.offsetTop}px)`;
 }
 
 export function transitionView({outgoing,incoming,swap,immediate=false,onEntered}){
-  viewTimeline?.kill();
-  viewTimeline=null;
-  clearMotionProps([...new Set([...viewMotionTargets,outgoing,incoming].filter(Boolean))]);
-  viewMotionTargets=[];
-  revealObserver?.disconnect();revealObserver=null;
-  clearMotionProps(pendingReveals);pendingReveals=[];
-  finishNumberTweens(outgoing);
   killEntryMotion();
-  if(immediate||motionDisabled()||!outgoing||!incoming||outgoing===incoming){
-    swap();
-    onEntered?.();
-    return;
-  }
-  const gsap=motionEngine();
-  viewMotionTargets=[outgoing,incoming];
-  viewTimeline=gsap.timeline({
-    onComplete:()=>{
-      clearMotionProps([outgoing,incoming]);
-      viewMotionTargets=[];
-      viewTimeline=null;
-    }
-  })
-    .to(outgoing,{autoAlpha:0,y:-4,duration:MOAP_MOTION.duration.instant,ease:MOAP_MOTION.ease.exit})
-    .call(()=>{
-      swap();
-      gsap.set(incoming,{autoAlpha:0,y:MOAP_MOTION.distance.enter});
-      onEntered?.();
-    })
-    .to(incoming,{autoAlpha:1,y:0,duration:MOAP_MOTION.duration.normal,ease:MOAP_MOTION.ease.enter});
-}
-
-function sceneHeaderParts(root){
-  return [
-    root?.querySelector?.(".hero h2, .status-live-masthead h2, .match-ledger-masthead h2, .rival-intelligence-masthead h2"),
-    root?.querySelector?.(".hero p, .status-live-masthead p, .match-ledger-masthead p, .rival-intelligence-masthead p"),
-    root?.querySelector?.(".hero > .chip, .hero > label, .hero > div + *, .match-ledger-total, .rival-tracked-signal")
-  ].filter(Boolean);
-}
-
-function addHeaderSequence(timeline,root,position=0){
-  const parts=sceneHeaderParts(root);
-  if(parts.length)timeline.fromTo(parts,{autoAlpha:SCENE_ENTRY_ALPHA,y:mobileMotion()?5:8},{autoAlpha:1,y:0,duration:mobileMotion()?.27:.32,stagger:mobileMotion()?.035:MOAP_MOTION.stagger.fast},position);
-}
-
-function prepareSectionReveals(root,view){
-  revealObserver?.disconnect();
-  revealObserver=null;
-  clearMotionProps(pendingReveals);pendingReveals=[];
-  if(!root?.querySelectorAll)return;
-  const selectorByView={
-    overview:".season-honor-module,.monthly-report-card",
-    status:".status-intelligence-stage"
-  };
-  const selector=selectorByView[view];
-  if(!selector)return;
-  const candidates=[...root.querySelectorAll(selector)].filter(element=>!revealedSections.has(element));
-  if(motionDisabled()||typeof IntersectionObserver==="undefined"){
-    clearMotionProps(candidates);
-    candidates.forEach(element=>revealedSections.add(element));
-    return;
-  }
-  const belowFold=candidates.filter(element=>element.getBoundingClientRect().top>window.innerHeight*.82);
-  if(!belowFold.length)return;
-  const gsap=motionEngine();
-  gsap.set(belowFold,{autoAlpha:0,y:mobileMotion()?5:9});
-  pendingReveals=belowFold;
-  const observer=new IntersectionObserver(entries=>{
-    if(revealObserver!==observer)return;
-    entries.forEach(entry=>{
-      if(!entry.isIntersecting)return;
-      const element=entry.target;
-      observer.unobserve(element);
-      revealedSections.add(element);
-      gsap.to(element,{autoAlpha:1,y:0,duration:mobileMotion()?.28:.4,ease:MOAP_MOTION.ease.enter,clearProps:"opacity,visibility,transform",overwrite:true});
-    });
-  },{rootMargin:"0px 0px -8% 0px",threshold:.12});
-  revealObserver=observer;
-  belowFold.forEach(element=>observer.observe(element));
-}
-
-function animateOverviewEntry(root){
-  const gsap=motionEngine();
-  overviewTimeline?.kill();
-  const goatCard=root.querySelector(".command-goat-spotlight");
-  const goatParts=[...root.querySelectorAll("#overviewGoatHero > *")];
-  const metrics=[...root.querySelectorAll("#overviewKpis > .overview-metric")];
-  const standingCard=root.querySelector(".command-goat-standing");
-  const rankingRows=[...root.querySelectorAll("#goatRanking > .goat-row")];
-  const animated=[...sceneHeaderParts(root),goatCard,...goatParts,...metrics,standingCard,...rankingRows].filter(Boolean);
-  goatCard?.classList.toggle("motion-atmosphere",!motionDisabled());
-  rankingRows[0]?.classList.toggle("motion-leader",!motionDisabled());
-  if(motionDisabled()){
-    clearMotionProps(animated);
-    animateSemanticIcons(root,'[data-motion-icon="crown"]');
-    return;
-  }
-  clearMotionProps(animated);
-  const mobile=mobileMotion();
-  overviewTimeline=gsap.timeline({onComplete:()=>{clearMotionProps(animated);overviewTimeline=null;}});
-  addHeaderSequence(overviewTimeline,root,0);
-  overviewTimeline.fromTo(goatCard,{autoAlpha:SCENE_ENTRY_ALPHA,y:mobile?7:12},{autoAlpha:1,y:0,duration:mobile?.36:.5,ease:MOAP_MOTION.ease.emphasis},.11);
-  if(goatParts.length)overviewTimeline.fromTo(goatParts,{autoAlpha:SCENE_ENTRY_ALPHA,y:mobile?4:7},{autoAlpha:1,y:0,duration:mobile?.3:.38,stagger:mobile?.03:.045,ease:MOAP_MOTION.ease.enter},.22);
-  if(metrics.length)overviewTimeline.fromTo(metrics,{autoAlpha:SCENE_ENTRY_ALPHA,y:mobile?4:6},{autoAlpha:1,y:0,duration:mobile?.27:.34,stagger:mobile?.03:.045,ease:MOAP_MOTION.ease.enter},.39);
-  if(standingCard)overviewTimeline.fromTo(standingCard,{autoAlpha:SCENE_ENTRY_ALPHA,y:mobile?4:6},{autoAlpha:1,y:0,duration:mobile?.3:.36,ease:MOAP_MOTION.ease.enter},.36);
-  if(rankingRows.length)overviewTimeline.fromTo(rankingRows,{autoAlpha:SCENE_ENTRY_ALPHA,y:mobile?3:6},{autoAlpha:1,y:0,duration:mobile?.26:.34,stagger:mobile?.03:.04,ease:MOAP_MOTION.ease.enter},.53);
-  animateSemanticIcons(root,'[data-motion-icon="crown"]',{delay:.3,duration:.42});
-}
-
-function animateStatusEntry(root){
-  const gsap=motionEngine();
-  statusTimeline?.kill();
-  const signals=[...root.querySelectorAll("#statusKpis > .status-rise")];
-  const rankingHead=root.querySelector(".status-ranking-stage .status-stage-head");
-  const rows=[...root.querySelectorAll("#powerRanking > .status-ranking-row")].slice(0,6);
-  const animated=[...sceneHeaderParts(root),...signals,rankingHead,...rows].filter(Boolean);
-  const firstEntry=!enteredStatusViews.has(root);
-  enteredStatusViews.add(root);
-  if(motionDisabled()||!firstEntry){
-    clearMotionProps(animated);
-    animateStatusTrendChanges(root.querySelector("#powerRanking"));
-    return;
-  }
-  clearMotionProps(animated);
-  const mobile=mobileMotion();
-  statusTimeline=gsap.timeline({onComplete:()=>{clearMotionProps(animated);statusTimeline=null;}});
-  addHeaderSequence(statusTimeline,root,0);
-  if(signals.length)statusTimeline.fromTo(signals,{autoAlpha:SCENE_ENTRY_ALPHA,y:mobile?4:6},{autoAlpha:1,y:0,duration:mobile?.27:.32,stagger:mobile?.03:.045,ease:MOAP_MOTION.ease.enter},.18);
-  if(rankingHead)statusTimeline.fromTo(rankingHead,{autoAlpha:SCENE_ENTRY_ALPHA,y:4},{autoAlpha:1,y:0,duration:.27,ease:MOAP_MOTION.ease.enter},.3);
-  if(rows.length)statusTimeline.fromTo(rows,{autoAlpha:.6,y:mobile?4:6},{autoAlpha:1,y:0,duration:mobile?.3:.36,stagger:mobile?.035:.05,ease:MOAP_MOTION.ease.enter},.36);
-  animateStatusTrendChanges(root.querySelector("#powerRanking"),{delay:.48});
+  finishNumberTweens(outgoing);
+  // Commit the route synchronously. Hiding the old view cancels its CSS
+  // animations, so no delayed callback can take over a newer selection.
+  outgoing?.removeAttribute("data-arrival");
+  incoming?.toggleAttribute("data-arrival",Boolean(outgoing&&outgoing!==incoming&&!immediate&&!prefersReducedMotion()));
+  swap();
+  onEntered?.();
 }
 
 export function animateMatchRows(root,{startIndex=0,delay=0,refresh=false}={}){
@@ -409,25 +260,6 @@ export function animateMatchRows(root,{startIndex=0,delay=0,refresh=false}={}){
   }
   const mobile=mobileMotion();
   matchRowsTween=gsap.fromTo(rows,{autoAlpha:refresh?.48:.7,y:mobile?3:5},{autoAlpha:1,y:0,duration:mobile?.27:.33,stagger:mobile?.03:MOAP_MOTION.stagger.fast,delay,ease:MOAP_MOTION.ease.enter,clearProps:"opacity,visibility,transform",onComplete:()=>{matchRowsTween=null;}});
-}
-
-function animateMatchesEntry(root){
-  const gsap=motionEngine();
-  matchTimeline?.kill();
-  const query=root.querySelector(".match-query-stage");
-  const list=root.querySelector("#matchList");
-  const animated=[...sceneHeaderParts(root),query].filter(Boolean);
-  const firstEntry=!enteredMatchesViews.has(root);
-  enteredMatchesViews.add(root);
-  if(motionDisabled()||!firstEntry){
-    clearMotionProps(animated);
-    return;
-  }
-  clearMotionProps(animated);
-  matchTimeline=gsap.timeline({onComplete:()=>{clearMotionProps(animated);matchTimeline=null;}});
-  addHeaderSequence(matchTimeline,root,0);
-  if(query)matchTimeline.fromTo(query,{autoAlpha:SCENE_ENTRY_ALPHA,y:4},{autoAlpha:1,y:0,duration:mobileMotion()?.29:.34,ease:MOAP_MOTION.ease.enter},.14);
-  matchTimeline.call(()=>animateMatchRows(list,{delay:0}),null,.31);
 }
 
 export function transitionMatchContent({target,update,onUpdated,append=false,startIndex=0}){
@@ -497,32 +329,6 @@ function bindRivalMatrixFocus(root){
   };
 }
 
-function animateRivalEntry(root){
-  const gsap=motionEngine();
-  rivalTimeline?.kill();
-  const signals=[...root.querySelectorAll("#rivalKpis > .rival-signal")];
-  const matrixStage=root.querySelector(".rival-matrix-stage");
-  const matrixRows=[...root.querySelectorAll("#netMatrix tbody tr")];
-  const summaryRows=[...root.querySelectorAll("#rivalSummaryTable > .rival-summary-row")];
-  const flowStage=root.querySelector(".rival-flow-stage");
-  const pairLens=root.querySelector(".rival-pair-lens");
-  const animated=[...sceneHeaderParts(root),...signals,matrixStage,...matrixRows,pairLens,flowStage,...summaryRows].filter(Boolean);
-  bindRivalMatrixFocus(root);
-  if(motionDisabled()){
-    clearMotionProps(animated);
-    return;
-  }
-  clearMotionProps(animated);
-  rivalTimeline=gsap.timeline({onComplete:()=>{clearMotionProps(animated);rivalTimeline=null;}});
-  addHeaderSequence(rivalTimeline,root,0);
-  if(signals.length)rivalTimeline.fromTo(signals,{autoAlpha:SCENE_ENTRY_ALPHA,y:mobileMotion()?3:5},{autoAlpha:1,y:0,duration:.28,stagger:mobileMotion()?.02:.035,ease:MOAP_MOTION.ease.enter},.12);
-  if(matrixStage)rivalTimeline.fromTo(matrixStage,{autoAlpha:SCENE_ENTRY_ALPHA,y:mobileMotion()?4:7},{autoAlpha:1,y:0,duration:mobileMotion()?.3:.38,ease:MOAP_MOTION.ease.enter},.24);
-  if(matrixRows.length)rivalTimeline.fromTo(matrixRows,{autoAlpha:SCENE_ENTRY_ALPHA,x:mobileMotion()?-2:-4},{autoAlpha:1,x:0,duration:mobileMotion()?.22:.27,stagger:mobileMotion()?.02:.03,ease:MOAP_MOTION.ease.enter},.34);
-  if(pairLens)rivalTimeline.fromTo(pairLens,{autoAlpha:SCENE_ENTRY_ALPHA,y:5},{autoAlpha:1,y:0,duration:.28,ease:MOAP_MOTION.ease.enter},.48);
-  if(flowStage)rivalTimeline.fromTo(flowStage,{autoAlpha:SCENE_ENTRY_ALPHA,y:5},{autoAlpha:1,y:0,duration:.3,ease:MOAP_MOTION.ease.enter},.65);
-  if(summaryRows.length)rivalTimeline.fromTo(summaryRows,{autoAlpha:SCENE_ENTRY_ALPHA,y:3},{autoAlpha:1,y:0,duration:.22,stagger:.025,ease:MOAP_MOTION.ease.enter},.71);
-}
-
 export function transitionRivalContent({root,update,onUpdated}){
   const targets=[root?.querySelector?.(".rival-matrix-scroll"),root?.querySelector?.("#rivalSummaryTable"),root?.querySelector?.("#rivalKpis")].filter(Boolean);
   const gsap=motionEngine();
@@ -561,57 +367,6 @@ export function transitionRivalDetail({target,update,onUpdated}){
     .to(target,{autoAlpha:.65,y:2,duration:.09,ease:MOAP_MOTION.ease.exit})
     .call(()=>{update();onUpdated?.();})
     .fromTo(target,{autoAlpha:.65,y:4},{autoAlpha:1,y:0,duration:.2,ease:MOAP_MOTION.ease.enter});
-}
-
-function animateSystemEntry(root){
-  const gsap=motionEngine();
-  systemTimeline?.kill();
-  const masthead=root.querySelector(".system-audit-masthead");
-  const signals=[...root.querySelectorAll("#systemKpis > .system-signal")];
-  const audit=root.querySelector(".system-audit-stage");
-  const release=root.querySelector(".system-release-stage");
-  const animated=[masthead,...signals,audit,release].filter(Boolean);
-  const firstEntry=!enteredSystemViews.has(root);
-  enteredSystemViews.add(root);
-  if(motionDisabled()||!firstEntry){
-    clearMotionProps(animated);
-    animateSemanticIcons(root,'[data-motion-icon="shield"], [data-motion-icon="audit-check"]');
-    return;
-  }
-  clearMotionProps(animated);
-  systemTimeline=gsap.timeline({onComplete:()=>{clearMotionProps(animated);systemTimeline=null;}});
-  if(masthead)systemTimeline.fromTo(masthead,{autoAlpha:SCENE_ENTRY_ALPHA,y:mobileMotion()?4:6},{autoAlpha:1,y:0,duration:.3,ease:MOAP_MOTION.ease.enter},0);
-  if(signals.length)systemTimeline.fromTo(signals,{autoAlpha:SCENE_ENTRY_ALPHA,y:mobileMotion()?3:5},{autoAlpha:1,y:0,duration:.3,stagger:mobileMotion()?.025:.04,ease:MOAP_MOTION.ease.enter},.12);
-  if(audit)systemTimeline.fromTo(audit,{autoAlpha:SCENE_ENTRY_ALPHA},{autoAlpha:1,duration:.24,ease:MOAP_MOTION.ease.enter},.28);
-  if(release)systemTimeline.fromTo(release,{autoAlpha:SCENE_ENTRY_ALPHA},{autoAlpha:1,duration:.24,ease:MOAP_MOTION.ease.enter},.32);
-  animateSemanticIcons(root,'[data-motion-icon="shield"], [data-motion-icon="audit-check"]',{delay:.34,duration:.4,stagger:.055});
-}
-
-function animateEntryCenter(root){
-  const gsap=motionEngine();
-  entryTimeline?.kill();
-  const masthead=root.querySelector(".entry-console-masthead");
-  const steps=[...root.querySelectorAll(".entry-step")];
-  const validation=root.querySelector("#entryValidation");
-  const rules=root.querySelector(".entry-rules");
-  const matrix=root.querySelector(".entry-matrix-stage");
-  const matrixCheck=root.querySelector("#matchupValidation");
-  const commit=root.querySelector(".entry-commit-bar");
-  const animated=[masthead,...steps,validation,rules,matrix,matrixCheck,commit].filter(Boolean);
-  if(motionDisabled()){
-    clearMotionProps(animated);return;
-  }
-  clearMotionProps(animated);
-  entryTimeline=gsap.timeline({onComplete:()=>{clearMotionProps(animated);entryTimeline=null;}});
-  if(masthead)entryTimeline.fromTo(masthead,{autoAlpha:SCENE_ENTRY_ALPHA},{autoAlpha:1,duration:.22,ease:MOAP_MOTION.ease.enter},0);
-  if(steps.length)entryTimeline.fromTo(steps,{autoAlpha:SCENE_ENTRY_ALPHA},{autoAlpha:1,duration:.24,stagger:mobileMotion()?.035:.05,ease:MOAP_MOTION.ease.enter},.06);
-  if(validation)entryTimeline.fromTo(validation,{autoAlpha:SCENE_ENTRY_ALPHA},{autoAlpha:1,duration:.2,ease:MOAP_MOTION.ease.enter},.14);
-  if(rules)entryTimeline.fromTo(rules,{autoAlpha:SCENE_ENTRY_ALPHA},{autoAlpha:1,duration:.22,ease:MOAP_MOTION.ease.enter},.18);
-  if(matrix)entryTimeline.fromTo(matrix,{autoAlpha:SCENE_ENTRY_ALPHA},{autoAlpha:1,duration:.24,ease:MOAP_MOTION.ease.enter},.22);
-  if(matrixCheck)entryTimeline.fromTo(matrixCheck,{autoAlpha:SCENE_ENTRY_ALPHA},{autoAlpha:1,duration:.2,ease:MOAP_MOTION.ease.enter},.26);
-  if(commit)entryTimeline.fromTo(commit,{autoAlpha:SCENE_ENTRY_ALPHA},{autoAlpha:1,duration:.22,ease:MOAP_MOTION.ease.enter},.3);
-  const checkIcon=root.querySelector('[data-motion-icon="check-circle"]');
-  if(checkIcon&&!checkIcon.closest("[data-entry-check-icon]")?.hidden)animateSemanticIcon(checkIcon,{delay:.46,duration:.35});
 }
 
 export function animateEntryValidation({summary,detail,readyButton,signature,ready=false}){
@@ -657,58 +412,25 @@ export function transitionReportContent({target,update,onUpdated}){
 
 export function animateViewExperience(root,view){
   if(!root)return;
-  if(view==="overview")applyAmbientViewState(root,view);
   animateNumbers(root);
-  prepareSectionReveals(root,view);
-  if(view==="overview")animateOverviewEntry(root);
-  else if(view==="records")animateRecordCenterEntry(root);
-  else if(view==="status")animateStatusEntry(root);
-  else if(view==="player")animatePlayerCenterEntry(root);
-  else if(view==="matches")animateMatchesEntry(root);
-  else if(view==="rival")animateRivalEntry(root);
-  else if(view==="system")animateSystemEntry(root);
-  else if(view==="entry")animateEntryCenter(root);
-}
-
-function applyAmbientViewState(root,view){
-  const enabled=!motionDisabled();
+  // Only data-specific effects live here. All page layouts share one entrance.
   if(view==="overview"){
+    const enabled=!motionDisabled();
     root.querySelector(".command-goat-spotlight")?.classList.toggle("motion-atmosphere",enabled);
     root.querySelector("#goatRanking > .goat-row")?.classList.toggle("motion-leader",enabled);
+    animateSemanticIcons(root,'[data-motion-icon="crown"]',{delay:.1,duration:.36});
+  }else if(view==="status"){
+    animateStatusTrendChanges(root.querySelector("#powerRanking"));
+  }else if(view==="player"){
+    animatePlayerCenterEntry(root);
+  }else if(view==="rival"){
+    bindRivalMatrixFocus(root);
+  }else if(view==="system"){
+    animateSemanticIcons(root,'[data-motion-icon="shield"], [data-motion-icon="audit-check"]');
+  }else if(view==="entry"){
+    const checkIcon=root.querySelector('[data-motion-icon="check-circle"]');
+    if(checkIcon&&!checkIcon.closest("[data-entry-check-icon]")?.hidden)animateSemanticIcon(checkIcon);
   }
-}
-
-export function animateRecordCenterEntry(root){
-  const gsap=motionEngine();
-  recordTimeline?.kill();
-  if(!root||motionDisabled())return;
-
-  const title=root.querySelector(".records-workbench-masthead");
-  const filters=[
-    root.querySelector(".record-data-head"),
-    root.querySelector(".record-toolbar")
-  ].filter(Boolean);
-  const regions=[
-    root.querySelector(".records-desktop-ranking"),
-    root.querySelector("#dataLeaderboardMobile"),
-    root.querySelector(".records-desktop-ledger"),
-    root.querySelector("#recordLedgerMobile")
-  ].filter(Boolean);
-  const rows=[...root.querySelectorAll("#dataLeaderboardBody tr, #recordTableBody tr, .records-mobile-data-row, .records-mobile-record")].filter(item=>getComputedStyle(item).display!=="none").slice(0,18);
-  const animated=[title,...filters,...regions,...rows].filter(Boolean);
-  clearMotionProps(animated);
-
-  recordTimeline=gsap.timeline({
-    defaults:{ease:"power2.out"},
-    onComplete:()=>{
-      clearMotionProps(animated);
-      recordTimeline=null;
-    }
-  });
-  if(title)recordTimeline.fromTo(title,{autoAlpha:SCENE_ENTRY_ALPHA,y:8},{autoAlpha:1,y:0,duration:.3});
-  if(filters.length)recordTimeline.fromTo(filters,{autoAlpha:SCENE_ENTRY_ALPHA,y:10},{autoAlpha:1,y:0,duration:.32,stagger:.05},"-=.12");
-  if(regions.length)recordTimeline.fromTo(regions,{autoAlpha:SCENE_ENTRY_ALPHA,y:12},{autoAlpha:1,y:0,duration:.34,stagger:.06},"-=.14");
-  if(rows.length)recordTimeline.fromTo(rows,{autoAlpha:SCENE_ENTRY_ALPHA,y:14},{autoAlpha:1,y:0,duration:.42,stagger:.05},"-=.18");
 }
 
 export function transitionRecordContent({targets,update,onUpdated}){
@@ -1168,40 +890,14 @@ function playerLayers(root){
 }
 
 export function animatePlayerCenterEntry(root){
-  const gsap=motionEngine();
-  playerEntryTimeline?.kill();
+  if(!root)return;
   playerSwitchTimeline?.kill();
   stopPlayerDataExperience(root);
-  const layers=playerLayers(root);
-  const headerParts=sceneHeaderParts(root);
-  const identity=[...root?.querySelectorAll?.(".profile-brief > *")||[]];
-  const identityColumn=root?.querySelector?.(".player-observatory-identity-column");
-  const progressive=layers.filter(layer=>layer!==identityColumn);
-  const animated=[...headerParts,...identity,...progressive].filter(Boolean);
-  if(!root||motionDisabled()||!animated.length){
-    animatePlayerDataExperience(root);
-    return;
-  }
-  const mobile=mobileMotion();
-  clearMotionProps(animated);
-  animatePlayerDataExperience(root,{delay:.14});
-  animatePlayerHonorRows(root,{delay:.24});
-  playerEntryTimeline=gsap.timeline({
-    defaults:{ease:MOAP_MOTION.ease.enter},
-    onComplete:()=>{
-      clearMotionProps(animated);
-      playerEntryTimeline=null;
-    }
-  });
-  addHeaderSequence(playerEntryTimeline,root,0);
-  if(identity.length)playerEntryTimeline.fromTo(identity,{autoAlpha:SCENE_ENTRY_ALPHA,y:mobile?4:6},{autoAlpha:1,y:0,duration:mobile?.3:.36,stagger:mobile?.025:.04},.19);
-  if(progressive.length)playerEntryTimeline.fromTo(progressive,{autoAlpha:SCENE_ENTRY_ALPHA,y:mobile?5:8},{autoAlpha:1,y:0,duration:mobile?.33:.4,stagger:mobile?.035:.055},.3);
+  animatePlayerTrend(root,{delay:.08});
 }
 
 export function transitionPlayerProfile({root,update}){
-  const interrupted=[...timelineTargets(playerEntryTimeline),...(playerHonorTween?.targets?.()||[])];
-  playerEntryTimeline?.kill();
-  playerEntryTimeline=null;
+  const interrupted=playerHonorTween?.targets?.()||[];
   playerSwitchTimeline?.kill();
   playerHonorTween?.kill?.();
   playerHonorTween=null;
