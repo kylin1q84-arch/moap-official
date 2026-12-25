@@ -85,6 +85,12 @@ function seasonSummary(seasons,history){
  return last+" 较 "+before+(delta?" "+signed(delta,0)+" 分":" 持平")+(parts.length?"，"+parts.join("，"):"")+"。";
 }
 
+export function rankedPlayerNameHtml(row,place){
+ const name=esc(row.player||"—");
+ if(row.rank!==1||name==="—"||!["goat","goat-rank","status"].includes(place))return name;
+ return `<span data-name-shine="${place}">${name}</span>`;
+}
+
 export function profileBriefHtml(state,pid){
  const player=state.players.find(p=>p.playerId===pid);
  if(!player)return "";
@@ -99,7 +105,7 @@ export function profileBriefHtml(state,pid){
  return `<div class="profile-brief">
    <div class="brief-identity">
      <small>牌手档案 · ${playerKey}</small>
-     <h3>${esc(player.name)}</h3>
+     <h3><span data-name-shine="profile">${esc(player.name)}</span></h3>
      <p>生涯 ${fmt(career?.games,0)} 场 <span>·</span> <b class="${career?.total<0?'score-neg':'score-pos'}">${signed(career?.total,0)} 分</b></p>
    </div>
    <div class="brief-ratings">

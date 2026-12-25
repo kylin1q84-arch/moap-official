@@ -43,7 +43,7 @@
 .score-metric small{font-size:11px;color:var(--score-muted)}
 .score-anchors{overflow-wrap:anywhere}
 .goat-detail-trigger{border:0;background:none;font:inherit;color:inherit;font-weight:700;padding:0;cursor:pointer;text-align:left}
-.goat-detail-trigger span{font-size:11px;color:#e2c27b;opacity:.85}
+.goat-detail-trigger span[aria-hidden="true"]{font-size:11px;color:#e2c27b;opacity:.85}
 .goat-detail-trigger:hover,.goat-detail-trigger:focus-visible{color:#e2c27b;text-decoration:underline}
 /* Keep the title entirely outside the scrollport, including its top padding. */
 html:has(#goatDetailDialog[open]){overflow:hidden;overscroll-behavior:none;scrollbar-gutter:stable}

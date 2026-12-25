@@ -18,3 +18,43 @@
 @media(prefers-reduced-motion:reduce){
   .goat-detail-dialog,.ability-scope button{animation:none!important;transition:none!important}
 }
+
+/* A short pass over the glyphs, with the inherited text color at rest. */
+@keyframes player-name-shine{
+  from{background-position:100% 50%}
+  14%,to{background-position:0% 50%}
+}
+@media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none){
+  @supports (background-clip:text) or (-webkit-background-clip:text){
+    .view.active [data-name-shine]{
+      --shine-edge:#d2a45b;
+      --shine-light:#ffe6b4;
+      background-image:linear-gradient(106deg,currentColor 34%,var(--shine-edge) 41%,
+        var(--shine-light) 47%,#fffef7 50%,var(--shine-light) 53%,var(--shine-edge) 59%,currentColor 66%);
+      background-position:100% 50%;
+      background-size:360% 100%;
+      background-repeat:no-repeat;
+      -webkit-background-clip:text;
+      background-clip:text;
+      -webkit-text-fill-color:transparent;
+      animation:player-name-shine var(--shine-period) linear var(--shine-delay) infinite;
+    }
+    .view.active [data-name-shine="goat"]{
+      --shine-edge:#dcb568;--shine-light:#fff4d5;--shine-period:8s;--shine-delay:.5s;
+    }
+    .view.active [data-name-shine="goat-rank"]{
+      --shine-edge:#d9ba7c;--shine-light:#ffedbd;--shine-period:12s;--shine-delay:2s;
+    }
+    .view.active [data-name-shine="profile"]{
+      --shine-edge:#9eb4c8;--shine-light:#e1f3ff;--shine-period:10s;--shine-delay:.4s;
+    }
+    .view.active [data-name-shine="status"]{
+      --shine-edge:#50bf99;--shine-light:#b2ffe1;--shine-period:10s;--shine-delay:.6s;
+    }
+    .view.active [data-name-shine="H001"]{--shine-period:8s;--shine-delay:3.6s}
+    .view.active [data-name-shine="H002"]{--shine-period:10s;--shine-delay:5s}
+    .view.active [data-name-shine="H003"]{--shine-period:12s;--shine-delay:6.6s}
+    .motion-paused .view.active [data-name-shine]{animation-play-state:paused}
+    .view.active [data-name-shine]::selection{background:Highlight;-webkit-text-fill-color:HighlightText}
+  }
+}

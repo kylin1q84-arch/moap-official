@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { calculateOvr, OVR_DIMENSIONS } from "../analytics-engine.js";
 import { buildProductionGoat } from "../goat-production.js";
-import { buildGoatSeasonHistory, goatDetailsHtml, ovrEvidenceHtml, renderAbilityProfile, profileBriefHtml } from "../scoring-transparency.js";
+import { buildGoatSeasonHistory, goatDetailsHtml, ovrEvidenceHtml, renderAbilityProfile, profileBriefHtml, rankedPlayerNameHtml } from "../scoring-transparency.js";
 test("application and transparency module parse",()=>{
  for(const file of ["../app.js","../scoring-transparency.js","../season-race.js"])execFileSync(process.execPath,["--check",fileURLToPath(new URL(file,import.meta.url))]);
 });
@@ -84,6 +84,10 @@ test("profile shows one player's career and comparison, then opens the scoped OV
  assert.deepEqual([...brief.matchAll(/data-ovr-scope="([^"]+)"/g)].map(m=>m[1]),["all","S1","S2"]);
  assert.doesNotMatch(brief,/ability-radar|<meter|GOAT 生涯指数轨迹|加权过程|data-ovr-player="B"/);
  const second=profileBriefHtml(state,"B");
+ assert.deepEqual(players.map(({playerId})=>{
+   const html=profileBriefHtml(state,playerId);
+   return [...html.matchAll(/data-name-shine="profile">([^<]+)</g)].map(m=>m[1]);
+ }),[["A"],["B"],["C"],["D"],["E"]]);
  assert.match(second,/-1503 分/);
  assert.doesNotMatch(second,/66\.5|\+330 分|data-ovr-player="A"|S2 较 S1/);
  const root={};
@@ -113,4 +117,21 @@ test("GOAT and OVR sheets scroll only the body below a separate, stationary clos
  assert.match(css,/html:has\(#goatDetailDialog\[open\]\)\{overflow:hidden/);
  assert.equal((app.match(/scoreBody\.scrollTop=0/g)||[]).length,2);
  assert.doesNotMatch(app,/scoreDialog\.scrollTop/);
+});
+
+test("name effects follow rank, including shared first, never player identity or placeholders",()=>{
+ const a={player:"甲",rank:1}, b={player:"乙",rank:2};
+ for(const place of ["goat","goat-rank","status"]){
+   const leaders=()=>[a,b].filter(row=>rankedPlayerNameHtml(row,place).includes(`data-name-shine="${place}"`));
+   a.rank=1; b.rank=2;
+   assert.deepEqual(leaders(),[a]);
+   b.rank=1;
+   assert.deepEqual(leaders(),[a,b]);
+   a.rank=2;
+   assert.deepEqual(leaders(),[b]);
+   assert.equal(rankedPlayerNameHtml({player:"丙",rank:null},place),"丙");
+   assert.equal(rankedPlayerNameHtml({rank:1},place),"—");
+ }
+ assert.equal(rankedPlayerNameHtml(b,"ordinary"),"乙");
+ assert.equal(rankedPlayerNameHtml({rank:1,player:"<甲&乙>"},"status"),'<span data-name-shine="status">&lt;甲&amp;乙&gt;</span>');
 });

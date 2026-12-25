@@ -297,3 +297,17 @@ test("annual peak award is final while other seasonal honors remain live; regula
  assert.equal(conflict.tone,"pending");
  assert.deepEqual(conflict.leaders,[]);
 });
+
+test("honor name effects are reserved for confirmed winners, including a shared peak title",()=>{
+ const model=buildSeasonRace(input,"S2");
+ const names=()=>[...seasonHonorSummaryHtml(model).matchAll(/data-name-shine="([^"]+)">([^<]+)</g)].map(m=>m.slice(1));
+ assert.deepEqual(names(),[["H002","乙"],["H002","丙"]]);
+ model.honors[1].tone="pending";
+ assert.deepEqual(names(),[]);
+ model.honors=model.honors.reverse().map(h=>({...h,tone:"official",leaders:["<甲>"]}));
+ assert.deepEqual(names(),[["H003","&lt;甲&gt;"],["H002","&lt;甲&gt;"],["H001","&lt;甲&gt;"]]);
+ model.honors[0].leaders=[];
+ model.honors[1].leaders=["—"];
+ model.honors[2].tone="waiting";
+ assert.deepEqual(names(),[]);
+});
