@@ -26,13 +26,14 @@
       --space-md:16px;
       --space-lg:24px;
       --space-xl:32px;
-    }
-    *{box-sizing:border-box}
-    html{scroll-behavior:auto;scrollbar-gutter:stable}
-    body{margin:0;background:
+      --table-background:
       radial-gradient(circle at 12% -10%,rgba(57,164,122,.18),transparent 32%),
       radial-gradient(circle at 92% 12%,rgba(215,178,91,.12),transparent 28%),
       linear-gradient(180deg,var(--bg),#04100e 60%,#020907);
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:auto;scrollbar-gutter:stable}
+    body{margin:0;background:var(--bg);
       color:var(--text);font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;min-height:100vh}
     button,input,select{font:inherit}
     button{cursor:pointer}
@@ -427,53 +428,21 @@ select:disabled{opacity:.48;cursor:not-allowed}
 }
 
 
-/* Site-wide ambient background · CSS-only motion */
+/* The viewport owns the backdrop, so page length never changes its lighting. */
 body{
   position:relative;
   isolation:isolate;
   overflow-x:hidden;
 }
 .ambient-background{
+  display:block;
   position:fixed;
   inset:0;
+  width:100%;
+  height:100%;
   z-index:0;
   pointer-events:none;
-  overflow:hidden;
-  transform:none;
-  transition:none;
-}
-.ambient-background::before,
-.ambient-background::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  pointer-events:none;
-  background-repeat:no-repeat;
-}
-.ambient-background::before{
-  inset:-44vmax;
-  opacity:.56;
-  background:
-    radial-gradient(ellipse 104% 112% at 18% 48%,rgba(57,164,122,.42) 0%,rgba(28,101,78,.23) 16%,rgba(6,20,17,.07) 28%,rgba(6,20,17,.035) 44%,rgba(6,20,17,.016) 62%,rgba(6,20,17,.005) 82%,rgba(6,20,17,0) 100%),
-    radial-gradient(ellipse 112% 118% at 82% 16%,rgba(215,178,91,.34) 0%,rgba(146,132,60,.17) 15%,rgba(146,132,60,.075) 30%,rgba(146,132,60,.035) 48%,rgba(146,132,60,.015) 68%,rgba(146,132,60,.005) 86%,rgba(146,132,60,0) 100%),
-    radial-gradient(ellipse 120% 116% at 78% 84%,rgba(2,9,7,.68) 0%,rgba(6,20,17,.34) 20%,rgba(6,20,17,.15) 36%,rgba(6,20,17,.065) 52%,rgba(6,20,17,.025) 70%,rgba(6,20,17,.007) 88%,rgba(6,20,17,0) 100%),
-    radial-gradient(ellipse 108% 116% at 45% 54%,rgba(6,20,17,.58) 0%,rgba(10,32,27,.20) 24%,rgba(10,32,27,.09) 40%,rgba(10,32,27,.04) 58%,rgba(10,32,27,.015) 76%,rgba(10,32,27,.004) 90%,rgba(10,32,27,0) 100%);
-  background-size:100% 100%;
-  background-position:center;
-  background-repeat:no-repeat;
-  transform:translate3d(0,0,0) rotate(0deg) scale(1.32);
-  transform-origin:43% 57%;
-  animation:moapAmbientPrimaryOrbit 32s linear infinite;
-  animation-delay:-9s;
-  backface-visibility:hidden;
-  will-change:transform;
-}
-.ambient-glow{
-  display:none;
-}
-@keyframes moapAmbientPrimaryOrbit{
-  from{transform:translate3d(0,0,0) rotate(0deg) scale(1.32)}
-  to{transform:translate3d(0,0,0) rotate(360deg) scale(1.32)}
+  background:var(--table-background);
 }
 .shell{
   position:relative;
@@ -483,47 +452,9 @@ body{
   backdrop-filter:blur(15px);
   -webkit-backdrop-filter:blur(15px);
 }
-.ambient-reduced .ambient-background{
-  transform:none !important;
-  transition:none;
-}
-.ambient-reduced .ambient-background::before,
-.ambient-reduced .ambient-background::after{
-  animation:none;
-  transform:none;
-}
 @media (prefers-reduced-motion:reduce){
-  .ambient-background{
-    transform:none !important;
-    transition:none !important;
-  }
-  .ambient-background::before,
-  .ambient-background::after{
-    animation:none !important;
-    transform:none !important;
-  }
-  .card{
-    transition:none !important;
-  }
-  .card:hover{
-    transform:none !important;
-  }
-}
-@media(max-width:760px){
-  .ambient-background{
-    inset:-4vh -10vw;
-    transform:none !important;
-    transition:none;
-  }
-  .ambient-background::before{
-    inset:-44vmax;
-    opacity:.53;
-  }
-  .ambient-background::after{
-    display:block;
-    inset:-48vmax;
-    opacity:.22;
-  }
+  .card{transition:none !important}
+  .card:hover{transform:none !important}
 }
 
 /* Menu text only; preserve current navigation geometry */
@@ -2336,7 +2267,6 @@ select.moap-native-select{
   to{box-shadow:0 8px 24px rgba(215,178,91,.17)}
 }
 
-.motion-paused .ambient-background::before,
 .motion-paused .motion-atmosphere::after,
 .motion-paused .motion-leader::after{
   animation-play-state:paused!important;
@@ -2360,30 +2290,6 @@ select.moap-native-select{
   .validation,
   .validation-console-head>b,
   .validation-console-grid b{transition:none!important}
-}
-
-/* v3.2.0 · Ambient Living System */
-.ambient-background::after{
-  inset:-48vmax;
-  display:block;
-  opacity:.26;
-  background:
-    radial-gradient(ellipse 104% 98% at 76% 28%,rgba(215,178,91,.16) 0%,rgba(146,132,60,.08) 16%,rgba(146,132,60,.036) 32%,rgba(146,132,60,.016) 50%,rgba(146,132,60,.006) 70%,rgba(146,132,60,.002) 88%,rgba(146,132,60,0) 100%),
-    radial-gradient(ellipse 102% 112% at 26% 78%,rgba(57,164,122,.22) 0%,rgba(28,101,78,.11) 17%,rgba(28,101,78,.05) 35%,rgba(28,101,78,.022) 54%,rgba(28,101,78,.009) 72%,rgba(28,101,78,.002) 90%,rgba(28,101,78,0) 100%),
-    radial-gradient(ellipse 108% 106% at 68% 72%,rgba(2,9,7,.32) 0%,rgba(6,20,17,.15) 21%,rgba(6,20,17,.067) 38%,rgba(6,20,17,.029) 56%,rgba(6,20,17,.011) 74%,rgba(6,20,17,.003) 90%,rgba(6,20,17,0) 100%);
-  background-size:100% 100%;
-  background-position:center;
-  background-repeat:no-repeat;
-  transform:translate3d(0,0,0) rotate(0deg) scale(1.55);
-  transform-origin:61% 39%;
-  animation:moapAmbientSecondaryOrbit 53s linear infinite;
-  animation-delay:-31s;
-  backface-visibility:hidden;
-  will-change:transform;
-}
-@keyframes moapAmbientSecondaryOrbit{
-  from{transform:translate3d(0,0,0) rotate(0deg) scale(1.55)}
-  to{transform:translate3d(0,0,0) rotate(-360deg) scale(1.55)}
 }
 
 /* Persistent shell signals: stable core, moving environment only. */
@@ -2504,7 +2410,6 @@ select.moap-native-select{
 }
 
 /* Background tabs and inactive views do not spend animation work. */
-.motion-paused .ambient-background::after,
 .motion-paused .top-actions .badge:first-child .dot::after,
 .motion-paused .season-dimension .bar > i,
 .motion-paused .trend-line-ambient,
@@ -2526,8 +2431,6 @@ select.moap-native-select{
   .trend-ambient-ready .trend-line-ambient{display:none}
 }
 
-.ambient-reduced .ambient-background::before,
-.ambient-reduced .ambient-background::after,
 .ambient-reduced .top-actions .badge:first-child .dot::after,
 .ambient-reduced .command-goat-spotlight.motion-atmosphere::after,
 .ambient-reduced .goat-row.motion-leader::after,
@@ -2540,8 +2443,6 @@ select.moap-native-select{
 .ambient-reduced .trend-ambient-ready .trend-line-ambient{opacity:.16}
 
 @media(prefers-reduced-motion:reduce){
-  .ambient-background::before,
-  .ambient-background::after,
   .top-actions .badge:first-child .dot::after,
   .command-goat-spotlight.motion-atmosphere::after,
   .goat-row.motion-leader::after,

@@ -174,6 +174,95 @@ function finishNumberTweens(root){
   });
 }
 
+// A soft, low-resolution light layer over the original CSS table colours.
+// Periods differ slightly so the folds don't turn around in unison.
+const SILK_PERIODS=[10.8,9.6,11.8,10.3,8.8];
+
+function drawSilk(ctx,seconds){
+  const {width:w,height:h}=ctx.canvas;
+  ctx.clearRect(0,0,w,h);
+  const portrait=w<h;
+  const height=Math.max(h,w*.56);
+  const tilt=Math.min(1,w/h);
+  for(const [i,period] of SILK_PERIODS.entries()){
+    const phase=seconds*2*Math.PI/period+i*1.12;
+    const center=.42+i*.14+.137*Math.sin(phase);
+    const angle=(.35+.39*Math.sin(i*.83+seconds*2*Math.PI/11.6))*tilt;
+    ctx.save();
+    ctx.translate(w*center,h*.5);
+    ctx.rotate(angle);
+    const band=ctx.createLinearGradient(-w*.26,0,w*.26,0);
+    band.addColorStop(0,"rgba(2,9,7,0)");
+    band.addColorStop(.33,"rgba(2,9,7,.53)");
+    band.addColorStop(.59,"rgba(23,81,63,.35)");
+    band.addColorStop(.68,i===3?"rgba(108,90,46,.34)":"rgba(23,81,63,.71)");
+    band.addColorStop(1,i===3?"rgba(108,90,46,0)":"rgba(23,81,63,0)");
+    ctx.beginPath();
+    ctx.moveTo(-w*.29,-height*1.4);
+    ctx.lineTo(w*.24,-height*1.4);
+    ctx.bezierCurveTo(w*.47,-height*.29,-w*.03,height*.17,w*.30,height*1.45);
+    ctx.lineTo(-w*.26,height*1.45);
+    ctx.bezierCurveTo(-w*.50,height*.16,w*.06,-height*.24,-w*.29,-height*1.4);
+    ctx.closePath();
+    ctx.fillStyle=band;
+    ctx.fill();
+    ctx.restore();
+  }
+  const light=seconds*2*Math.PI/9.4;
+  const x=w*(.76+.17*Math.sin(light)),y=h*(.47+.28*Math.cos(light));
+  const sheen=ctx.createRadialGradient(x,y,0,x,y,Math.min(h*.55,w*.48));
+  sheen.addColorStop(0,"rgba(108,90,46,.20)");
+  sheen.addColorStop(1,"rgba(108,90,46,0)");
+  ctx.fillStyle=sheen;
+  ctx.fillRect(0,0,w,h);
+
+  // Attenuate the highlights beneath figures without dimming the UI itself.
+  const veil=ctx.createLinearGradient(0,0,w,0);
+  veil.addColorStop(0,"rgba(6,20,17,.46)");
+  veil.addColorStop(.45,portrait?"rgba(6,20,17,.31)":"rgba(6,20,17,.24)");
+  veil.addColorStop(1,"rgba(6,20,17,.18)");
+  ctx.fillStyle=veil;
+  ctx.fillRect(0,0,w,h);
+}
+
+export function initSilkBackground(canvas,{lite=false}={}){
+  const ctx=canvas?.getContext?.("2d");
+  if(!ctx)return;
+  const reduced=window.matchMedia?.(MOTION_QUERY);
+  let frame=null,last=0,seconds=1.45;
+  const interval=1000/(lite?20:30);
+  function tick(now){
+    const elapsed=now-last;
+    if(elapsed>=interval-1){
+      last=now;
+      seconds+=Math.min(elapsed,100)/1000;
+      drawSilk(ctx,seconds);
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  function sync(){
+    if(frame!==null)cancelAnimationFrame(frame);
+    frame=null;
+    if(document.hidden)return;
+    const width=canvas.clientWidth,height=canvas.clientHeight;
+    if(!width||!height)return;
+    // Bound raster work independently of the device pixel ratio.
+    const limit=lite?320:width<=760?400:576;
+    const scale=Math.min(1,limit/Math.max(width,height));
+    const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
+    if(canvas.width!==w)canvas.width=w;
+    if(canvas.height!==h)canvas.height=h;
+    drawSilk(ctx,seconds);
+    if(reduced?.matches)return;
+    last=performance.now();
+    frame=requestAnimationFrame(tick);
+  }
+  document.addEventListener("visibilitychange",sync);
+  reduced?.addEventListener?.("change",sync);
+  window.addEventListener("resize",sync,{passive:true});
+  sync();
+}
+
 function animateShellEntry(){
   const gsap=motionEngine();
   const topbar=document.querySelector(".topbar");

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {transitionView,animateNavIndicator} from "../animations.js";
+import {transitionView,animateNavIndicator,initSilkBackground} from "../animations.js";
 import {createDatasetCache,groupByMatchId,debounceLatest} from "../experience-runtime.js";
 import {requestForecast,forecastPanelHtml} from "../championship-forecast-ui.js";
 import {forecastSeason} from "../championship-forecast.js";
@@ -123,4 +123,70 @@ test("sidebar marker honors measured positions, hidden layout and reduced motion
   setReduced(true);select(115,41);
   assert.equal(indicator.style.transform,"translateY(115px)");
   assert.equal(indicator.flags.has("data-travel"),false);
+});
+
+function silkFixture(t,{lite=false,reduce=false}={}){
+  const events={},queue=new Map(),positions=[];
+  let handle=0;
+  const listen=(name,listener)=>{events[name]=listener;};
+  const media={matches:reduce,addEventListener:listen};
+  const doc={hidden:false,addEventListener:listen};
+  const env={
+    window:{matchMedia:()=>media,addEventListener:listen},document:doc,
+    requestAnimationFrame(fn){queue.set(++handle,fn);return handle;},
+    cancelAnimationFrame(key){queue.delete(key);}
+  };
+  for(const [name,value] of Object.entries(env)){
+    const prev=globalThis[name];
+    globalThis[name]=value;
+    t.after(()=>{if(prev===undefined)delete globalThis[name];else globalThis[name]=prev;});
+  }
+  const canvas={clientWidth:1920,clientHeight:1080,getContext:()=>ctx};
+  const gradient=()=>({addColorStop(){}});
+  const ctx={canvas,createLinearGradient:gradient,createRadialGradient:gradient,
+    clearRect(){positions.push([]);},translate(x,y){positions.at(-1).push([x,y]);},
+    save(){},restore(){},rotate(){},beginPath(){},moveTo(){},lineTo(){},bezierCurveTo(){},
+    closePath(){},fill(){},fillRect(){}};
+  function tick(){
+    assert.equal(queue.size,1);
+    const [[key,fn]]=queue;
+    queue.delete(key);
+    fn(performance.now()+100);
+  }
+  initSilkBackground(canvas,{lite});
+  return {canvas,doc,media,events,queue,positions,tick};
+}
+
+test("background progresses independently of navigation and resumes from the same phase",t=>{
+  const {doc,events,queue,positions,tick}=silkFixture(t);
+  tick();
+  assert.notDeepEqual(positions[0],positions[1]);
+  transitionView({outgoing:{removeAttribute(){}},incoming:{toggleAttribute(){}},swap(){}});
+  assert.equal(positions.length,2);
+  doc.hidden=true;events.visibilitychange();
+  assert.equal(queue.size,0);
+  doc.hidden=false;events.visibilitychange();
+  assert.deepEqual(positions[2],positions[1]);
+  tick();
+  assert.notDeepEqual(positions[3],positions[2]);
+});
+
+test("background respects live motion preferences and bounds portrait and desktop buffers",t=>{
+  const {canvas,events,media,queue,tick}=silkFixture(t,{reduce:true});
+  assert.equal(queue.size,0);
+  assert.deepEqual([canvas.width,canvas.height],[576,324]);
+  canvas.clientWidth=390;canvas.clientHeight=844;events.resize();
+  assert.deepEqual([canvas.width,canvas.height],[185,400]);
+  assert.equal(queue.size,0);
+  media.matches=false;events.change();events.resize();events.resize();
+  tick();
+  media.matches=true;events.change();
+  assert.equal(queue.size,0);
+});
+
+test("lite devices still show silk and missing canvas support falls back to CSS",t=>{
+  const {canvas,tick}=silkFixture(t,{lite:true});
+  assert.equal(canvas.width,320);
+  tick();
+  assert.doesNotThrow(()=>initSilkBackground({getContext:()=>null}));
 });

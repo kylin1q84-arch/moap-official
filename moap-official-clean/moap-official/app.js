@@ -51,6 +51,7 @@ function iconSvg(name,className="",attributes=""){
 }
 import {
   initAnimationSystem,
+  initSilkBackground,
   prefersReducedMotion,
   transitionView,
   animateViewExperience,
@@ -115,7 +116,7 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.14.3",
+  version:"v5.14.4",
   releaseStage:"正式维护版",
   releaseDate:"2026-12-25",
   currentStatus:"正式运行",
@@ -2361,6 +2362,7 @@ function initImmersiveBackground(){
     document.documentElement.classList.add("ambient-reduced");
   }
   if(lowCpu||lowMemory)document.documentElement.classList.add("motion-lite");
+  initSilkBackground(bg,{lite:lowCpu||lowMemory});
 }
 
 function boot(){
