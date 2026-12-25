@@ -12,7 +12,6 @@ const NUMBER_SELECTOR = [
   ".season-compare b",
   ".season-dimension b",
   ".command-goat-index strong",
-  ".profile-career-ovr b",
   ".record-table tbody td",
   ".record-table tbody td > b",
   ".record-ranking-row > b",
@@ -47,7 +46,6 @@ let detailTimeline = null;
 let matchDetailTimeline = null;
 let playerEntryTimeline = null;
 let playerSwitchTimeline = null;
-let playerDataTimeline = null;
 let playerSeasonRowsTween = null;
 let playerHonorTween = null;
 let playerTrendTimeline = null;
@@ -170,7 +168,7 @@ function timelineTargets(timeline){
 }
 
 function killEntryMotion(){
-  const timelines=[recordTimeline,overviewTimeline,statusTimeline,matchTimeline,rivalTimeline,systemTimeline,entryTimeline,playerEntryTimeline,playerSwitchTimeline,playerDataTimeline,filterTimeline,matchContentTimeline,monthlyTimeline];
+  const timelines=[recordTimeline,overviewTimeline,statusTimeline,matchTimeline,rivalTimeline,systemTimeline,entryTimeline,playerEntryTimeline,playerSwitchTimeline,filterTimeline,matchContentTimeline,monthlyTimeline];
   const rowTweens=[matchRowsTween,playerSeasonRowsTween,playerHonorTween];
   const interrupted=[...timelines.flatMap(timelineTargets),...rowTweens.flatMap(tween=>tween?.targets?.()||[])];
   timelines.forEach(killTimeline);
@@ -178,7 +176,7 @@ function killEntryMotion(){
   matchRowsTween=null;
   playerSeasonRowsTween=null;
   playerHonorTween=null;
-  recordTimeline=overviewTimeline=statusTimeline=matchTimeline=rivalTimeline=systemTimeline=entryTimeline=playerEntryTimeline=playerSwitchTimeline=playerDataTimeline=filterTimeline=matchContentTimeline=monthlyTimeline=null;
+  recordTimeline=overviewTimeline=statusTimeline=matchTimeline=rivalTimeline=systemTimeline=entryTimeline=playerEntryTimeline=playerSwitchTimeline=filterTimeline=matchContentTimeline=monthlyTimeline=null;
   clearMotionProps(interrupted);
 }
 
@@ -858,26 +856,16 @@ export function animateNumbers(root=document,{duration}={}){
   animateNumberCandidates(candidates,root,{duration});
 }
 
-export function animatePlayerSeasonNumbers(root=document,{baseDelay=0}={}){
+export function animatePlayerSeasonRows(root=document,{baseDelay=0}={}){
   const scope=root?.closest?.(".player-season-data-card")||root;
   const table=scope?.matches?.("#playerSeasonTable")?scope:scope?.querySelector?.("#playerSeasonTable");
   const cards=scope?.matches?.("#playerSeasonCards")?scope:scope?.querySelector?.("#playerSeasonCards");
   if(!table&&!cards)return;
-  const rows=table?[...table.querySelectorAll("tr")]:[];
-  const summaryCards=cards?[...cards.querySelectorAll(".player-season-summary-card")]:[];
-  const candidates=[...(table?.querySelectorAll("[data-player-number]")||[]),...(cards?.querySelectorAll("[data-player-number]")||[])];
-  animateNumberCandidates(candidates,scope,{
-    duration:mobileMotion()?.62:.78,
-    delayFor:element=>{
-      const row=element.closest("tr");
-      const card=element.closest(".player-season-summary-card");
-      const itemIndex=row?Math.max(0,rows.indexOf(row)):Math.max(0,summaryCards.indexOf(card));
-      const isTotal=row?.classList.contains("season-total-row")||card?.classList.contains("is-total");
-      return baseDelay+(isTotal ? .16 : itemIndex*.04);
-    }
-  });
+  // Table and cards mirror the same metrics. Never tween their text through
+  // shared number history: cancelling one layout can strand the other on old scores.
   playerSeasonRowsTween?.kill?.();
-  const visibleRows=[...(table?.querySelectorAll("tbody tr")||[]),...(cards?.querySelectorAll(".player-season-summary-card")||[])]
+  playerSeasonRowsTween=null;
+  const visibleRows=[...(table?.querySelectorAll("tr")||[]),...(cards?.querySelectorAll(".player-season-summary-card")||[])]
     .filter(element=>element.getClientRects().length).slice(0,8);
   if(!motionDisabled()&&visibleRows.length){
     playerSeasonRowsTween=motionEngine().fromTo(visibleRows,{autoAlpha:.7,y:MOAP_MOTION.distance.micro},{autoAlpha:1,y:0,duration:.24,delay:baseDelay,stagger:MOAP_MOTION.stagger.micro,ease:MOAP_MOTION.ease.enter,clearProps:"opacity,visibility,transform",onComplete:()=>{playerSeasonRowsTween=null;}});
@@ -1145,7 +1133,7 @@ export function animatePlayerTrend(root,{delay=0,force=false}={}){
 }
 
 function animatePlayerDataExperience(root,{delay=0,forceTrend=false}={}){
-  animatePlayerSeasonNumbers(root,{baseDelay:delay+.08});
+  animatePlayerSeasonRows(root,{baseDelay:delay+.08});
   animatePlayerTrend(root,{delay:delay+.16,force:forceTrend});
   const bars=[...root.querySelectorAll(".season-dimension .bar i")];
   const gsap=motionEngine();
@@ -1210,78 +1198,30 @@ export function animatePlayerCenterEntry(root){
   if(progressive.length)playerEntryTimeline.fromTo(progressive,{autoAlpha:SCENE_ENTRY_ALPHA,y:mobile?5:8},{autoAlpha:1,y:0,duration:mobile?.33:.4,stagger:mobile?.035:.055},.3);
 }
 
-export function transitionPlayerProfile({root,update,onUpdated}){
-  const gsap=motionEngine();
+export function transitionPlayerProfile({root,update}){
+  const interrupted=[...timelineTargets(playerEntryTimeline),...(playerHonorTween?.targets?.()||[])];
   playerEntryTimeline?.kill();
+  playerEntryTimeline=null;
   playerSwitchTimeline?.kill();
-  const interruptedHonorRows=playerHonorTween?.targets?.()||[];
   playerHonorTween?.kill?.();
   playerHonorTween=null;
   stopPlayerDataExperience(root);
-  const before=playerLayers(root);
-  clearMotionProps([...before,...interruptedHonorRows]);
+  clearMotionProps([...interrupted,...playerLayers(root)]);
 
-  if(motionDisabled()||!before.length){
-    update();
-    onUpdated?.();
-    animatePlayerDataExperience(root);
-    return;
-  }
-
+  // A selection is committed in the change event. A cancelled animation must
+  // never render a previous player over a newer selection or a cloud refresh.
+  update();
+  animatePlayerDataExperience(root,{delay:.08,forceTrend:true});
+  const layers=playerLayers(root);
+  if(motionDisabled()||!layers.length)return;
+  animatePlayerHonorRows(root,{delay:.1});
   const mobile=mobileMotion();
-  let updated=false;
-  const applyUpdate=({animate=true}={})=>{
-    if(updated)return;
-    updated=true;
-    update();
-    onUpdated?.();
-    if(animate){
-      animatePlayerDataExperience(root,{delay:.08,forceTrend:true});
-      animatePlayerHonorRows(root,{delay:.1});
-    }
-  };
-  playerSwitchTimeline=gsap.timeline({
-    onComplete:()=>{
-      clearMotionProps(playerLayers(root));
-      playerSwitchTimeline=null;
-    },
-    onInterrupt:()=>{
-      applyUpdate({animate:false});
-      clearMotionProps([...before,...playerLayers(root)]);
-      playerSwitchTimeline=null;
-    }
-  })
-    .to(before,{autoAlpha:0,y:mobile?2:3,duration:MOAP_MOTION.duration.fast,ease:MOAP_MOTION.ease.exit,stagger:.008})
-    .call(()=>applyUpdate())
-    .fromTo(
-      playerLayers(root),
-      {autoAlpha:0,y:mobile?4:5},
-      {autoAlpha:1,y:0,duration:mobile?.27:MOAP_MOTION.duration.normal,ease:MOAP_MOTION.ease.enter,stagger:mobile?.025:MOAP_MOTION.stagger.fast}
-    );
-}
-
-export function transitionPlayerData({target,update,onUpdated}){
-  const gsap=motionEngine();
-  const elements=toElements(target);
-  playerDataTimeline?.kill();
-  clearMotionProps(elements);
-  if(motionDisabled()||!elements.length){
-    update();
-    onUpdated?.();
-    return;
-  }
-
-  elements.forEach(element=>element.setAttribute("aria-busy","true"));
-  let updated=false;
-  const applyUpdate=()=>{if(updated)return;updated=true;update();onUpdated?.();};
-  const cleanup=()=>{clearMotionProps(elements);elements.forEach(element=>element.removeAttribute("aria-busy"));playerDataTimeline=null;};
-  playerDataTimeline=gsap.to(elements,{autoAlpha:.58,y:-MOAP_MOTION.distance.micro,duration:MOAP_MOTION.duration.instant,ease:MOAP_MOTION.ease.exit,
-    onInterrupt:()=>{applyUpdate();cleanup();},
-    onComplete:()=>{
-      applyUpdate();
-      playerDataTimeline=gsap.fromTo(elements,{autoAlpha:.7,y:mobileMotion()?3:MOAP_MOTION.distance.small},{autoAlpha:1,y:0,duration:.25,ease:MOAP_MOTION.ease.enter,onComplete:cleanup,onInterrupt:cleanup});
-    }
-  });
+  const cleanup=()=>{clearMotionProps(layers);playerSwitchTimeline=null;};
+  playerSwitchTimeline=motionEngine().fromTo(layers,
+    {autoAlpha:.7,y:mobile?4:5},
+    {autoAlpha:1,y:0,duration:mobile?.27:MOAP_MOTION.duration.normal,ease:MOAP_MOTION.ease.enter,
+      stagger:mobile?.025:MOAP_MOTION.stagger.fast,onComplete:cleanup,onInterrupt:cleanup}
+  );
 }
 
 export function animateGoatRanking(root){

@@ -63,9 +63,8 @@ import {
   animateNumbers,
   animateRecordDetails,
   animateMatchDetails,
-  animatePlayerSeasonNumbers,
+  animatePlayerSeasonRows,
   transitionPlayerProfile,
-  transitionPlayerData,
   animateNavIndicator,
   animateStatusTrendChanges,
   animateIconClick
@@ -117,9 +116,9 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.13.0",
+  version:"v5.13.1",
   releaseStage:"正式维护版",
-  releaseDate:"2026-12-22",
+  releaseDate:"2026-12-25",
   currentStatus:"正式运行",
   certification:"LIVE DATA VERIFIED",
   note:"常规维护版本"
@@ -1393,45 +1392,22 @@ $("#openPlayerCompare")?.addEventListener("click", async event => {
 
 $("#playerSelect").addEventListener("change",e=>{
   closeProfileHonorModal();
-  const nextPlayer=e.target.value,root=$('.view[data-view="player"]');
-  transitionPlayerProfile({
-    root,
-    update:()=>{currentPlayer=nextPlayer;syncPlayerSelectors();renderPlayer();},
-    onUpdated:()=>animateNumbers(root)
-  });
-});
-$("#playerSeasonMatchType")?.addEventListener("change",e=>{
-  const nextType=e.target.value,target=$('.player-season-data-body');
-  transitionPlayerData({
-    target,
-    update:()=>{playerSeasonMatchType=nextType;renderPlayerSeasonData(currentPlayer);},
-    onUpdated:()=>animatePlayerSeasonNumbers(target)
-  });
-});
-$("#playerSeasonFormat")?.addEventListener("change",e=>{
-  const nextFormat=e.target.value,target=$('.player-season-data-body');
-  transitionPlayerData({
-    target,
-    update:()=>{playerSeasonFormat=nextFormat;renderPlayerSeasonData(currentPlayer);},
-    onUpdated:()=>animatePlayerSeasonNumbers(target)
-  });
-});
-$("#playerSeasonMetric")?.addEventListener("change",e=>{
-  const nextMetric=e.target.value,target=$('.player-season-data-body');
-  transitionPlayerData({
-    target,
-    update:()=>{playerSeasonMetric=nextMetric;playerSeasonSort=recordRankingSort(nextMetric);renderPlayerSeasonData(currentPlayer);},
-    onUpdated:()=>animatePlayerSeasonNumbers(target)
-  });
+  currentPlayer=e.target.value;
+  syncPlayerSelectors();
+  transitionPlayerProfile({root:$('.view[data-view="player"]'),update:renderPlayer});
 });
 
+function refreshPlayerSeasonData(){
+  renderPlayerSeasonData(currentPlayer);
+  animatePlayerSeasonRows($(".player-season-data-card"));
+}
+// renderPlayerSeasonData reads the current type, format and metric from the controls.
+for(const id of ["playerSeasonMatchType","playerSeasonFormat","playerSeasonMetric"]){
+  $("#"+id)?.addEventListener("change",refreshPlayerSeasonData);
+}
 $("#playerSeasonSort")?.addEventListener("change",e=>{
-  const nextSort=e.target.value,target=$('.player-season-data-body');
-  transitionPlayerData({
-    target,
-    update:()=>{playerSeasonSort=recordRankingSort(playerSeasonMetric,nextSort);renderPlayerSeasonData(currentPlayer);},
-    onUpdated:()=>animatePlayerSeasonNumbers(target)
-  });
+  playerSeasonSort=recordRankingSort(playerSeasonMetric,e.target.value);
+  refreshPlayerSeasonData();
 });
 
 function matchResultStripHtml(played,{detail=false}={}){
