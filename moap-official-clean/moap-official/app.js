@@ -13,7 +13,7 @@ import { getHandArchive, matchHandArchiveHtml } from "./match-hands.js";
 import { buildHandCatalog, handAnalysisHtml, personalHandSummaryHtml, buildHandAudit, DEFAULT_HAND_FILTERS, HAND_METRIC_GROUP_DEFAULTS } from "./hand-analysis.js";
 import { currentCompetitionSeason, buildSeasonRace, seasonHonorSummaryHtml } from "./season-race.js";
 import { createDatasetCache, groupByMatchId, debounceLatest, matchesParticipantSelection, matchesArchiveQuery, fastestStatusRise } from "./experience-runtime.js";
-import { renderAbilityProfile, goatDetailsHtml } from "./scoring-transparency.js";
+import { profileBriefHtml, renderAbilityProfile, goatDetailsHtml } from "./scoring-transparency.js";
 import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
 import { MOAP_CONFIG } from "./config.js";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
@@ -74,7 +74,6 @@ clearLegacyRivalState(state);
 let currentView = "overview";
 const renderedViews = new Set();
 let currentPlayer = "P001";
-let abilityScope="all";
 let matchLimit = 15;
 let monthlyReportMonth = "";
 let monthlyReportMonthTouched = false;
@@ -116,7 +115,7 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.13.1",
+  version:"v5.14.0",
   releaseStage:"正式维护版",
   releaseDate:"2026-12-25",
   currentStatus:"正式运行",
@@ -447,6 +446,7 @@ async function readCloudData(){
   if(!players.length||!matches.length||!results.length)throw new Error("云端未返回完整核心数据，请检查公开读取权限");
   const nextState=buildLiveState({players,seasons,matches,results,awards,versions,matchups});
   const draft=appBooted?captureEntryDraft():null;
+  if(scoreDialog?.open)scoreDialog.close();
   state=nextState;
   for(const cache of [recordFormatCache,rivalFormatCache,groupedLeaderboardCache,monthlyBriefCache,precisionCache,seasonHonorCache,matchInsightsCache])cache.clear();
   currentRole="admin"; // UI availability only; actual writes are authorized by the existing RPC.
@@ -1255,9 +1255,6 @@ function syncPlayerSelectors(){
   syncPremiumDropdowns();
 }
 
-function playerCareer(pid){
-  return currentLeaderboard().find(x=>x.playerId===pid);
-}
 function playerTimeline(pid){
   const arr=[];
   let cum=0;
@@ -1351,18 +1348,15 @@ function renderPlayerSeasonData(pid){
 }
 
 function renderPlayer(){
-  const pid=currentPlayer,p=state.players.find(x=>x.playerId===pid),c=playerCareer(pid),prof=state.profiles[pid];
-  const statusRow=state.statusCenter?.rankings?.find(x=>x.playerId===pid),career=statusRow?.career||{};
-  const honors=state.honors[pid]||[],groups=groupPlayerHonors(honors);
-  $("#playerHeader").innerHTML=`<div class="profile-name-block"><span class="profile-kicker">牌手档案</span><h3>${escapeHtml(p.name)}</h3><div class="profile-observer-meta"><span><small>牌手编号</small><b>${escapeHtml(pid)}</b></span><span><small>荣誉排名</small><b>#${prof.honorRank}</b></span></div><div class="profile-career-status"><span class="profile-career-ovr"><small>生涯 OVR</small><b>${career.overallRating??"—"}${career.provisional?" · 暂定":""}</b></span><span class="profile-goat-status"><small>GOAT 定位</small><b>${c.goatRank===1?"当前 GOAT":c.goatRank==null?"暂定指数":"GOAT #"+c.goatRank}</b></span></div></div>`;
+  const pid=currentPlayer;
+  const prof=state.profiles[pid],groups=groupPlayerHonors(state.honors[pid]||[]);
+  $("#playerHeader").innerHTML=profileBriefHtml(state,pid);
   const obtainedGroups=groups.filter(group=>group.awards.length>0);
-  const summary=$("#profileHonorSummary");if(summary)summary.textContent=`${obtainedGroups.length}类荣誉 · 生涯累计${prof.honorCount}次`;
+  const summary=$("#profileHonorSummary");if(summary)summary.textContent=`荣誉排名 #${prof.honorRank??"—"} · ${obtainedGroups.length}类荣誉 · 生涯累计${prof.honorCount}次`;
   const list=$("#profileHonorList");if(list)list.innerHTML=obtainedGroups.length?obtainedGroups.map(g=>profileHonorRowHtml(g)).join(""):'<p class="profile-honor-empty">暂无生涯荣誉</p>';
   renderPlayerSeasonData(pid);
   const handProfile=$("#playerHandProfileContent");if(handProfile){try{handProfile.innerHTML=personalHandSummaryHtml(currentHandCatalog(),pid);}catch(error){console.error("Hand profile",error);handProfile.textContent="逐局技术表现暂时无法加载。";}}
   drawTrend(pid);
-  const ability=$("#playerAbilityProfile");
-  if(ability){try{renderAbilityProfile(ability,state,pid,abilityScope);}catch(error){console.error("Ability profile",error);ability.textContent="能力档案暂时无法加载，请重新同步后重试。";}}
 }
 
 $("#playerHandProfileContent")?.addEventListener("click",event=>{const button=event.target.closest("[data-ha-personal]");if(!button)return;const id=button.dataset.haPersonal,tab=button.dataset.haPersonalTab||"fans";handAnalysisFilters={...DEFAULT_HAND_FILTERS,tab,player:id,focusPlayer:id,atlasPlayer:id,atlasView:"single",pairA:id,pairB:(state.players||[]).find(p=>p.playerId!==id)?.playerId||"P001"};showView("handanalysis",{forceRender:true});});
@@ -2153,24 +2147,49 @@ function renderGoatRows(sel,limit=5){
     return `<div class="goat-row goat-row-v2" data-rank-movement="${Number(r.movement||0)}"><span class="rank ${r.rank===1?"top":""}">${r.rank==null?"—":String(r.rank).padStart(2,"0")}</span><div><div class="goat-row-title"><button type="button" class="goat-detail-trigger" data-goat-detail="${escapeHtml(r.playerId)}" aria-haspopup="dialog" title="查看评分明细">${escapeHtml(r.player)} <span aria-hidden="true">↗</span></button><span class="muted">${escapeHtml(r.evaluation?.label||"")}</span></div><div class="goat-breakdown-mini"><span>竞技 ${Number(b.performance?.score||0).toFixed(1)}</span><span>MVP ${Number(b.mvp?.score||0).toFixed(1)}</span><span>荣誉 ${Number(b.honors?.score||0).toFixed(1)}</span><span>纪录 ${Number(b.records?.score||0).toFixed(1)}</span><span>稳定 ${Number(b.stability?.score||0).toFixed(1)}</span></div><div class="bar"><i style="width:${Math.max(3,Math.min(100,Number(r.goatIndex||0)))}%"></i></div></div><div class="goat-score-v2"><span>指数</span><b>${Number(r.goatIndex||0).toFixed(1)}</b><small class="${change>0?"score-pos":change<0?"score-neg":""}">${changeText}</small></div></div>`;
   }).join("")||'<div class="empty">暂无GOAT评分</div>';
 }
-const goatDialog=$("#goatDetailDialog");
-let goatDialogTrigger=null;
+// The score sheet always belongs to the player who opened it.
+const scoreDialog=$("#goatDetailDialog"),scoreBody=$("#goatDetailBody");
+let scoreTrigger=null;
 document.addEventListener("click",event=>{
   const scope=event.target.closest("[data-ability-scope]");
-  if(scope){abilityScope=scope.dataset.abilityScope;const root=$("#playerAbilityProfile");renderAbilityProfile(root,state,currentPlayer,abilityScope);[...root.querySelectorAll("[data-ability-scope]")].find(b=>b.dataset.abilityScope===abilityScope)?.focus({preventScroll:true});return;}
-  const trigger=event.target.closest("[data-goat-detail]");
-  if(!trigger||!goatDialog)return;
-  const row=state.goat?.find(r=>r.playerId===trigger.dataset.goatDetail);
-  if(!row)return;
-  $("#goatDetailTitle").textContent=row.player+" · GOAT 评分明细";
-  $("#goatDetailBody").innerHTML=goatDetailsHtml(row,state.goatMethodology);
-  goatDialogTrigger=trigger;
-  if(!goatDialog.open)goatDialog.showModal();
-  goatDialog.scrollTop=0;
+  if(scope&&scoreDialog.open&&scoreBody.contains(scope)){
+    const next=scope.dataset.abilityScope;
+    renderAbilityProfile(scoreBody,state,scoreTrigger.dataset.ovrPlayer,next);
+    scoreBody.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+    scoreDialog.scrollTop=0;
+    return;
+  }
+  const trigger=event.target.closest("[data-goat-detail],[data-ovr-player]");
+  if(!trigger||!scoreDialog)return;
+  const ovr=trigger.hasAttribute("data-ovr-player");
+  const pid=ovr?trigger.dataset.ovrPlayer:trigger.dataset.goatDetail;
+  const player=state.players.find(p=>p.playerId===pid);
+  if(!player)return;
+  if(ovr){
+    renderAbilityProfile(scoreBody,state,pid,trigger.dataset.ovrScope||"all");
+  }else{
+    const row=state.goat?.find(r=>r.playerId===pid);
+    if(!row)return;
+    scoreBody.innerHTML=goatDetailsHtml(row,state.goatMethodology,state);
+  }
+  $("#scoreDetailCategory").textContent=ovr?"能力档案 / OVR":"历史地位 / GOAT";
+  $("#goatDetailTitle").textContent=player.name+(ovr?" · OVR 评分明细":" · GOAT 评分明细");
+  scoreTrigger=trigger;
+  if(!scoreDialog.open)scoreDialog.showModal();
+  scoreDialog.scrollTop=0;
 });
-$("#goatDetailClose")?.addEventListener("click",()=>goatDialog?.close());
-goatDialog?.addEventListener("click",event=>{if(event.target===goatDialog){const rect=goatDialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)goatDialog.close();}});
-goatDialog?.addEventListener("close",()=>{goatDialogTrigger?.focus({preventScroll:true});goatDialogTrigger=null;});
+$("#goatDetailClose")?.addEventListener("click",()=>scoreDialog.close());
+scoreDialog?.addEventListener("click",event=>{
+  if(event.target!==scoreDialog)return;
+  const rect=scoreDialog.getBoundingClientRect();
+  if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)scoreDialog.close();
+});
+scoreDialog?.addEventListener("close",()=>{
+  if(scoreDialog.open)return;
+  if(scoreTrigger?.isConnected)scoreTrigger.focus({preventScroll:true});
+  scoreTrigger=null;
+  scoreBody.replaceChildren();
+});
 function renderSystem(){
   const systemLabels={
     PASS:"通过",FAIL:"异常","CHECK WARNINGS":"需要检查",

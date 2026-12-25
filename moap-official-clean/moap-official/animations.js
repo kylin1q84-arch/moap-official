@@ -1174,7 +1174,7 @@ export function animatePlayerCenterEntry(root){
   stopPlayerDataExperience(root);
   const layers=playerLayers(root);
   const headerParts=sceneHeaderParts(root);
-  const identity=[...root?.querySelectorAll?.(".profile-name-block > *")||[]];
+  const identity=[...root?.querySelectorAll?.(".profile-brief > *")||[]];
   const identityColumn=root?.querySelector?.(".player-observatory-identity-column");
   const progressive=layers.filter(layer=>layer!==identityColumn);
   const animated=[...headerParts,...identity,...progressive].filter(Boolean);

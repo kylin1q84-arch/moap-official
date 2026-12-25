@@ -29,6 +29,10 @@ test("compact personal layouts are scoped; season filters have no last-cell span
  assert.match(ha,/\.ha-personal-profile \.ha-personal-kpis\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(ha,/\.ha-personal-links\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/\.player-season-filters>label\{grid-column:auto/);
- assert.match(css,/\.ha-personal-profile\+\.player-season-data-card\{padding-top:24px/);
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ const order=["playerHeader","profileHonorList","playerSeasonTable","trendChart","playerHandProfileContent"].map(id=>html.indexOf('id="'+id+'"'));
+ assert.ok(order.every((index,i)=>index>=0&&(!i||index>order[i-1])));
+ assert.ok(!html.includes('id="playerAbilityProfile"'));
+ assert.match(css,/\.player-trend-stage\{margin-bottom:24px!important/);
  assert.ok(app.includes('button.dataset.haPersonalTab||"fans"'));
 });

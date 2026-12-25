@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { calculateOvr, OVR_DIMENSIONS } from "../analytics-engine.js";
 import { buildProductionGoat } from "../goat-production.js";
-import { buildGoatSeasonHistory, goatDetailsHtml, ovrEvidenceHtml, renderAbilityProfile } from "../scoring-transparency.js";
+import { buildGoatSeasonHistory, goatDetailsHtml, ovrEvidenceHtml, renderAbilityProfile, profileBriefHtml } from "../scoring-transparency.js";
 test("application and transparency module parse",()=>{
  for(const file of ["../app.js","../scoring-transparency.js","../season-race.js"])execFileSync(process.execPath,["--check",fileURLToPath(new URL(file,import.meta.url))]);
 });
@@ -45,6 +45,10 @@ test("GOAT previous breakdown and chronological season cutoffs use production sc
  const row=current.rows.find(r=>r.playerId==="A");
  assert.deepEqual(row.previousBreakdown,previous.find(r=>r.playerId==="A").breakdown);
  assert.match(goatDetailsHtml(row,current.methodology),/距满分/);
+ const detail=goatDetailsHtml(row,current.methodology,state);
+ assert.match(detail,/GOAT 生涯指数轨迹/);
+ assert.match(detail,/暂定指数/);
+ assert.ok(detail.includes(">"+row.goatIndex.toFixed(1)+"</b>"));
  const series=buildGoatSeasonHistory(state);
  assert.equal(series[0].rows.find(r=>r.playerId==="A").index,first.find(r=>r.playerId==="A").goatIndex);
  assert.equal(series[0].rows.find(r=>r.playerId==="A").rank,null);
@@ -56,6 +60,40 @@ test("ability profile includes actual scope score and handles empty scope",()=>{
  const state={players,matches,goatMatches:[],goat:[],statusCenter:{rankings:[{playerId:"A",career}]}};
  const root={innerHTML:""};
  renderAbilityProfile(root,state,"A");
- assert.match(root.innerHTML,/ability-radar-shape/);assert.match(root.innerHTML,/生涯 OVR/);
+ assert.doesNotMatch(root.innerHTML,/ability-radar|GOAT 生涯指数轨迹/);
+ assert.match(root.innerHTML,/生涯 OVR/);
+ assert.match(root.innerHTML,/查看原始指标、评分锚点与加权过程/);
+ assert.match(root.innerHTML,/相对优势/);
+ assert.match(root.innerHTML,/相对短板/);
  renderAbilityProfile(root,state,"A","S1");assert.match(root.innerHTML,/暂无有效参赛数据/);
+});
+
+test("profile shows one player's career and comparison, then opens the scoped OVR evidence",()=>{
+ const sample=calculateOvr(matches.map(m=>({...m.results[0],matchType:m.matchType})));
+ const a={...sample,season:"S1",rating:79,dimensionScores:{scoring:53.8,quality:59,mvpImpact:59.6,bigStage:65.8,stability:75}};
+ const b={...sample,season:"S2",rating:85,dimensionScores:{scoring:72.8,quality:61.7,mvpImpact:72.3,bigStage:83,stability:69.3}};
+ const career={...sample,overallRating:83,games:76,total:330,seasonHistory:[b,a]};
+ const state={players,matches,goat:[{playerId:"A",goatIndex:66.5,rank:3}],statusCenter:{rankings:[
+   {playerId:"B",career:{...career,overallRating:59,games:62,total:-1503,seasonHistory:[]}},
+   {playerId:"A",career}
+ ]}};
+ const brief=profileBriefHtml(state,"A");
+ for(const value of ["76 场","+330 分",">83<",">66.5<","S2 较 S1 +6 分","得分表现、爆发能力提升","稳定性下降"])assert.ok(brief.includes(value),value);
+ assert.deepEqual([...brief.matchAll(/data-ovr-scope="([^"]+)"/g)].map(m=>m[1]),["all","S1","S2"]);
+ assert.doesNotMatch(brief,/ability-radar|<meter|GOAT 生涯指数轨迹|加权过程|data-ovr-player="B"/);
+ const second=profileBriefHtml(state,"B");
+ assert.match(second,/-1503 分/);
+ assert.doesNotMatch(second,/66\.5|\+330 分|data-ovr-player="A"|S2 较 S1/);
+ const root={};
+ renderAbilityProfile(root,state,"A","S2");
+ assert.match(root.innerHTML,/data-ability-scope="S2" aria-pressed="true"/);
+ assert.match(root.innerHTML,/S2 OVR/);
+ assert.match(root.innerHTML,/较 S1 的评分变化/);
+ assert.match(root.innerHTML,/\+19\.0/);
+ assert.match(root.innerHTML,/-5\.7/);
+ assert.doesNotMatch(root.innerHTML,/NaN|undefined|ability-radar/);
+ b.provisional=true;b.sampleGames=4;
+ const provisional=profileBriefHtml(state,"A");
+ assert.match(provisional,/4 场，OVR 暂定/);
+ assert.doesNotMatch(provisional,/较 S1|提升|下降/);
 });
