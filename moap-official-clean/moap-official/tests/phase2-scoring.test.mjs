@@ -47,6 +47,8 @@ test("GOAT previous breakdown and chronological season cutoffs use production sc
  assert.match(goatDetailsHtml(row,current.methodology),/距满分/);
  const detail=goatDetailsHtml(row,current.methodology,state);
  assert.match(detail,/GOAT 生涯指数轨迹/);
+ assert.match(detail,/<dt>单场相对得分<\/dt>/);
+ assert.doesNotMatch(detail,/得分得分/);
  assert.match(detail,/暂定指数/);
  assert.ok(detail.includes(">"+row.goatIndex.toFixed(1)+"</b>"));
  const series=buildGoatSeasonHistory(state);
