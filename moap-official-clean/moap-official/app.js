@@ -115,7 +115,7 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.14.1",
+  version:"v5.14.2",
   releaseStage:"正式维护版",
   releaseDate:"2026-12-25",
   currentStatus:"正式运行",
@@ -2156,7 +2156,7 @@ document.addEventListener("click",event=>{
     const next=scope.dataset.abilityScope;
     renderAbilityProfile(scoreBody,state,scoreTrigger.dataset.ovrPlayer,next);
     scoreBody.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
-    scoreDialog.scrollTop=0;
+    scoreBody.scrollTop=0;
     return;
   }
   const trigger=event.target.closest("[data-goat-detail],[data-ovr-player]");
@@ -2176,7 +2176,7 @@ document.addEventListener("click",event=>{
   $("#goatDetailTitle").textContent=player.name+(ovr?" · OVR 评分明细":" · GOAT 评分明细");
   scoreTrigger=trigger;
   if(!scoreDialog.open)scoreDialog.showModal();
-  scoreDialog.scrollTop=0;
+  scoreBody.scrollTop=0;
 });
 $("#goatDetailClose")?.addEventListener("click",()=>scoreDialog.close());
 scoreDialog?.addEventListener("click",event=>{

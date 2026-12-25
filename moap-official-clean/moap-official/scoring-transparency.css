@@ -45,9 +45,32 @@
 .goat-detail-trigger{border:0;background:none;font:inherit;color:inherit;font-weight:700;padding:0;cursor:pointer;text-align:left}
 .goat-detail-trigger span{font-size:11px;color:#e2c27b;opacity:.85}
 .goat-detail-trigger:hover,.goat-detail-trigger:focus-visible{color:#e2c27b;text-decoration:underline}
-.goat-detail-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(780px,calc(100vw - 28px));max-height:calc(100dvh - 40px);overflow:auto;border:1px solid rgba(226,194,123,.35);border-radius:18px;background:#122a22;box-shadow:0 24px 90px #000a;padding:clamp(16px,3vw,28px);z-index:1000}
+/* Keep the title entirely outside the scrollport, including its top padding. */
+html:has(#goatDetailDialog[open]){overflow:hidden;overscroll-behavior:none;scrollbar-gutter:stable}
+.goat-detail-dialog{
+  --sheet-pad:clamp(16px,3vw,28px);
+  box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;
+  width:min(780px,calc(100vw - 28px));max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);
+  overflow:hidden;overscroll-behavior:contain;border:1px solid rgba(226,194,123,.35);border-radius:18px;
+  background:#122a22;box-shadow:0 24px 90px #000a;z-index:1000
+}
+.goat-detail-dialog[open]{display:flex;flex-direction:column}
 .goat-detail-dialog::backdrop{background:rgba(0,10,7,.76);backdrop-filter:blur(5px)}
-.goat-detail-header{position:sticky;top:-1px;z-index:1;background:#122a22;padding-bottom:12px;border-bottom:1px solid var(--score-edge)}
+.goat-detail-header{
+  flex:none;margin:0 var(--sheet-pad);padding:var(--sheet-pad) 0 12px;
+  background:#122a22;border-bottom:1px solid var(--score-edge)
+}
+#goatDetailBody{
+  flex:1 1 auto;min-width:0;min-height:0;padding:0 var(--sheet-pad) var(--sheet-pad);
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;
+  scrollbar-width:thin;-webkit-overflow-scrolling:touch
+}
+#goatDetailBody:focus-visible{outline:1px solid var(--score-gold);outline-offset:-3px}
+@media(max-height:480px){
+  .goat-detail-dialog{--sheet-pad:14px}
+  .goat-detail-header{padding-block:8px}
+  .goat-detail-header #scoreDetailCategory{display:none}
+}
 .goat-detail-header h2{font-size:20px}
 .ability-scope button:focus-visible,.goat-detail-trigger:focus-visible,.score-rules summary:focus-visible{outline:2px solid #e2c27b;outline-offset:3px}
 @media(max-width:700px){.score-dimension-grid{grid-template-columns:minmax(0,1fr)}.ability-scope{width:100%}.ability-scope button{flex:1;padding:8px 10px}.score-hero{gap:16px}.ability-dimensions>div{gap:6px}.goat-detail-dialog{max-height:calc(100dvh - 24px);width:calc(100vw - 20px)}}
@@ -114,7 +137,6 @@
 .ability-dimensions .score-neg{color:var(--red)}
 .ability-dimensions .score-pos{color:var(--green)}
 .goat-detail-header .btn{flex-shrink:0}
-.goat-detail-dialog{overscroll-behavior:contain}
 .goat-history{border-block:1px solid var(--score-edge);padding:16px 0 8px}
 .goat-history h3{font-size:15px;color:var(--score-gold);margin:0}
 .goat-history-scroll{overflow-x:auto;padding:24px 0 28px}

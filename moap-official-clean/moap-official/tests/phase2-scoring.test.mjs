@@ -99,3 +99,18 @@ test("profile shows one player's career and comparison, then opens the scoped OV
  assert.match(provisional,/4 场，OVR 暂定/);
  assert.doesNotMatch(provisional,/较 S1|提升|下降/);
 });
+
+test("GOAT and OVR sheets scroll only the body below a separate, stationary close button",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const [html,css,app]=await Promise.all(["index.html","scoring-transparency.css","app.js"].map(file=>readFile(new URL("../"+file,import.meta.url),"utf8")));
+ const dialog=html.match(/<dialog [^>]*id="goatDetailDialog"[\s\S]*?<\/dialog>/)[0];
+ assert.match(dialog,/<header[^>]*>[\s\S]*?id="goatDetailClose"[\s\S]*?<\/header>\s*<div id="goatDetailBody"[^>]*tabindex="0" autofocus/);
+ assert.match(css,/\.goat-detail-dialog\[open\]\{display:flex;flex-direction:column/);
+ assert.match(css,/\.goat-detail-dialog\{[^}]*overflow:hidden/);
+ assert.match(css,/\.goat-detail-header\{[^}]*flex:none/);
+ assert.doesNotMatch(css,/\.goat-detail-header\{[^}]*position:sticky/);
+ assert.match(css,/#goatDetailBody\{[^}]*min-height:0;[^}]*overflow-y:auto;overscroll-behavior-y:contain/);
+ assert.match(css,/html:has\(#goatDetailDialog\[open\]\)\{overflow:hidden/);
+ assert.equal((app.match(/scoreBody\.scrollTop=0/g)||[]).length,2);
+ assert.doesNotMatch(app,/scoreDialog\.scrollTop/);
+});
