@@ -13,7 +13,7 @@ import { getHandArchive, matchHandArchiveHtml } from "./match-hands.js";
 import { buildHandCatalog, handAnalysisHtml, personalHandSummaryHtml, buildHandAudit, DEFAULT_HAND_FILTERS, HAND_METRIC_GROUP_DEFAULTS } from "./hand-analysis.js";
 import { currentCompetitionSeason, buildSeasonRace, seasonHonorSummaryHtml } from "./season-race.js";
 import { createDatasetCache, groupByMatchId, debounceLatest, matchesParticipantSelection, matchesArchiveQuery, fastestStatusRise } from "./experience-runtime.js";
-import { profileBriefHtml, renderAbilityProfile, goatDetailsHtml, rankedPlayerNameHtml } from "./scoring-transparency.js";
+import { profileBriefHtml, renderAbilityProfile, goatDetailsHtml, rankedPlayerNameHtml, initPlayerInk } from "./scoring-transparency.js";
 import { buildMonthlyBrief } from "./monthly-brief.js?v=20261201";
 import { MOAP_CONFIG } from "./config.js";
 import { normalizeOfficialMatchArchive } from "./official-match-normalization.js";
@@ -116,7 +116,7 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.14.6",
+  version:"v5.14.7",
   releaseStage:"正式维护版",
   releaseDate:"2026-12-25",
   currentStatus:"正式运行",
@@ -2366,6 +2366,7 @@ function initImmersiveBackground(){
 }
 
 function boot(){
+  initPlayerInk();
   initImmersiveBackground();
   initAnimationSystem();
   // The sidebar has no measurable rows while the mobile menu is visible.

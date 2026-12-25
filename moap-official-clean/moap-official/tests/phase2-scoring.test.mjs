@@ -4,7 +4,8 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { calculateOvr, OVR_DIMENSIONS } from "../analytics-engine.js";
 import { buildProductionGoat } from "../goat-production.js";
-import { buildGoatSeasonHistory, goatDetailsHtml, ovrEvidenceHtml, renderAbilityProfile, profileBriefHtml, rankedPlayerNameHtml } from "../scoring-transparency.js";
+import { CERTIFIED_SNAPSHOT } from "../certified-data.js";
+import { buildGoatSeasonHistory, goatDetailsHtml, ovrEvidenceHtml, renderAbilityProfile, profileBriefHtml, rankedPlayerNameHtml, initPlayerInk } from "../scoring-transparency.js";
 test("application and transparency module parse",()=>{
  for(const file of ["../app.js","../scoring-transparency.js","../season-race.js"])execFileSync(process.execPath,["--check",fileURLToPath(new URL(file,import.meta.url))]);
 });
@@ -134,4 +135,47 @@ test("name effects follow rank, including shared first, never player identity or
  }
  assert.equal(rankedPlayerNameHtml(b,"ordinary"),"乙");
  assert.equal(rankedPlayerNameHtml({rank:1,player:"<甲&乙>"},"status"),'<span data-name-shine="status">&lt;甲&amp;乙&gt;</span>');
+});
+
+test("lettering follows each confirmed name in only the two large headings",()=>{
+ const roster=[...CERTIFIED_SNAPSHOT.players].reverse();
+ const state={players:roster,matches:[]};
+ for(const {playerId,name} of roster){
+   const row={playerId,player:name,rank:1};
+   const ink=`data-player-ink="${playerId}"`;
+   const profile=profileBriefHtml(state,playerId);
+   assert.equal(profile.match(/data-player-ink=/g)?.length,1);
+   assert.ok(profile.includes(`<h3><span ${ink} data-name-shine="profile">${name}</span></h3>`));
+   assert.ok(rankedPlayerNameHtml(row,"goat").includes(`${ink} data-name-shine="goat">${name}</span>`));
+   for(const place of ["goat-rank","status"]){
+     assert.equal(rankedPlayerNameHtml(row,place),`<span data-name-shine="${place}">${name}</span>`);
+   }
+   assert.equal(rankedPlayerNameHtml({...row,rank:2},"goat"),name);
+ }
+});
+
+test("new, renamed and mismatched players keep their own escaped text",()=>{
+ for(const [playerId,name] of [["P006","陈丰"],["P001","陈丰"],["P002","<新&名>"]]){
+   const profile=profileBriefHtml({players:[{playerId,name}],matches:[]},playerId);
+   const hero=rankedPlayerNameHtml({playerId,player:name,rank:1},"goat");
+   for(const html of [profile,hero]){
+     assert.doesNotMatch(html,/data-player-ink|<新&名>/);
+     assert.ok(html.includes(name==="陈丰"?"陈丰":"&lt;新&amp;名&gt;"));
+   }
+ }
+});
+
+test("the text fallback remains until the approved sheet has loaded at the expected size",()=>{
+ const changes=[];
+ const root={style:{setProperty:(key,value)=>changes.push([key,value])},classList:{add:key=>changes.push(key)}};
+ const sheet={};
+ initPlayerInk(root,sheet);
+ assert.match(sheet.src,/\/assets\/player-ink-v1\.webp$/);
+ assert.deepEqual(changes,[]);
+ Object.assign(sheet,{naturalWidth:10,naturalHeight:15});
+ sheet.onload();
+ assert.deepEqual(changes,[]);
+ Object.assign(sheet,{naturalWidth:1024,naturalHeight:1536});
+ sheet.onload();
+ assert.deepEqual(changes,[["--player-ink-sheet",`url("${sheet.src}")`],"player-ink-ready"]);
 });

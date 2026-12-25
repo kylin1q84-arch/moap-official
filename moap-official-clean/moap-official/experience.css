@@ -61,3 +61,57 @@
     .view.active [data-name-shine]::selection{background:Highlight;-webkit-text-fill-color:HighlightText}
   }
 }
+
+/* Only the overview and profile headings use the approved 1024 x 1536 ink sheet.
+   Each 1024 x 380 window follows the pen tips where adjacent lines overlap. */
+@media screen and (forced-colors:none){
+  @supports (aspect-ratio:1 / 1) and ((mask-image:linear-gradient(black,black)) or (-webkit-mask-image:linear-gradient(black,black))){
+    .view.active [data-player-ink]{
+      display:grid;
+      align-items:center;
+      width:min(100%,212px);
+      aspect-ratio:1024 / 380;
+      --ink:#e2b867;--ink-edge:#c59142;--ink-glow:#ffe9a9;--ink-light:#fffef0;
+    }
+    .view.active [data-player-ink][data-name-shine="profile"]{
+      width:min(100% - 8px,200px);
+      --ink:#e1ecf3;--ink-edge:#94adbd;--ink-glow:#e4f7ff;--ink-light:#fff;
+    }
+    [data-player-ink="P001"]{
+      --ink-y:-.34602%;--ink-x:-3%;--ink-phase:-.15s;
+      --ink-crop:polygon(0 0,100% 0,100% 85%,19.5% 85%,19.5% 100%,0 100%);
+    }
+    [data-player-ink="P002"]{
+      --ink-y:25.95156%;--ink-x:-19%;--ink-phase:-1.63s;
+      --ink-crop:polygon(19.5% 7%,100% 7%,100% 92%,65.5% 92%,65.5% 100%,61.5% 100%,61.5% 92%,0 92%,0 21%,19.5% 21%);
+    }
+    [data-player-ink="P003"]{
+      --ink-y:51.55709%;--ink-x:-9%;--ink-phase:-.82s;
+      --ink-crop:polygon(0 16%,61.5% 16%,61.5% 20%,65.5% 20%,65.5% 16%,100% 16%,100% 85%,0 85%);
+    }
+    [data-player-ink="P004"]{
+      --ink-y:76.55709%;--ink-x:-1%;--ink-phase:-2.08s;
+      --ink-crop:polygon(0 10%,100% 10%,100% 94%,0 94%);
+    }
+    [data-player-ink="P005"]{
+      --ink-y:103.54671%;--ink-x:-9%;--ink-phase:-1.2s;
+      --ink-crop:polygon(0 12%,100% 12%,100% 100%,0 100%);
+    }
+    .player-ink-ready .view.active [data-player-ink]{
+      transform:translateX(var(--ink-x));
+      clip-path:var(--ink-crop);
+      -webkit-mask:var(--player-ink-sheet) center var(--ink-y)/100% auto no-repeat;
+      mask:var(--player-ink-sheet) center var(--ink-y)/100% auto no-repeat;
+      color:transparent;
+      -webkit-text-fill-color:transparent;
+      background:linear-gradient(174deg,var(--ink-glow),var(--ink) 55%,var(--ink-edge));
+    }
+    @media (prefers-reduced-motion:no-preference){
+      .player-ink-ready .view.active [data-player-ink]{
+        --shine-phase:var(--ink-phase);
+        background:linear-gradient(103deg,var(--ink) 12%,var(--ink-edge) 30%,var(--ink-glow) 44%,
+          var(--ink-light) 50%,var(--ink-glow) 56%,var(--ink-edge) 70%,var(--ink) 88%) 0% 50%/80% 100% repeat-x;
+      }
+    }
+  }
+}

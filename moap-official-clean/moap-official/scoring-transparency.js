@@ -85,9 +85,30 @@ function seasonSummary(seasons,history){
  return last+" 较 "+before+(delta?" "+signed(delta,0)+" 分":" 持平")+(parts.length?"，"+parts.join("，"):"")+"。";
 }
 
+// The lettering is specific to both a player and the spelling approved for them.
+const inkNames=new Map([
+ ["P001","罗海泓"],["P002","陈丰"],["P003","陈毓圣"],["P004","吴韬骏"],["P005","陈荣升"]
+]);
+
+export function initPlayerInk(root=document.documentElement, sheet=new Image()){
+ // Keep the readable text if the asset is missing, invalid or still loading.
+ sheet.onload=()=>{
+   if(sheet.naturalWidth!==1024||sheet.naturalHeight!==1536)return;
+   root.style.setProperty("--player-ink-sheet",`url("${sheet.src}")`);
+   root.classList.add("player-ink-ready");
+ };
+ sheet.src=new URL("./assets/player-ink-v1.webp",import.meta.url).href;
+}
+
+function featuredPlayerNameHtml(id,name,place){
+ const ink=name && inkNames.get(id)===name ? ` data-player-ink="${id}"` : "";
+ return `<span${ink} data-name-shine="${place}">${esc(name)}</span>`;
+}
+
 export function rankedPlayerNameHtml(row,place){
  const name=esc(row.player||"—");
  if(row.rank!==1||name==="—"||!["goat","goat-rank","status"].includes(place))return name;
+ if(place==="goat")return featuredPlayerNameHtml(row.playerId,row.player,place);
  return `<span data-name-shine="${place}">${name}</span>`;
 }
 
@@ -105,7 +126,7 @@ export function profileBriefHtml(state,pid){
  return `<div class="profile-brief">
    <div class="brief-identity">
      <small>牌手档案 · ${playerKey}</small>
-     <h3><span data-name-shine="profile">${esc(player.name)}</span></h3>
+     <h3>${featuredPlayerNameHtml(pid,player.name,"profile")}</h3>
      <p>生涯 ${fmt(career?.games,0)} 场 <span>·</span> <b class="${career?.total<0?'score-neg':'score-pos'}">${signed(career?.total,0)} 分</b></p>
    </div>
    <div class="brief-ratings">
