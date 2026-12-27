@@ -2,6 +2,8 @@ import { gsap } from "./motion-runtime.js";
 
 const MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const BUTTON_SELECTOR = "button:not(:disabled), .btn:not(:disabled), [role='button']:not([aria-disabled='true'])";
+// Filter-result labels must always agree with the rendered list, including
+// the live region in the record centre. Never count through partial results.
 const NUMBER_SELECTOR = [
   ".kpi-value",
   ".mini-stat strong",
@@ -12,8 +14,6 @@ const NUMBER_SELECTOR = [
   ".record-ranking-row > b",
   ".record-info-grid b",
   ".record-modal-header strong",
-  "#recordResultCount strong",
-  "#matchResultCount",
   ".monthly-kpis b",
   ".monthly-grid b",
   ".monthly-hero > b",

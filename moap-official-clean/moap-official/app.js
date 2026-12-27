@@ -117,7 +117,7 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.14.10",
+  version:"v5.14.11",
   releaseStage:"正式维护版",
   releaseDate:"2026-12-27",
   currentStatus:"正式运行",
@@ -1612,8 +1612,7 @@ function renderMatches(reset=false,{append=false,startIndex=0}={}){
 const scheduleMatchSearch=debounceLatest(()=>{if(currentView==="matches")refreshMatches();},140);
 function refreshMatches(){
   scheduleMatchSearch.cancel();
-  const root=$('.view[data-view="matches"]'),target=$("#matchList");
-  transitionMatchContent({target,update:()=>renderMatches(true),onUpdated:()=>animateNumbers(root,{duration:.52})});
+  transitionMatchContent({target:$("#matchList"),update:()=>renderMatches(true)});
 }
 ["matchSeason","matchType","matchFormat","matchPlayerMode","matchArchiveFilter"].forEach(id=>$("#"+id).addEventListener("change",refreshMatches));
 $("#matchResetFilters")?.addEventListener("click",()=>{for(const [id,value] of [["matchSeason","all"],["matchType","all"],["matchFormat","all"],["matchPlayerMode","common"],["matchArchiveFilter","all"],["matchQuery",""]])$("#"+id).value=value;selectedMatchPlayers.clear();renderMatchPlayerOptions();syncPremiumDropdowns();refreshMatches();});
