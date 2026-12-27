@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {HONOR_CATALOG,OFFICIAL_HONOR_IDS} from "../honor-details.js";
 const app=readFileSync(new URL("../app.js",import.meta.url),"utf8"),css=readFileSync(new URL("../style.css",import.meta.url),"utf8");
 const block=app.slice(app.indexOf("function honorWinnerRow("),app.indexOf("function openProfileHonorModal("));
 const escapeHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
@@ -12,6 +13,75 @@ const rows=scores.map((v,i)=>({rank:i+1,player:names[i],playerId:"P00"+(i+1),val
 const award=(id,ranking=rows)=>({honorId:id,scope:"S3",ownerPlayerId:"P001",value:119,details:{winner:names[0],ranking,tiebreak:{triggered:true,decidedLabel:"MVP总次数",summary:"同分决胜原文"},rule:"正式评选规则"}});
 const table=html=>html.match(/<table>[\s\S]*?<\/table>/)[0];
 const headers=html=>[...table(html).matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(m=>m[1]);
+const galleryBlock=app.slice(app.indexOf("function scopeOrder("),app.indexOf("function ensureProfileHonorModal("))+
+  app.slice(app.indexOf("function honorWinnerRow("),app.indexOf("function honorStatHtml("));
+const gallery=new Function("HONOR_CATALOG","OFFICIAL_HONOR_IDS","safeHonorName","escapeHtml","fmtScore",
+  galleryBlock+"\nreturn {groupPlayerHonors,profileHonorRowHtml,honorSummaryHtml};"
+)(HONOR_CATALOG,OFFICIAL_HONOR_IDS,item=>item.name,escapeHtml,fmtScore);
+test("honor gallery keeps official order and shows the selected player's results by season",()=>{
+ const groups=gallery.groupPlayerHonors([
+   {honorId:"H003",scope:"S3",ownerPlayerId:"P001",details:{ranking:[
+      {playerId:"P003",metrics:{totalStars:12}},{playerId:"P001",metrics:{totalStars:19}}]}},
+   {honorId:"H001",scope:"S2",value:268},
+   {honorId:"H003",scope:"S2",value:11},
+   {honorId:"H002",scope:"S2",details:{winner:"罗海泓",ranking:[
+      {player:"其他",metrics:{peakScore:5}},{player:"罗海泓",metrics:{peakScore:62}}]}},
+   {honorId:"H004",scope:"2026-01",value:55}
+ ]);
+ const summary=gallery.honorSummaryHtml(2,groups).replace(/<[^>]*>/g," ").trim().replace(/\s+/g," ");
+ assert.equal(summary,"荣誉排名 #2 3 类荣誉 生涯累计 4 次");
+ assert.deepEqual(groups.map(g=>g.honorId),["H001","H002","H003"]);
+ const html=groups.map(gallery.profileHonorRowHtml);
+ assert.match(html[0],/赛季总冠军.*×1.*S2.*\+268 分/);
+ assert.match(html[1],/巅峰赛冠军.*×1.*S2.*\+62 分/);
+ assert.match(html[2],/赛季 MVP.*×2.*S2.*11 星.*S3.*19 星/);
+ html.forEach((row,i)=>{
+   assert.ok(row.includes('data-profile-honor="'+groups[i].honorId+'"'));
+   assert.ok(row.includes('data-trophy="'+groups[i].honorId+'"'));
+   assert.ok(row.includes('aria-haspopup="dialog"'));
+ });
+});
+test("empty honors never open a dialog or carry across seasons or players",()=>{
+ const empty=gallery.groupPlayerHonors([]);
+ const markup=empty.map(gallery.profileHonorRowHtml).join("");
+ assert.equal((markup.match(/尚未获得/g)||[]).length,3);
+ assert.doesNotMatch(markup,/data-profile-honor=|<button|×0|undefined/);
+ const one=gallery.groupPlayerHonors([{honorId:"H003",scope:"S4<img>",value:null}]);
+ const html=one.map(gallery.profileHonorRowHtml).join("");
+ assert.equal((html.match(/data-profile-honor=/g)||[]).length,1);
+ assert.match(html,/S4&lt;img&gt;/);
+ assert.doesNotMatch(html,/NaN|undefined|0 星|<img>/);
+ assert.match(gallery.honorSummaryHtml(4,one),/<b>1<\/b> 类荣誉.*生涯累计 <b>1<\/b>/);
+});
+test("the earned awards use the approved artworks, muted loops and matching poster frames",()=>{
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ const title=html.match(/<h3 id="profileHonorTitle">([\s\S]*?)<\/h3>/)?.[1]||"";
+ assert.match(title,/src="\.\/assets\/honor-calligraphy-v2\.webp"/);
+ assert.match(title,/alt="荣誉档案"/);
+ for(const name of ["honor-calligraphy-v2.webp","honor-brocade-v2.webp"]){
+   const bytes=readFileSync(new URL("../assets/"+name,import.meta.url));
+   assert.equal(bytes.toString("ascii",8,12),"WEBP");
+ }
+ const art={H001:"three-dragons",H002:"one-bamboo",H003:"four-winds"};
+ const groups=gallery.groupPlayerHonors([...OFFICIAL_HONOR_IDS].map(id=>award(id)));
+ for(const group of groups){
+   const row=gallery.profileHonorRowHtml(group);
+   const base="./assets/honors/"+art[group.honorId];
+   const frame=readFileSync(new URL("."+base+".webp",import.meta.url));
+   const loop=readFileSync(new URL("."+base+".mp4",import.meta.url));
+   assert.equal(frame.toString("ascii",8,12),"WEBP");
+   assert.equal(loop.toString("ascii",4,8),"ftyp");
+   assert.ok(loop.indexOf("moov")>0 && loop.indexOf("moov")<loop.indexOf("mdat"));
+   assert.ok(row.includes('<img src="'+base+'.webp" alt=""'));
+   assert.ok(row.includes('<video data-motion="'+base+'.mp4" muted loop playsinline preload="none"'));
+   assert.doesNotMatch(row,/<video[^>]*?\ssrc=|autoplay/);
+   const empty=gallery.profileHonorRowHtml({...group,awards:[]});
+   assert.ok(empty.includes(base+".webp"));
+   assert.doesNotMatch(empty,/<video|\.mp4/);
+ }
+ assert.ok(css.includes("prefers-reduced-motion:reduce"));
+ assert.ok(css.includes(".trophy-art video.is-playing"));
+});
 test("peak honor preserves all five signed scores, four metadata tiles and actual MVP flag",()=>{
  const html=render.peakSeasonDetailHtml(award("H002"),true);
  assert.deepEqual(headers(html),["排名","牌手","积分","标识"]);
