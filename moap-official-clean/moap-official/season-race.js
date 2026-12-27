@@ -2,6 +2,7 @@ import { eligiblePlayers } from "./analytics-engine.js?v=unified-ovr";
 import { buildDataLeaderboard, rankDataLeaderboard, scoredSeasonIds, buildRoundHistory } from "./records-engine.js?v=unified-rankings";
 import { CORE_HONOR_IDS, HONOR_CATALOG } from "./honor-details.js";
 import { isPeakMatch } from "./match-format.js";
+import { featuredPlayerNameHtml } from "./scoring-transparency.js";
 
 const honorCatalog = HONOR_CATALOG.filter(honor => CORE_HONOR_IDS.has(honor.honorId));
 const numericOrder = new Intl.Collator("zh-CN", { numeric: true });
@@ -56,6 +57,7 @@ function honorRace(honor, row, season, matches) {
     && row?.details?.tiebreak?.triggered && tone!=="pending";
   return {
     ...honor, status, tone, leaders, ranking, value: leaders.length ? row.value : null, gapText:mvpTie?`同为 ${top.value} 星，MVP总次数 ${top.metrics.mvpCount} 比 ${next.metrics.mvpCount}`:gapText,
+    winnerIds: tone==="official" ? row.winnerIds || [] : [],
     note: tone === "pending" ? (!peakHonor&&ended&&season.settlementReady===false ? season.statusNote : row?.summary || "尚待确认评选结果")
       : settledPeak ? `本赛季唯一巅峰赛已结束 · ${peakMatches[0].date} · ${peakMatches[0].matchId}。冠军已确定，不随常规场变化。`
       : peakHonor && !leaders.length ? (waiting ? "本赛季暂无有效巅峰赛牌局" : "巅峰赛成绩尚待正式确认")
@@ -109,8 +111,9 @@ export function seasonHonorSummaryHtml(model) {
     <div class="season-honor-grid">${model.honors.map(honor=>{
       const ranking=honor.ranking||[];
       const official=honor.tone==="official"&&CORE_HONOR_IDS.has(honor.honorId);
-      const names=honor.leaders.map(name=>official&&name&&name!=="—"
-        ? `<span data-name-shine="${honor.honorId}">${esc(name)}</span>` : esc(name)).join("、");
+      const names=honor.leaders.map((name,index)=>official&&name&&name!=="—"
+        ? featuredPlayerNameHtml(honor.winnerIds?.[index],name,honor.honorId)
+        : esc(name)).join(official?'<span class="honor-name-separator">、</span>':"、");
       const nextRank=ranking.filter(r=>r.rank>1).reduce((rank,row)=>Math.min(rank,row.rank),Infinity);
       const rivals=ranking.filter(r=>r.rank===nextRank);
       return `<article class="season-honor-card"><header><h4>${esc(honor.name)}</h4><span class="race-badge" data-tone="${esc(honor.tone)}">${esc(honor.status)}</span></header>

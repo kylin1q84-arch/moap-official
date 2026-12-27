@@ -100,9 +100,9 @@ export function initPlayerInk(root=document.documentElement, sheet=new Image()){
  sheet.src=new URL("./assets/player-ink-v1.webp",import.meta.url).href;
 }
 
-function featuredPlayerNameHtml(id,name,place){
+export function featuredPlayerNameHtml(id,name,place){
  const ink=name && inkNames.get(id)===name ? ` data-player-ink="${id}"` : "";
- return `<span${ink} data-name-shine="${place}">${esc(name)}</span>`;
+ return `<span${ink} data-name-shine="${esc(place)}">${esc(name)}</span>`;
 }
 
 export function rankedPlayerNameHtml(row,place){

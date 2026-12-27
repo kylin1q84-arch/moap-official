@@ -311,3 +311,26 @@ test("honor name effects are reserved for confirmed winners, including a shared 
  model.honors[2].tone="waiting";
  assert.deepEqual(names(),[]);
 });
+
+test("only confirmed honor names get matching lettering, including both winners of a shared peak title",()=>{
+ const ids={A:"P001",B:"P002",C:"P004",D:"P003",E:"P005"};
+ const roster=players.map(p=>({...p,playerId:ids[p.playerId],name:CERTIFIED_SNAPSHOT.players.find(real=>real.playerId===ids[p.playerId]).name}));
+ const games=matches.map(m=>({...m,results:m.results.map(r=>({...r,playerId:ids[r.playerId]}))}));
+ const data={players:roster,matches:games,seasons,honorBoard:calculateHonorSystem(roster,games).board};
+ const ink=model=>[...seasonHonorSummaryHtml(model).matchAll(/data-player-ink="([^"]+)" data-name-shine="([^"]+)">([^<]+)</g)].map(m=>m.slice(1));
+ const live=buildSeasonRace(data,"S2");
+ assert.deepEqual(ink(live),[["P002","H002","陈丰"],["P004","H002","吴韬骏"]]);
+ const final=buildSeasonRace({...data,seasons:[{id:"S2",status:"closed"}]},"S2");
+ assert.deepEqual(new Set(ink(final).map(([,honor])=>honor)),new Set(["H001","H002","H003"]));
+ assert.equal(ink(final).length,final.honors.reduce((sum,h)=>sum+h.leaders.length,0));
+ for(const detail of seasonHonorSummaryHtml(final).matchAll(/<(?:details|p)\b[^>]*>[\s\S]*?<\/(?:details|p)>/g)){
+   assert.doesNotMatch(detail[0],/data-player-ink/);
+ }
+ const peak=live.honors.find(h=>h.honorId==="H002");
+ peak.winnerIds=[...peak.winnerIds].reverse();
+ assert.deepEqual(ink(live),[]);
+ assert.match(seasonHonorSummaryHtml(live),/陈丰/);
+ peak.winnerIds.reverse();
+ peak.tone="pending";
+ assert.deepEqual(ink(live),[]);
+});
