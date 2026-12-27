@@ -23,6 +23,7 @@ const sourceFiles = [
   'style.css',
   'certified-data.js',
   'honor-details.js',
+  'honor-trophy.js',
   'honor-motion.js',
   'analytics-engine.js',
   'monthly-honor-engine.js',

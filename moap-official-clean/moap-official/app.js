@@ -1,5 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.7/+esm";
 import { refreshHonorMotion } from "./honor-motion.js";
+import { honorTrophyHtml } from "./honor-trophy.js";
 import { CERTIFIED_SNAPSHOT } from "./certified-data.js";
 const CERTIFIED_BASELINE_LABEL = `认证基线快照 · 截至 ${CERTIFIED_SNAPSHOT.meta.releaseDate} · ${CERTIFIED_SNAPSHOT.meta.matches} 场`;
 import { HONOR_CATALOG, OFFICIAL_HONOR_IDS } from "./honor-details.js?v=h004-v2-five-criteria";
@@ -118,7 +119,7 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.14.12",
+  version:"v5.14.13",
   releaseStage:"正式维护版",
   releaseDate:"2026-12-27",
   currentStatus:"正式运行",
@@ -840,6 +841,7 @@ function renderOverviewSeasonHonors(){
   const model=season?seasonHonorCache.get(state,season.id,()=>buildSeasonRace(state,season.id)):null;
   $("#overviewSeasonHonorTitle").textContent=season?.status==="active"?"赛季荣誉争夺":"赛季荣誉榜";
   holder.innerHTML=seasonHonorSummaryHtml(model);
+  refreshHonorMotion();
 }
 $("#overviewSeasonHonors")?.addEventListener("click",event=>{
   const button=event.target.closest("[data-season-honor-player]");
@@ -2042,17 +2044,6 @@ function honorSummaryHtml(rank,groups){
   return '<span>荣誉排名 <b>'+(rank?'#'+escapeHtml(rank):'—')+'</b></span>'+
     '<span><b>'+earned.length+'</b> 类荣誉</span><span>生涯累计 <b>'+count+'</b> 次</span>';
 }
-const HONOR_ART = Object.freeze({
-  H001:"three-dragons", // 大三元 · 金线祥云
-  H002:"one-bamboo",    // 幺鸡登顶
-  H003:"four-winds"     // 四风拱星
-});
-function honorTrophyHtml(id,earned=true){
-  const base="./assets/honors/"+HONOR_ART[id];
-  const motion=earned?'<video data-motion="'+base+'.mp4" muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback></video>':"";
-  return '<span class="honor-trophy" data-trophy="'+escapeHtml(id)+'" aria-hidden="true">'+
-    '<span class="trophy-art"><img src="'+base+'.webp" alt="" decoding="async" loading="lazy">'+motion+'</span></span>';
-}
 function honorSeasonResult(award){
   const metrics=honorWinnerRow(award)?.metrics;
   const value=({H001:metrics?.total,H002:metrics?.peakScore,H003:metrics?.totalStars})[award.honorId]??award.value;
@@ -2071,7 +2062,7 @@ function profileHonorRowHtml(group){
     return '<span class="honor-season"><span>'+escapeHtml(season)+'</span>'+(metric?'<b>'+escapeHtml(metric)+'</b>':'')+'</span>';
   }).join("");
   const content=honorTrophyHtml(group.honorId,count>0)+
-    '<span class="honor-caption"><strong>'+title+'</strong>'+(count?'<b>×'+count+'</b>':'')+'</span>'+
+    '<span class="honor-caption"><strong>'+title+'</strong>'+(count?'<b data-score-light="award">×'+count+'</b>':'')+'</span>'+
     '<span class="honor-seasons">'+(entries||'尚未获得')+'</span>';
   if(!count)return '<div class="profile-honor-row is-unearned">'+content+'</div>';
   const description=results.map(({season,metric})=>[season,metric].filter(Boolean).join(" ")).join("，");

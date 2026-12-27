@@ -1,19 +1,25 @@
 /* Compact season honors embedded in the overview. */
 .season-honor-module{
- --race-surface:rgba(10,32,27,.42);
+ container-type:inline-size;
  --race-divider:rgba(168,183,177,.14);
  font-variant-numeric:tabular-nums;
  min-width:0;
 }
 .season-honor-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:2px 0 12px;color:var(--muted);font-size:12px}
 .season-honor-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.season-honor-card{min-width:0;padding:14px;background:var(--race-surface);border:1px solid var(--race-divider);border-radius:12px}
+.season-honor-card{min-width:0;padding:16px;background:transparent;border:1px solid var(--race-divider);border-radius:12px}
 .season-honor-card header{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:7px}
 .season-honor-card h4{font-size:14px;line-height:1.5;margin:0;color:var(--text)}
 .season-honor-card .race-badge{background:rgba(168,183,177,.09);padding:3px 7px;border-radius:5px;color:var(--muted);font-size:11px;white-space:nowrap}
 .season-honor-card .race-badge[data-tone="official"],.season-honor-card .race-badge[data-tone="pending"]{color:var(--gold2);background:rgba(215,178,91,.12)}
 .season-honor-card .race-badge[data-tone="live"]{color:#a5d8bc}
-.season-honor-leader{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;align-items:baseline;margin:13px 0 10px}
+.season-honor-result{
+  --trophy-size:clamp(128px,15cqw,184px);
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:center;
+  padding-top:calc(12px + var(--trophy-size) * .12);margin-bottom:12px;
+}
+.season-honor-result .honor-trophy{justify-self:center}
+.season-honor-leader{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;align-items:baseline}
 .season-honor-leader>span{grid-column:1/-1;color:var(--muted);font-size:11px}
 .season-honor-leader strong{color:var(--gold2);font-size:clamp(19px,2vw,25px);overflow-wrap:anywhere;line-height:1.3}
 .season-honor-leader b{font-size:15px;color:var(--gold2);white-space:nowrap}
@@ -30,5 +36,24 @@
 .season-honor-module .race-player-link{min-height:32px;border:0;padding:0;background:none;color:var(--text);font:inherit;text-decoration:underline;text-decoration-color:var(--race-divider);text-underline-offset:4px;cursor:pointer}
 .season-honor-module :focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 .season-honor-module .race-note,.season-honor-module .race-empty{margin:8px 0;color:var(--muted);font-size:12px;line-height:1.6}
-@media(max-width:900px){.season-honor-grid{grid-template-columns:1fr}.season-honor-card{padding:12px}.season-honor-leader{margin-top:9px}}
+/* Keep the three rule toggles aligned even with a shared winner or a longer note. */
+@supports (grid-template-rows:subgrid){
+ @container (min-width:761px){
+  .season-honor-card{display:grid;grid-row:span 4;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);row-gap:0;align-items:start}
+  .season-honor-comparison>p:first-child{margin-top:0}
+  .season-honor-comparison>p:last-child{margin-bottom:0}
+ }
+}
+@container (max-width:760px){
+ .season-honor-grid{grid-template-columns:1fr}
+ .season-honor-card{padding:12px}
+ .season-honor-result{
+   --trophy-size:clamp(92px,30cqw,134px);
+   grid-template-columns:var(--trophy-size) minmax(0,1fr);column-gap:clamp(10px,4cqw,28px);
+   margin-bottom:4px;
+ }
+}
+@container (max-width:420px){
+ .season-honor-leader{grid-template-columns:minmax(0,1fr);gap:3px}
+}
 @media(max-width:760px){.season-honor-module .race-rules summary{min-height:32px}}

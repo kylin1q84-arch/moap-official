@@ -1,5 +1,5 @@
 // The WebP beneath the video remains visible until the first frame plays.
-// Watch only the current player's earned awards and the open detail header.
+// Playback is limited to visible awards in the active view or open detail header.
 const stillMode = window.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
 const visible = new Set();
 const tracked = new Set();

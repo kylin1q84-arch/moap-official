@@ -4,6 +4,7 @@ import { CERTIFIED_SNAPSHOT } from "../certified-data.js";
 import { aggregateMvpStars, calculateHonorSystem, getMvpStarLevel, calculateOvr, buildSeasonRatings, buildCurrentSeasonRatings, buildMoapStatusCenter } from "../analytics-engine.js";
 import { buildDataLeaderboard, buildUnifiedDataLeaderboard, buildGroupedDataLeaderboard, RECORD_RANKING_GROUPS, recordRankingSort, scoredSeasonIds } from "../records-engine.js";
 import { buildSeasonRace, seasonChoices, startedRaceSeasons, currentCompetitionSeason, seasonHonorSummaryHtml } from "../season-race.js";
+import { honorTrophyHtml } from "../honor-trophy.js";
 
 const players = [
   { playerId: "A", name: "甲", joinSeason: "S1" },
@@ -273,6 +274,32 @@ test("dashboard selects an active scored season, not a future empty season",()=>
  assert.match(html,/评选规则与前三名/);
 });
 
+
+test("the season board shares the archive trophies and only animates confirmed awards",()=>{
+ const live=buildSeasonRace(input,"S2");
+ const board=seasonHonorSummaryHtml(live);
+ const peak=live.honors.find(h=>h.honorId==="H002");
+ assert.equal(peak.leaders.length,2);
+ assert.equal(board.match(/data-trophy=/g).length,3);
+ assert.equal(board.match(/data-motion=/g).length,1);
+ for(const id of ["H001","H002","H003"]){
+   assert.ok(board.includes(honorTrophyHtml(id,id==="H002")));
+ }
+ const final=buildSeasonRace({...input,seasons:[{id:"S2",status:"closed"}]},"S2");
+ const settled=seasonHonorSummaryHtml(final);
+ assert.equal(settled.match(/data-motion=/g).length,3);
+ assert.equal(settled.match(/<details class="race-rules">/g).length,3);
+ assert.match(settled,/data-season-honor-player="B"/);
+ assert.doesNotMatch(settled,/is-unearned|autoplay/);
+ for(const tone of ["pending","waiting","closed"]){
+   peak.tone=tone;
+   const html=seasonHonorSummaryHtml(live);
+   assert.equal(html.match(/is-unearned/g).length,3);
+   assert.doesNotMatch(html,/<video|data-motion=/);
+ }
+ assert.equal(honorTrophyHtml("H004"),"");
+ assert.doesNotMatch(seasonHonorSummaryHtml(null),/data-trophy=/);
+});
 
 test("annual peak award is final while other seasonal honors remain live; regular matches never change it",()=>{
  const current=buildSeasonRace(input,"S2");

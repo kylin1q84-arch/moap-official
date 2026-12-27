@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {HONOR_CATALOG,OFFICIAL_HONOR_IDS} from "../honor-details.js";
+import {honorTrophyHtml} from "../honor-trophy.js";
 const app=readFileSync(new URL("../app.js",import.meta.url),"utf8"),css=readFileSync(new URL("../style.css",import.meta.url),"utf8");
 const block=app.slice(app.indexOf("function honorWinnerRow("),app.indexOf("function openProfileHonorModal("));
 const escapeHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
@@ -15,9 +16,9 @@ const table=html=>html.match(/<table>[\s\S]*?<\/table>/)[0];
 const headers=html=>[...table(html).matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(m=>m[1]);
 const galleryBlock=app.slice(app.indexOf("function scopeOrder("),app.indexOf("function ensureProfileHonorModal("))+
   app.slice(app.indexOf("function honorWinnerRow("),app.indexOf("function honorStatHtml("));
-const gallery=new Function("HONOR_CATALOG","OFFICIAL_HONOR_IDS","safeHonorName","escapeHtml","fmtScore",
+const gallery=new Function("HONOR_CATALOG","OFFICIAL_HONOR_IDS","safeHonorName","escapeHtml","fmtScore","honorTrophyHtml",
   galleryBlock+"\nreturn {groupPlayerHonors,profileHonorRowHtml,honorSummaryHtml};"
-)(HONOR_CATALOG,OFFICIAL_HONOR_IDS,item=>item.name,escapeHtml,fmtScore);
+)(HONOR_CATALOG,OFFICIAL_HONOR_IDS,item=>item.name,escapeHtml,fmtScore,honorTrophyHtml);
 test("honor gallery keeps official order and shows the selected player's results by season",()=>{
  const groups=gallery.groupPlayerHonors([
    {honorId:"H003",scope:"S3",ownerPlayerId:"P001",details:{ranking:[
@@ -53,22 +54,32 @@ test("empty honors never open a dialog or carry across seasons or players",()=>{
  assert.doesNotMatch(html,/NaN|undefined|0 星|<img>/);
  assert.match(gallery.honorSummaryHtml(4,one),/<b>1<\/b> 类荣誉.*生涯累计 <b>1<\/b>/);
 });
-test("the earned awards use the approved artworks, muted loops and matching poster frames",()=>{
+test("the archive shares the page background and the standard award count highlight",()=>{
  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
  const title=html.match(/<h3 id="profileHonorTitle">([\s\S]*?)<\/h3>/)?.[1]||"";
- assert.match(title,/src="\.\/assets\/honor-calligraphy-v2\.webp"/);
- assert.match(title,/alt="荣誉档案"/);
- for(const name of ["honor-calligraphy-v2.webp","honor-brocade-v2.webp"]){
-   const bytes=readFileSync(new URL("../assets/"+name,import.meta.url));
-   assert.equal(bytes.toString("ascii",8,12),"WEBP");
- }
+ assert.equal(title,"荣誉档案");
+ assert.doesNotMatch(css+html,/honor-(brocade|calligraphy)|--feather-[xy]/);
+ assert.match(css,/\.profile-honors-home\s*\{[^}]*background:\s*transparent/);
+ const rows=gallery.groupPlayerHonors([award("H001")]).map(gallery.profileHonorRowHtml);
+ assert.match(rows[0],/data-score-light="award">×1</);
+ assert.doesNotMatch(rows[1]+rows[2],/data-score-light/);
+});
+test("the earned awards use the approved artworks, muted loops and matching poster frames",()=>{
  const art={H001:"three-dragons",H002:"one-bamboo",H003:"four-winds"};
+ assert.match(css,/\.trophy-art\s*\{[^}]*mask:\s*var\(--trophy-mask\)/);
  const groups=gallery.groupPlayerHonors([...OFFICIAL_HONOR_IDS].map(id=>award(id)));
  for(const group of groups){
    const row=gallery.profileHonorRowHtml(group);
    const base="./assets/honors/"+art[group.honorId];
    const frame=readFileSync(new URL("."+base+".webp",import.meta.url));
    const loop=readFileSync(new URL("."+base+".mp4",import.meta.url));
+   const mask=readFileSync(new URL("."+base+"-mask.svg",import.meta.url),"utf8");
+   const rule=css.match(new RegExp('\\[data-trophy="'+group.honorId+'"\\]\\s*\\{([^}]*)\\}'))?.[1];
+   assert.ok(rule?.includes('url("'+base+'-mask.svg")'),group.honorId+" mask");
+   assert.match(row,/<span class="trophy-art"><img [^>]+><video [^>]+><\/video><\/span>/);
+   assert.match(mask,/fill-rule="evenodd"/);
+   assert.ok((mask.match(/M\d/g)||[]).length>=3,"preserve inner openings");
+   assert.doesNotMatch(mask,/<(?:image|rect|script)\b/);
    assert.equal(frame.toString("ascii",8,12),"WEBP");
    assert.equal(loop.toString("ascii",4,8),"ftyp");
    assert.ok(loop.indexOf("moov")>0 && loop.indexOf("moov")<loop.indexOf("mdat"));
@@ -77,6 +88,7 @@ test("the earned awards use the approved artworks, muted loops and matching post
    assert.doesNotMatch(row,/<video[^>]*?\ssrc=|autoplay/);
    const empty=gallery.profileHonorRowHtml({...group,awards:[]});
    assert.ok(empty.includes(base+".webp"));
+   assert.match(empty,/<span class="trophy-art"><img [^>]+><\/span>/);
    assert.doesNotMatch(empty,/<video|\.mp4/);
  }
  assert.ok(css.includes("prefers-reduced-motion:reduce"));
