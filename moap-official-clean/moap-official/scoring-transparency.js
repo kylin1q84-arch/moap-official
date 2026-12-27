@@ -108,7 +108,7 @@ export function featuredPlayerNameHtml(id,name,place){
 export function rankedPlayerNameHtml(row,place){
  const name=esc(row.player||"—");
  if(row.rank!==1||name==="—"||!["goat","goat-rank","status"].includes(place))return name;
- if(place==="goat")return featuredPlayerNameHtml(row.playerId,row.player,place);
+ if(place==="goat"||place==="status")return featuredPlayerNameHtml(row.playerId,row.player,place);
  return `<span data-name-shine="${place}">${name}</span>`;
 }
 

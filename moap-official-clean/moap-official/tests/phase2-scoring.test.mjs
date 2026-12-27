@@ -137,7 +137,7 @@ test("name effects follow rank, including shared first, never player identity or
  assert.equal(rankedPlayerNameHtml({rank:1,player:"<甲&乙>"},"status"),'<span data-name-shine="status">&lt;甲&amp;乙&gt;</span>');
 });
 
-test("lettering follows each confirmed name in only the two large headings",()=>{
+test("profile and GOAT headings use confirmed lettering while the GOAT list keeps text",()=>{
  const roster=[...CERTIFIED_SNAPSHOT.players].reverse();
  const state={players:roster,matches:[]};
  for(const {playerId,name} of roster){
@@ -147,10 +147,21 @@ test("lettering follows each confirmed name in only the two large headings",()=>
    assert.equal(profile.match(/data-player-ink=/g)?.length,1);
    assert.ok(profile.includes(`<h3><span ${ink} data-name-shine="profile">${name}</span></h3>`));
    assert.ok(rankedPlayerNameHtml(row,"goat").includes(`${ink} data-name-shine="goat">${name}</span>`));
-   for(const place of ["goat-rank","status"]){
-     assert.equal(rankedPlayerNameHtml(row,place),`<span data-name-shine="${place}">${name}</span>`);
-   }
+   assert.equal(rankedPlayerNameHtml(row,"goat-rank"),`<span data-name-shine="goat-rank">${name}</span>`);
    assert.equal(rankedPlayerNameHtml({...row,rank:2},"goat"),name);
+ }
+});
+
+test("only the status leader gets jade lettering as each player takes first place",()=>{
+ const roster=CERTIFIED_SNAPSHOT.players;
+ for(let first=0;first<roster.length;first++){
+   roster.forEach(({playerId,name},i)=>{
+     const rank=(i-first+roster.length)%roster.length+1;
+     const html=rankedPlayerNameHtml({playerId,player:name,rank},"status");
+     assert.equal(html,i===first
+       ? `<span data-player-ink="${playerId}" data-name-shine="status">${name}</span>`
+       : name);
+   });
  }
 });
 
@@ -158,7 +169,8 @@ test("new, renamed and mismatched players keep their own escaped text",()=>{
  for(const [playerId,name] of [["P006","陈丰"],["P001","陈丰"],["P002","<新&名>"]]){
    const profile=profileBriefHtml({players:[{playerId,name}],matches:[]},playerId);
    const hero=rankedPlayerNameHtml({playerId,player:name,rank:1},"goat");
-   for(const html of [profile,hero]){
+   const status=rankedPlayerNameHtml({playerId,player:name,rank:1},"status");
+   for(const html of [profile,hero,status]){
      assert.doesNotMatch(html,/data-player-ink|<新&名>/);
      assert.ok(html.includes(name==="陈丰"?"陈丰":"&lt;新&amp;名&gt;"));
    }

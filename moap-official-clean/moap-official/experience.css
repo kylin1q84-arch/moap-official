@@ -62,7 +62,7 @@
   }
 }
 
-/* The GOAT, profile and confirmed season winners share the 1024 x 1536 ink sheet.
+/* The GOAT, profile, status leader and season winners share the 1024 x 1536 ink sheet.
    Each 1024 x 380 window follows the pen tips where adjacent lines overlap. */
 @media screen and (forced-colors:none){
   @supports (aspect-ratio:1 / 1) and ((mask-image:linear-gradient(black,black)) or (-webkit-mask-image:linear-gradient(black,black))){
@@ -76,6 +76,20 @@
     .view.active [data-player-ink][data-name-shine="profile"]{
       width:min(100% - 8px,200px);
       --ink:#e1ecf3;--ink-edge:#94adbd;--ink-glow:#e4f7ff;--ink-light:#fff;
+    }
+    .status-player-primary:has([data-player-ink]){align-items:center;gap:4px}
+    .status-player-primary strong:has([data-player-ink]){
+      flex:0 1 148px;overflow:visible;
+    }
+    .status-player-primary:has([data-player-ink]) .status-view-cue{
+      white-space:nowrap;letter-spacing:normal;
+    }
+    @media (max-width:1320px){
+      .status-player-primary:has([data-player-ink]) .status-view-cue{display:none}
+    }
+    .view.active [data-player-ink][data-name-shine="status"]{
+      width:min(100%,148px);min-height:0;
+      --ink:#c5f6df;--ink-edge:#5ccfa6;--ink-glow:#aeffe0;--ink-light:#fffff7;
     }
     .view.active .season-honor-leader [data-player-ink]{
       width:min(100%,144px);
