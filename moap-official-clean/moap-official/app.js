@@ -62,6 +62,7 @@ import {
   transitionRivalDetail,
   animateEntryValidation,
   animateNumbers,
+  animateScoreDigits,
   animateRecordDetails,
   animateMatchDetails,
   animatePlayerSeasonRows,
@@ -116,7 +117,7 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.14.9",
+  version:"v5.14.10",
   releaseStage:"正式维护版",
   releaseDate:"2026-12-27",
   currentStatus:"正式运行",
@@ -852,6 +853,7 @@ function renderHandAnalysis(){
   const root=$("#handAnalysisContent");if(!root)return;
   const source=currentHandCatalog();
   root.innerHTML=handAnalysisHtml(source,handAnalysisFilters);
+  animateScoreDigits(root);
   // Keep analysis controls native: they are rebuilt after filters change.
   syncPremiumDropdowns();
 }
@@ -992,9 +994,11 @@ function renderOverview(){
   const goatChange=Number(goat.indexChange||0),goatMovement=Number(goat.movement||0);
   const compositionNames={performance:"竞技",mvp:"MVP",honors:"荣誉",records:"纪录",stability:"稳定性"};
   const composition=Object.entries(goat.breakdown||{}).map(([key,item])=>{const score=Number(item?.score||0),max=Number(item?.max||0),level=max?Math.max(0,Math.min(100,score/max*100)):0;return `<div class="command-composition-segment"><div><span>${escapeHtml(compositionNames[key]||String(key).toUpperCase())}</span><small>${escapeHtml(item?.label||key)}</small></div><b>${score.toFixed(1)}<small> / ${max.toFixed(0)}</small></b><div class="command-composition-meter" aria-label="${escapeHtml(item?.label||key)} ${score.toFixed(1)} / ${max.toFixed(0)}"><i style="width:${level.toFixed(2)}%"></i></div></div>`;}).join("");
-  $("#overviewGoatHero").innerHTML=`<div class="command-goat-identity"><span class="command-goat-kicker">${iconSvg("crown","overview-goat-crown-icon")}<span>${goat.rank===1?"当前 GOAT · 历史 #1":"暂无正式 GOAT 排名"}${goatMovement?` · ${goatMovement>0?"↑":"↓"}${Math.abs(goatMovement)}`:""}</span></span><h3>${rankedPlayerNameHtml(goat,"goat")}</h3><p>${escapeHtml(goat.evaluation?.label||"历史观察中")}</p></div><div class="command-goat-index" tabindex="0"><span>GOAT 指数</span><strong>${goat.rank===1?Number(goat.goatIndex).toFixed(1):"—"}</strong><b class="${goatChange>0?"score-pos":goatChange<0?"score-neg":""}">${goatChange>0?"+":""}${goatChange.toFixed(1)} <small>本期变化</small></b></div><div class="command-goat-composition"><div class="command-composition-head"><span>GOAT 构成</span><small>百分制</small></div><div class="command-composition-rail">${composition}</div></div><p class="command-goat-copy">${goat.rank===1?`有效参赛 ${goat.games} 场`:"暂无正式排名"}</p>`;
+  $("#overviewGoatHero").innerHTML=`<div class="command-goat-identity"><span class="command-goat-kicker">${iconSvg("crown","overview-goat-crown-icon")}<span>${goat.rank===1?"当前 GOAT · 历史 #1":"暂无正式 GOAT 排名"}${goatMovement?` · ${goatMovement>0?"↑":"↓"}${Math.abs(goatMovement)}`:""}</span></span><h3>${rankedPlayerNameHtml(goat,"goat")}</h3><p>${escapeHtml(goat.evaluation?.label||"历史观察中")}</p></div><div class="command-goat-index" tabindex="0"><span>GOAT 指数</span><strong${goat.rank===1?` data-score-light="hero" data-roll-key="goat-${escapeHtml(goat.playerId)}" data-roll-from="${Number(goat.previousIndex).toFixed(1)}"`:""}>${goat.rank===1?Number(goat.goatIndex).toFixed(1):"—"}</strong><b class="${goatChange>0?"score-pos":goatChange<0?"score-neg":""}">${goatChange>0?"+":""}${goatChange.toFixed(1)} <small>本期变化</small></b></div><div class="command-goat-composition"><div class="command-composition-head"><span>GOAT 构成</span><small>百分制</small></div><div class="command-composition-rail">${composition}</div></div><p class="command-goat-copy">${goat.rank===1?`有效参赛 ${goat.games} 场`:"暂无正式排名"}</p>`;
   renderGoatRows("#goatRanking");
   renderOverviewSeasonHonors();renderMonthlyReport();
+  animateScoreDigits($("#overviewGoatHero"));
+  animateScoreDigits($("#overviewSeasonHonors"));
 }
 $("#monthlyExpand").addEventListener("toggle",event=>{
   if(event.target.open&&!$("#monthlyReport").childElementCount)renderMonthlyReport();
@@ -1066,8 +1070,9 @@ function renderStatus(){
     }).join("");
     const stateLabel=statusStateLabel(r.label),statusSummary=[stateLabel.text,r.report?.headline,r.archetype].filter(Boolean).join(" · ");
     const movementValue=movementText(r),indexChange=Number(r.indexChange||0);
-    return `<button type="button" class="status-ranking-row ${r.rank===1?"is-leader":""}" data-status-player="${r.playerId}" aria-label="查看${escapeHtml(r.player)}个人中心"><span class="status-rank-number">${String(r.rank).padStart(2,"0")}</span><div class="status-player-profile"><div class="status-player-primary"><strong>${rankedPlayerNameHtml(r,"status")}</strong><span class="status-view-cue">查看牌手 →</span></div><div class="status-state-summary">${stateLabel.icon}<span class="status-state-copy">${escapeHtml(statusSummary||"暂无状态描述")}</span></div></div><div class="status-recent-form"><div class="status-recent-head"><span>最近5场得分</span><small>旧 → 新</small><strong class="status-recent-total-mobile">近5场合计 ${fmtScore(r.recentTotal)}</strong></div><div class="status-recent-strip" aria-label="${escapeHtml(r.player)}最近${(r.recent||[]).length}场">${recent||'<small>暂无近期牌局</small>'}</div></div><div class="status-change-panel"><div><span>较上一轮排名</span><b class="${r.movement>0?"score-pos":r.movement<0?"score-neg":""}">${statusTrendMarkup(r.movement,`${r.playerId}-movement`)}</b></div><div><span>较上一轮指数</span><b class="${indexChange>0?"score-pos":indexChange<0?"score-neg":""}">${statusTrendMarkup(indexChange,`${r.playerId}-index`)}</b></div></div><div class="status-rank-index"><small>状态指数</small><b data-animate-number data-animation-key="status-index-${r.playerId}">${r.powerIndex}</b><span class="status-recent-total">近5场合计 ${fmtScore(r.recentTotal)}</span></div><div class="status-index-rail" aria-hidden="true"><i style="width:${railWidth}%"></i></div></button>`;
+    return `<button type="button" class="status-ranking-row ${r.rank===1?"is-leader":""}" data-status-player="${r.playerId}" aria-label="查看${escapeHtml(r.player)}个人中心"><span class="status-rank-number">${String(r.rank).padStart(2,"0")}</span><div class="status-player-profile"><div class="status-player-primary"><strong>${rankedPlayerNameHtml(r,"status")}</strong><span class="status-view-cue">查看牌手 →</span></div><div class="status-state-summary">${stateLabel.icon}<span class="status-state-copy">${escapeHtml(statusSummary||"暂无状态描述")}</span></div></div><div class="status-recent-form"><div class="status-recent-head"><span>最近5场得分</span><small>旧 → 新</small><strong class="status-recent-total-mobile">近5场合计 ${fmtScore(r.recentTotal)}</strong></div><div class="status-recent-strip" aria-label="${escapeHtml(r.player)}最近${(r.recent||[]).length}场">${recent||'<small>暂无近期牌局</small>'}</div></div><div class="status-change-panel"><div><span>较上一轮排名</span><b class="${r.movement>0?"score-pos":r.movement<0?"score-neg":""}">${statusTrendMarkup(r.movement,`${r.playerId}-movement`)}</b></div><div><span>较上一轮指数</span><b class="${indexChange>0?"score-pos":indexChange<0?"score-neg":""}">${statusTrendMarkup(indexChange,`${r.playerId}-index`)}</b></div></div><div class="status-rank-index"><small>状态指数</small><b data-roll-key="status-index-${escapeHtml(r.playerId)}" data-roll-from="${r.powerIndex-indexChange}"${r.rank===1?' data-score-light="hero"':''}>${r.powerIndex}</b><span class="status-recent-total">近5场合计 ${fmtScore(r.recentTotal)}</span></div><div class="status-index-rail" aria-hidden="true"><i style="width:${railWidth}%"></i></div></button>`;
   }).join("");
+  animateScoreDigits($("#powerRanking"));
   if(renderedViews.has("status"))animateStatusTrendChanges($("#powerRanking"));
   $("#statusStorylines").innerHTML=observations.length?observations.map(x=>`<article class="status-observation-item"><span>${x.number}</span><div><h4>${escapeHtml(x.title)}</h4><p>${escapeHtml(x.player)} · <b>${escapeHtml(x.detail)}</b></p></div></article>`).join(""):`<div class="empty">暂无足够的近期牌局数据。</div>`;
   const weights=[["近期加权净分",35],["正分率",20],["MVP",15],["近期爆发表现",10],["走势",10],["相对赛季表现",10]];
@@ -1364,6 +1369,7 @@ function renderPlayer(){
   const pid=currentPlayer;
   const prof=state.profiles[pid],groups=groupPlayerHonors(state.honors[pid]||[]);
   $("#playerHeader").innerHTML=profileBriefHtml(state,pid);
+  animateScoreDigits($("#playerHeader"));
   const obtainedGroups=groups.filter(group=>group.awards.length>0);
   const summary=$("#profileHonorSummary");if(summary)summary.textContent=`荣誉排名 #${prof.honorRank??"—"} · ${obtainedGroups.length}类荣誉 · 生涯累计${prof.honorCount}次`;
   const list=$("#profileHonorList");if(list)list.innerHTML=obtainedGroups.length?obtainedGroups.map(g=>profileHonorRowHtml(g)).join(""):'<p class="profile-honor-empty">暂无生涯荣誉</p>';
@@ -1417,14 +1423,18 @@ $("#playerSeasonSort")?.addEventListener("change",e=>{
   refreshPlayerSeasonData();
 });
 
-function matchResultStripHtml(played,{detail=false}={}){
-  return `<div class="match-result-strip ${detail?"match-detail-result-strip":""}">${played.map((r,index)=>`<span class="match-result-item ${r.isMvp?"is-mvp":""}"><span class="match-result-rank">${String(index+1).padStart(2,"0")}</span><span class="match-result-player">${escapeHtml(r.player)}</span><b class="${scoreClass(r.score)}">${fmtScore(r.score)}</b>${r.isMvp?'<small class="match-result-mvp">MVP</small>':'<small class="match-result-mvp" aria-hidden="true"></small>'}</span>`).join("")}</div>`;
+function matchResultStripHtml(played,{matchId,detail=false}={}){
+  const best=Math.max(...played.map(row=>row.score));
+  const roll=row=>row.score===best
+    ?` data-roll-enter data-roll-key="match-${detail?"detail":"list"}-${escapeHtml(matchId)}-${escapeHtml(row.playerId)}"`
+    :"";
+  return `<div class="match-result-strip ${detail?"match-detail-result-strip":""}">${played.map((r,index)=>`<span class="match-result-item ${r.isMvp?"is-mvp":""}"><span class="match-result-rank">${String(index+1).padStart(2,"0")}</span><span class="match-result-player">${escapeHtml(r.player)}</span><b class="${scoreClass(r.score)}"${roll(r)}>${fmtScore(r.score)}</b>${r.isMvp?'<small class="match-result-mvp">MVP</small>':'<small class="match-result-mvp" aria-hidden="true"></small>'}</span>`).join("")}</div>`;
 }
 function matchCard(m){
   const played=m.results.filter(r=>!r.isAbsent).sort((a,b)=>b.score-a.score),hasDetail=true,isLatest=m.matchId===(state.matches||[]).at(-1)?.matchId;
   const handArchive=getHandArchive(m);
   const format=matchFormatKey(m)==="split_long"?`<span class="match-format-label"> · ${matchFormatLabel(m)}</span>`:"";
-  return `<article class="season-log-entry match-ledger-row ${hasDetail?"is-clickable":""} ${isLatest?"is-latest":""}" ${hasDetail?`data-match-id="${escapeHtml(m.matchId)}" tabindex="0" role="button" aria-label="查看${escapeHtml(m.matchId)}场次详情"`:""}><header class="match-ledger-row-head"><div class="match-ledger-id-block">${isLatest?'<span class="match-latest-label">最新场次</span>':""}<strong class="match-ledger-id">${escapeHtml(m.matchId)}</strong>${handArchive?`<span class="match-hand-label">逐局胡牌 · ${handArchive.hands.length}局</span>`:""}</div><div class="match-ledger-meta"><b>${escapeHtml(m.season)} · 第${m.round}场 · ${escapeHtml(matchTypeLabel(m.matchType))}${format}</b><small>${escapeHtml(m.date)} · ${escapeHtml(m.venue||"未填写场地")}</small></div>${hasDetail?'<span class="match-ledger-view">查看场次 →</span>':""}</header>${matchResultStripHtml(played)}</article>`;
+  return `<article class="season-log-entry match-ledger-row ${hasDetail?"is-clickable":""} ${isLatest?"is-latest":""}" ${hasDetail?`data-match-id="${escapeHtml(m.matchId)}" tabindex="0" role="button" aria-label="查看${escapeHtml(m.matchId)}场次详情"`:""}><header class="match-ledger-row-head"><div class="match-ledger-id-block">${isLatest?'<span class="match-latest-label">最新场次</span>':""}<strong class="match-ledger-id">${escapeHtml(m.matchId)}</strong>${handArchive?`<span class="match-hand-label">逐局胡牌 · ${handArchive.hands.length}局</span>`:""}</div><div class="match-ledger-meta"><b>${escapeHtml(m.season)} · 第${m.round}场 · ${escapeHtml(matchTypeLabel(m.matchType))}${format}</b><small>${escapeHtml(m.date)} · ${escapeHtml(m.venue||"未填写场地")}</small></div>${hasDetail?'<span class="match-ledger-view">查看场次 →</span>':""}</header>${matchResultStripHtml(played,{matchId:m.matchId})}</article>`;
 }
 let matchDetailSegmentMatchId=null;
 let matchDetailSegmentView="full";
@@ -1492,11 +1502,11 @@ function matchSegmentMatrixHtml(segment){
   });
   return html+'</tbody></table></div><small class="match-detail-note">半场方向格独立保留；每名牌手的方向行合计与该半场得分逐行核对。</small>';
 }
-function splitSessionResultsHtml(rows,{showMvp=true,label="分段成绩"}={}){
+function splitSessionResultsHtml(rows,{matchId,showMvp=true,label="分段成绩"}={}){
   const played=(rows||[]).filter(row=>!row.isAbsent&&row.score!=null);
   if(!played.length)return '<p class="match-detail-segment-empty">本段暂无有效成绩。</p>';
   const visible=played.map(row=>({...row,isMvp:showMvp&&row.isMvp}));
-  return `<section class="match-detail-overview"><div class="match-detail-section-heading"><div><span>正式成绩</span><h3>${label}</h3></div><small>${played.length} 位牌手 · 按积分排序</small></div>${matchResultStripHtml(visible,{detail:true})}</section>`;
+  return `<section class="match-detail-overview"><div class="match-detail-section-heading"><div><span>正式成绩</span><h3>${label}</h3></div><small>${played.length} 位牌手 · 按积分排序</small></div>${matchResultStripHtml(visible,{matchId,detail:true})}</section>`;
 }
 const matchInsightsCache=createDatasetCache(18);
 function fullMatchInsightsHtml(match){
@@ -1515,7 +1525,7 @@ function splitSessionPanelHtml(match,view,{hasSegments=true}={}){
     ?(hasPreciseMatchup(match)?singleMatchMatrixHtml(match):`<div class="match-detail-segment-empty">${hasSegments?"本段":"本场"}未记录精准对位数据</div>`)
     :(segment?matchSegmentMatrixHtml(segment):'<div class="match-detail-segment-empty">本段未记录精准对位数据</div>');
   const label=view==="full"?"全场成绩":view==="first_half"?"上半场成绩":"下半场成绩";
-  return `${splitSessionResultsHtml(rows,{showMvp:view==="full",label})}${view==="full"?matchHandArchiveHtml(match,state.recordMatchups??state.matchups??[]):matchHandArchiveHtml(match,state.recordMatchups??state.matchups??[],view)}${view==="full"?fullMatchInsightsHtml(match):""}<section class="record-modal-section match-detail-focus match-detail-matrix-section"><div class="match-detail-section-heading"><div><span>全场结算</span><h3>精准对位</h3></div></div>${matrix}</section>`;
+  return `${splitSessionResultsHtml(rows,{matchId:match.matchId,showMvp:view==="full",label})}${view==="full"?matchHandArchiveHtml(match,state.recordMatchups??state.matchups??[]):matchHandArchiveHtml(match,state.recordMatchups??state.matchups??[],view)}${view==="full"?fullMatchInsightsHtml(match):""}<section class="record-modal-section match-detail-focus match-detail-matrix-section"><div class="match-detail-section-heading"><div><span>全场结算</span><h3>精准对位</h3></div></div>${matrix}</section>`;
 }
 function setMatchDetailSegmentView(view){
   if(!MATCH_DETAIL_SEGMENT_TABS.some(([key])=>key===view)||!matchDetailSegmentMatchId)return;
@@ -1531,6 +1541,7 @@ function setMatchDetailSegmentView(view){
   });
   panel.setAttribute("aria-labelledby",`matchDetailTab-${view}`);
   panel.innerHTML=splitSessionPanelHtml(match,view);
+  if(!$("#matchModalBackdrop").hidden)animateScoreDigits(panel);
 }
 function openMatchModal(matchId){
   const match=(state.matches||[]).find(m=>m.matchId===matchId);if(!match)return;
@@ -1555,13 +1566,15 @@ function openMatchModal(matchId){
   }else if(matchFormatKey(match)==="split_long"){
     $("#matchModalBody").innerHTML=`${header}<div class="match-detail-segment-panel">${splitSessionPanelHtml(match,"full",{hasSegments:false})}</div>`;
   }else{
-    const overview=`<section class="match-detail-overview"><div class="match-detail-section-heading"><div><span>正式成绩</span><h3>全场成绩</h3></div><small>${participants} 位牌手 · 按最终积分排序</small></div>${matchResultStripHtml(played,{detail:true})}</section>`;
+    const overview=`<section class="match-detail-overview"><div class="match-detail-section-heading"><div><span>正式成绩</span><h3>全场成绩</h3></div><small>${participants} 位牌手 · 按最终积分排序</small></div>${matchResultStripHtml(played,{matchId:match.matchId,detail:true})}</section>`;
     const precise=preciseAvailable
       ?`<section class="record-modal-section match-detail-focus match-detail-matrix-section"><div class="match-detail-section-heading"><div><span>全场结算</span><h3>本场精准对位</h3></div></div>${singleMatchMatrixHtml(match)}</section>`
       :`<section class="record-modal-section match-detail-empty"><div class="match-detail-section-heading"><div><span>数据范围</span><h3>精准对位记录</h3></div></div><p>${firstPreciseMatchId()?`精准对位数据自 ${escapeHtml(firstPreciseMatchId())} 起开始记录。`:"暂无精准对位记录。"}</p></section>`;
     $("#matchModalBody").innerHTML=`${header}${overview}${matchHandArchiveHtml(match,state.recordMatchups??state.matchups??[])}${fullMatchInsightsHtml(match)}${precise}`;
   }
-  $("#matchModalBackdrop").hidden=false;document.body.classList.add("modal-open");animateMatchDetails($("#matchModalBackdrop"),{open:true});
+  $("#matchModalBackdrop").hidden=false;document.body.classList.add("modal-open");
+  animateScoreDigits($("#matchModalBody"));
+  animateMatchDetails($("#matchModalBackdrop"),{open:true});
 }
 
 function filteredMatches(){
@@ -1587,6 +1600,7 @@ function renderMatches(reset=false,{append=false,startIndex=0}={}){
   const list=$("#matchList"),visible=rows.slice(0,matchLimit);
   if(append&&startIndex>0&&list&&!list.querySelector(".empty"))list.insertAdjacentHTML("beforeend",visible.slice(startIndex).map(matchCard).join(""));
   else list.innerHTML=visible.map(matchCard).join("")||'<div class="empty match-ledger-empty"><span>未找到场次</span><p>没有符合当前筛选条件的场次。</p></div>';
+  animateScoreDigits(list);
   const precisionStart=firstPreciseMatchId();
   const precisionNote=$("#matchPrecisionStartNote");
   if(precisionNote)precisionNote.textContent=precisionStart?`按时间倒序 · 精准对位自 ${precisionStart} 起可查`:"按时间倒序 · 暂无精准对位记录";

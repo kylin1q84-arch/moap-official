@@ -16,7 +16,10 @@ const recordDefs=[["singleNet","单局最高净积分","分"],["singleLoss","单
 const panel=(title,desc,html)=>'<section class="ha-panel"><header><h3>'+esc(title)+'</h3><p>'+esc(desc)+'</p></header>'+html+'</section>';
 const empty=(msg="当前筛选暂无有效逐局档案。")=>'<p class="ha-empty">'+esc(msg)+'</p>';
 const table=(headers,rows,variant="")=>rows.length?'<div class="ha-table-wrap'+(variant?' '+esc(variant):'')+'"><table><thead><tr>'+headers.map(x=>'<th scope="col">'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>':empty();
-const kpis=items=>'<div class="ha-kpis">'+items.map(([label,value,sub])=>'<article><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</article>').join("")+'</div>';
+const kpis=(items,{roll=false}={})=>'<div class="ha-kpis">'+items.map(([label,value,sub])=>{
+ const motion=roll?' data-roll-enter data-roll-key="analysis-'+esc(label)+'"':'';
+ return '<article><span>'+esc(label)+'</span><strong'+motion+'>'+esc(value)+'</strong>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</article>';
+}).join("")+'</div>';
 function selectHtml(key,label,options,value){return '<label class="ha-filter"><span>'+esc(label)+'</span><select data-ha-filter="'+esc(key)+'" aria-label="'+esc(label)+'">'+options.map(([v,t])=>'<option value="'+esc(v)+'"'+(v===value?' selected':'')+'>'+esc(t)+'</option>').join("")+'</select></label>';}
 function link(model,r,label){
  const m=model.selected.find(m=>m.id===r.matchId);const text=label??("第"+Number(r.matchId.slice(4))+"场"+(r.hand?" · 第"+r.hand+"局":""));
@@ -51,7 +54,7 @@ function overview(m,f){
   return '<tr><td><span class="ha-rank '+(rank===1?"leader":"")+'">'+(p[sort]==null?"—":rank)+'</span>'+esc(name(p.id))+'</td>'+defs.map(([k,,format])=>'<td class="'+(k===sort?"ha-highlight":"")+'">'+esc(format(p[k]))+'</td>').join("")+'</tr>';
  }).join("");
  const ranking='<p class="ha-ranking-hint">点击表头切换排名 · 横向滑动查看更多指标 <span aria-hidden="true">↔</span></p><div class="ha-table-wrap ha-ranking-scroll" tabindex="0" role="region" aria-label="全员技术排行榜，可横向滚动"><table><thead><tr><th scope="col">排名 / 牌手</th>'+headers+'</tr></thead><tbody>'+rowHtml+'</tbody></table></div>';
- const k=kpis([["收录场次",c.matches],["累计局数",c.hands],["胡牌局数",c.winHands],["胡牌人次",c.wins],["实际吃分",c.eat],["自摸",c.self,pct(rate(c.self,c.wins))],["点炮胡",c.discard,pct(rate(c.discard,c.wins))],["流局",c.draw,pct(rate(c.draw,c.hands))]]);
+ const k=kpis([["收录场次",c.matches],["累计局数",c.hands],["胡牌局数",c.winHands],["胡牌人次",c.wins],["实际吃分",c.eat],["自摸",c.self,pct(rate(c.self,c.wins))],["点炮胡",c.discard,pct(rate(c.discard,c.wins))],["流局",c.draw,pct(rate(c.draw,c.hands))]],{roll:true});
  const rankPanel=panel("全员技术排行榜",groupDescriptions[groupKey],'<div class="ha-ranking-groups">'+toggles("data-ha-metric-group",groupOptions,groupKey)+'</div>'+ranking);
  const flowerSizes=[4,5,6,7,8],sumPlayers=fn=>m.players.reduce((n,p)=>n+fn(p),0);
  const sortRows=(key,defs)=>{const fn=defs.find(x=>x[0]===key)?.[2];return fn?[...m.players].sort((a,b)=>fn(b)-fn(a)||a.id.localeCompare(b.id)):m.players;};

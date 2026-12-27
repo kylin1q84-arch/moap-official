@@ -35,6 +35,18 @@ test("four tabs render real data, record links and empty state",()=>{
  assert.ok(model.rankRecords("winRate").every(r=>Number(r.label.match(/\d+/)[0])>=15));
 });
 
+test("only overview counters roll, keyed by metric across filters, never tables or drill-downs",()=>{
+ const keys=filters=>{
+   const html=handAnalysisHtml(source,filters);
+   for(const table of html.matchAll(/<table[\s\S]*?<\/table>/g))assert.doesNotMatch(table[0],/data-roll-key/);
+   return [...html.matchAll(/data-roll-key="analysis-([^"]+)"/g)].map(m=>m[1]);
+ };
+ const labels=["收录场次","累计局数","胡牌局数","胡牌人次","实际吃分","自摸","点炮胡","流局"];
+ assert.deepEqual(keys({tab:"overview"}),labels);
+ assert.deepEqual(keys({tab:"overview",match:"MOAP0080"}),labels);
+ for(const tab of ["fans","deep","records"])assert.deepEqual(keys({tab}),[]);
+});
+
 test("absent player never inherits all-player patterns; waterfall reconciles",()=>{
  const html=handAnalysisHtml(source,{tab:"fans",match:"MOAP0080",player:"P002"});
  assert.ok(html.includes("陈丰未参与当前范围"));assert.ok(!html.includes("主番牌型分布"));

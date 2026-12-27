@@ -3,30 +3,24 @@ import { gsap } from "./motion-runtime.js";
 const MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const BUTTON_SELECTOR = "button:not(:disabled), .btn:not(:disabled), [role='button']:not([aria-disabled='true'])";
 const NUMBER_SELECTOR = [
-  "[data-animate-number]",
   ".kpi-value",
   ".mini-stat strong",
   ".season-core-stats b",
   ".season-rating-hero strong",
   ".season-compare b",
   ".season-dimension b",
-  ".command-goat-index strong",
-  ".record-table tbody td",
-  ".record-table tbody td > b",
   ".record-ranking-row > b",
   ".record-info-grid b",
   ".record-modal-header strong",
   "#recordResultCount strong",
   "#matchResultCount",
-  ".score-row > b",
   ".monthly-kpis b",
   ".monthly-grid b",
   ".monthly-hero > b",
   ".split-stats strong",
   ".rival-signal strong",
   ".rival-flow-card .rival-flow-net b, .rival-flow-card dd",
-  ".rival-pair-direction dd",
-  ".goat-score-v2 > b"
+  ".rival-pair-direction dd"
 ].join(",");
 
 export const MOAP_MOTION = Object.freeze({
@@ -663,8 +657,85 @@ function animateNumberCandidates(candidates,root,{duration,delayFor}={}){
 export function animateNumbers(root=document,{duration}={}){
   if(!root?.querySelectorAll)return;
   const candidates=[...root.querySelectorAll(NUMBER_SELECTOR)]
-    .filter(element=>element.children.length===0&&!element.hasAttribute("data-player-number"));
+    .filter(element=>element.children.length===0&&!element.hasAttribute("data-player-number")&&!element.closest("table,[data-roll-key]"));
   animateNumberCandidates(candidates,root,{duration});
+}
+
+// Compare decimal places, not character offsets. Signs, punctuation and units
+// always belong to the new reading and never travel through the digit window.
+const scoreHistory=new Map();
+const scorePattern=/^([+-]?)(\d+)(?:\.(\d+))?(\s*[分星])?$/;
+export function scoreRollPlan(previous,current){
+  const next=scorePattern.exec(current);
+  if(!next)return null;
+  const prior=scorePattern.exec(previous);
+  const value=parts=>Number(parts[1]+parts[2]+"."+(parts[3]||"0"));
+  if(prior&&value(prior)===value(next))return null;
+  const outgoing=prior?.[2]||"",incoming=next[2];
+  const places=Math.max(outgoing.length,incoming.length);
+  const digits=[];
+  for(let i=places;i>0;i--){
+    digits.push([outgoing.at(-i)||"",incoming.at(-i)||""]);
+  }
+  if(next[3]){
+    digits.push([".","."]);
+    for(const [i,digit] of [...next[3]].entries())digits.push([prior?.[3]?.[i]||"",digit]);
+  }
+  return {direction:prior&&value(prior)>value(next)?-1:1,sign:next[1],digits,unit:next[4]||""};
+}
+
+// Only the real result is in the text nodes, even mid-transition. Old digits
+// are decorative CSS content. Completion cannot change a newly rendered score.
+function rollScore(element,plan){
+  const parts=[plan.sign],wheels=[];
+  for(const [from,to] of plan.digits){
+    if(from===to){parts.push(to);continue;}
+    const wheel=document.createElement("span");
+    wheel.className="score-digit";
+    wheel.textContent=to;
+    if(from){
+      const old=document.createElement("span");
+      old.setAttribute("aria-hidden","true");
+      old.dataset.outgoing=from;
+      wheel.append(old);
+    }
+    wheels.push(wheel);parts.push(wheel);
+  }
+  if(!wheels.length)return;
+  element.replaceChildren(...parts,plan.unit);
+  element.dataset.rolling=plan.direction>0?"up":"down";
+  const done=()=>{
+    if(!element.contains(wheels[0]))return;
+    delete element.dataset.rolling;
+    element.replaceChildren(element.textContent);
+  };
+  for(const [i,wheel] of wheels.entries()){
+    const frames=[{transform:"translateY("+(plan.direction*120)+"%)"},{transform:"translateY(0)"}];
+    // When 100 becomes 99, give the departing hundreds place its own exit.
+    if(!wheel.textContent){frames[0].width="1ch";frames[1].width="0ch";}
+    const animation=wheel.animate(frames,{
+      duration:420,delay:32*i,fill:"backwards",easing:"cubic-bezier(.23,.68,.2,1)"
+    });
+    if(i===wheels.length-1)animation.onfinish=animation.oncancel=done;
+  }
+}
+
+export function animateScoreDigits(root){
+  if(!root?.querySelectorAll)return;
+  const skip=motionDisabled()||document.hidden||window.matchMedia?.("(forced-colors: active)")?.matches;
+  for(const element of root.querySelectorAll("[data-roll-key]")){
+    const {rollKey:key,rollFrom}=element.dataset;
+    if(!key||element.childElementCount)continue;
+    const text=element.textContent;
+    if(!scorePattern.test(text)){scoreHistory.delete(key);continue;}
+    const previous=scoreHistory.get(key)??rollFrom;
+    scoreHistory.delete(key);
+    scoreHistory.set(key,text);
+    if(scoreHistory.size>512)scoreHistory.delete(scoreHistory.keys().next().value);
+    if(skip||!element.animate||text===previous||(!previous&&!element.hasAttribute("data-roll-enter")))continue;
+    const plan=scoreRollPlan(previous,text);
+    if(plan)rollScore(element,plan);
+  }
 }
 
 export function animatePlayerSeasonRows(root=document,{baseDelay=0}={}){

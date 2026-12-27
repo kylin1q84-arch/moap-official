@@ -319,12 +319,14 @@ test("only confirmed honor names get matching lettering, including both winners 
  const data={players:roster,matches:games,seasons,honorBoard:calculateHonorSystem(roster,games).board};
  const ink=model=>[...seasonHonorSummaryHtml(model).matchAll(/data-player-ink="([^"]+)" data-name-shine="([^"]+)">([^<]+)</g)].map(m=>m.slice(1));
  const live=buildSeasonRace(data,"S2");
+ assert.deepEqual([...seasonHonorSummaryHtml(live).matchAll(/data-score-light="award" data-roll-key="([^"]+)"/g)].map(m=>m[1]),["award-S2-H002"]);
  assert.deepEqual(ink(live),[["P002","H002","陈丰"],["P004","H002","吴韬骏"]]);
  const final=buildSeasonRace({...data,seasons:[{id:"S2",status:"closed"}]},"S2");
+ assert.equal(seasonHonorSummaryHtml(final).match(/data-score-light="award"/g).length,3);
  assert.deepEqual(new Set(ink(final).map(([,honor])=>honor)),new Set(["H001","H002","H003"]));
  assert.equal(ink(final).length,final.honors.reduce((sum,h)=>sum+h.leaders.length,0));
  for(const detail of seasonHonorSummaryHtml(final).matchAll(/<(?:details|p)\b[^>]*>[\s\S]*?<\/(?:details|p)>/g)){
-   assert.doesNotMatch(detail[0],/data-player-ink/);
+   assert.doesNotMatch(detail[0],/data-player-ink|data-roll-key|data-score-light/);
  }
  const peak=live.honors.find(h=>h.honorId==="H002");
  peak.winnerIds=[...peak.winnerIds].reverse();

@@ -111,13 +111,16 @@ export function seasonHonorSummaryHtml(model) {
     <div class="season-honor-grid">${model.honors.map(honor=>{
       const ranking=honor.ranking||[];
       const official=honor.tone==="official"&&CORE_HONOR_IDS.has(honor.honorId);
+      const light=official&&Number.isFinite(honor.value)
+        ?` data-score-light="award" data-roll-key="award-${esc(model.season.id)}-${esc(honor.honorId)}"`
+        :"";
       const names=honor.leaders.map((name,index)=>official&&name&&name!=="—"
         ? featuredPlayerNameHtml(honor.winnerIds?.[index],name,honor.honorId)
         : esc(name)).join(official?'<span class="honor-name-separator">、</span>':"、");
       const nextRank=ranking.filter(r=>r.rank>1).reduce((rank,row)=>Math.min(rank,row.rank),Infinity);
       const rivals=ranking.filter(r=>r.rank===nextRank);
       return `<article class="season-honor-card"><header><h4>${esc(honor.name)}</h4><span class="race-badge" data-tone="${esc(honor.tone)}">${esc(honor.status)}</span></header>
-        <div class="season-honor-leader"><span>${honor.tone==="official"?"获奖牌手":"当前领先者"}</span><strong>${names||"—"}</strong><b>${esc(unitValue(honor.value,honor.unit))}</b></div>
+        <div class="season-honor-leader"><span>${honor.tone==="official"?"获奖牌手":"当前领先者"}</span><strong>${names||"—"}</strong><b${light}>${esc(unitValue(honor.value,honor.unit))}</b></div>
         ${rivals.length?`<p class="season-honor-rival"><span>${honor.tone==="official"?"次名":"下一名"}</span><b>${rivals.map(r=>esc(r.player)).join("、")}</b><span>${esc(unitValue(rivals[0].value,rivals[0].unit||honor.unit))}</span></p>`:""}
         ${ranking.length>1?`<p class="season-honor-gap">${esc(honor.gapText==="主指标并列"?"主指标并列": (honor.tone==="official"?"最终差距 · ":"领先差距 · ")+honor.gapText)}</p>`:""}
         ${honor.note?`<p class="race-note">${esc(honor.note)}</p>`:""}

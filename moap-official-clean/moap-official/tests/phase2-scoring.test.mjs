@@ -81,10 +81,15 @@ test("profile shows one player's career and comparison, then opens the scoped OV
    {playerId:"A",career}
  ]}};
  const brief=profileBriefHtml(state,"A");
+ assert.match(brief,/data-score-light="gold" data-roll-key="profile-ovr-A">83</);
+ assert.match(brief,/data-score-light="jade" data-roll-key="profile-goat-A">66\.5</);
+ assert.equal(brief.match(/data-score-light=/g).length,2);
  for(const value of ["76 场","+330 分",">83<",">66.5<","S2 较 S1 +6 分","得分表现、爆发能力提升","稳定性下降"])assert.ok(brief.includes(value),value);
  assert.deepEqual([...brief.matchAll(/data-ovr-scope="([^"]+)"/g)].map(m=>m[1]),["all","S1","S2"]);
  assert.doesNotMatch(brief,/ability-radar|<meter|GOAT 生涯指数轨迹|加权过程|data-ovr-player="B"/);
  const second=profileBriefHtml(state,"B");
+ assert.equal(second.match(/data-score-light=/g).length,1);
+ assert.doesNotMatch(second,/profile-goat-|profile-ovr-A/);
  assert.deepEqual(players.map(({playerId})=>{
    const html=profileBriefHtml(state,playerId);
    return [...html.matchAll(/data-name-shine="profile">([^<]+)</g)].map(m=>m[1]);

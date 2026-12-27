@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {transitionView,animateNavIndicator,initSilkBackground} from "../animations.js";
+import {transitionView,animateNavIndicator,initSilkBackground,scoreRollPlan,animateScoreDigits} from "../animations.js";
 import {createDatasetCache,groupByMatchId,debounceLatest} from "../experience-runtime.js";
 import {requestForecast,forecastPanelHtml} from "../championship-forecast-ui.js";
 import {forecastSeason} from "../championship-forecast.js";
@@ -69,6 +69,76 @@ test("updated browser modules parse",()=>{
  }
 });
 
+
+test("only changed places roll, using the signed direction and preserving precision",()=>{
+ const changed=(a,b)=>scoreRollPlan(a,b).digits.filter(([from,to])=>from!==to);
+ assert.deepEqual(changed("77.0","81.0"),[["7","8"],["7","1"]]);
+ assert.deepEqual(changed("96","86"),[["9","8"]]);
+ assert.deepEqual(changed("109","9"),[["1",""],["0",""]]);
+ assert.deepEqual(changed("9.10","19.15"),[["","1"],["0","5"]]);
+ assert.equal(scoreRollPlan("-15","-9").direction,1);
+ assert.equal(scoreRollPlan("+3","-1").direction,-1);
+ for(const value of ["+290 分","19 星","65.3","0","-12.50"]){
+   const {sign,digits,unit}=scoreRollPlan(undefined,value);
+   assert.equal(sign+digits.map(([,to])=>to).join("")+unit,value);
+   assert.equal(scoreRollPlan(value,value),null);
+ }
+ for(const placeholder of ["—","— 分","S3","第 82 场","14 / 8","NaN",""])assert.equal(scoreRollPlan("0",placeholder),null);
+});
+
+test("digit motion keeps real text during updates, isolates players and cannot restore a stale score",t=>{
+ const oldWindow=globalThis.window,oldDocument=globalThis.document;
+ t.after(()=>{
+   if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;
+   if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;
+ });
+ let reduced=false;
+ const runs=[];
+ class Cell{
+   dataset={};parts=[];
+   append(part){this.parts.push(part);}
+   replaceChildren(...parts){this.parts=parts;}
+   contains(part){return this.parts.includes(part);}
+   get textContent(){return this.parts.map(p=>typeof p==="string"?p:p.textContent).join("");}
+   set textContent(text){this.parts=[text];}
+   get childElementCount(){return this.parts.filter(p=>p instanceof Cell).length;}
+   setAttribute(){}
+   hasAttribute(key){return key==="data-roll-enter"&&this.enter;}
+   animate(frames,options){const run={frames,options};runs.push(run);return run;}
+ }
+ globalThis.window={matchMedia:q=>({matches:reduced&&q.includes("reduced-motion")})};
+ globalThis.document={hidden:false,documentElement:{classList:{contains:()=>false}},createElement:()=>new Cell()};
+ const render=(rollKey,text,rollFrom,enter=false)=>{
+   const el=new Cell();el.dataset={rollKey,rollFrom};el.textContent=text;el.enter=enter;
+   animateScoreDigits({querySelectorAll:()=>[el]});
+   assert.equal(el.textContent,text);
+   return el;
+ };
+ const first=render("status-A","86","96");
+ assert.equal(first.dataset.rolling,"down");
+ assert.equal(runs.length,1);
+ assert.equal(runs[0].options.duration,420);
+ assert.equal(first.parts[1].parts[1].dataset.outgoing,"9");
+ assert.equal(render("status-B","87").childElementCount,0);
+ const next=render("status-A","87","96");
+ assert.equal(next.dataset.rolling,"up");
+ assert.equal(runs.length,2);
+ first.textContent="98";
+ runs[0].onfinish();
+ assert.equal(first.textContent,"98");
+ runs[1].oncancel();
+ assert.equal(next.textContent,"87");
+ assert.equal(next.childElementCount,0);
+ assert.equal(render("status-A","87","96").childElementCount,0);
+ assert.equal(render("match-one","+23",undefined,true).childElementCount,2);
+ reduced=true;
+ assert.equal(render("status-A","75").childElementCount,0);
+ reduced=false;
+ globalThis.document.hidden=true;
+ assert.equal(render("status-A","43").childElementCount,0);
+ globalThis.document.hidden=false;
+ assert.equal(render("status-A","43").childElementCount,0);
+});
 
 function navFixture(t){
   const original=globalThis.window;

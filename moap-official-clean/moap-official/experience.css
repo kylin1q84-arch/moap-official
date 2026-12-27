@@ -25,6 +25,70 @@
   from{background-position:0% 50%}
   to{background-position:400% 50%}
 }
+
+/* A continuous reflection, one tile wide. The light travels inside the
+   figures; the text and its surrounding layout stay in place. */
+@keyframes score-reflection{
+  from{background-position:0 50%}
+  to{background-position:1.15em 50%}
+}
+@keyframes score-halo{
+  from{opacity:.45;transform:translateX(-12%)}
+  to{opacity:.98;transform:translateX(12%)}
+}
+@media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none){
+  @supports (background-clip:text) or (-webkit-background-clip:text){
+    html:not(.motion-lite) .view.active [data-score-light]:not([data-rolling]){
+      --score-color:#ebc66d;--score-edge:#d2a352;--score-glint:#fffde4;
+      --score-warm:#f5d987;--score-pale:#ffeab1;--score-time:3.8s;--score-phase:-1.2s;
+      position:relative;isolation:isolate;
+      background-image:linear-gradient(111deg,var(--score-color),var(--score-warm) 17%,
+        var(--score-pale) 30%,var(--score-glint) 38%,var(--score-pale) 46%,
+        var(--score-warm) 59%,var(--score-edge) 76%,var(--score-color));
+      background-repeat:repeat-x;background-size:1.15em 100%;
+      -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+      animation:score-reflection var(--score-time) linear var(--score-phase) infinite;
+    }
+    .view.active .command-goat-index [data-score-light],
+    .view.active .status-rank-index [data-score-light]{
+      width:fit-content;margin-left:auto;
+      padding-inline:.08em;margin-right:-.08em;
+    }
+    html:not(.motion-lite) .view.active [data-score-light="hero"]:not([data-rolling])::before{
+      content:"";position:absolute;inset:-16% -15%;z-index:-1;pointer-events:none;
+      background:radial-gradient(ellipse closest-side,rgba(237,187,88,.15),transparent);
+      animation:score-halo 4.7s ease-in-out -1s infinite alternate;
+    }
+    html:not(.motion-lite) .view.active [data-score-light="jade"]:not([data-rolling]){
+      --score-color:#99d6bf;--score-edge:#85c8af;--score-glint:#d3ffed;
+      --score-warm:#a4e0ca;--score-pale:#b8f1db;--score-time:5.6s;--score-phase:-3s;
+    }
+    html:not(.motion-lite) .view.active [data-score-light="award"]:not([data-rolling]){
+      --score-color:#eaca83;--score-edge:#ddba75;--score-glint:#fff6d6;
+      --score-warm:#efd492;--score-pale:#ffe8b1;--score-time:5.2s;--score-phase:var(--award-phase,-.6s);
+    }
+    .season-honor-card:nth-child(2){--award-phase:-2.3s}
+    .season-honor-card:nth-child(3){--award-phase:-4s}
+    html.motion-paused .view.active [data-score-light]:not([data-rolling]),
+    html.motion-paused .view.active [data-score-light]:not([data-rolling])::before{animation-play-state:paused}
+    .view.active [data-score-light]::selection{background:Highlight;-webkit-text-fill-color:HighlightText}
+  }
+}
+
+/* Transient, per-place animation. No per-frame rewriting of the score. */
+[data-rolling]{clip-path:inset(-.07em -.12em);white-space:nowrap;font-variant-numeric:tabular-nums}
+[data-rolling] .score-digit,[data-rolling] .score-digit>[data-outgoing]{
+  font:inherit;letter-spacing:inherit;color:inherit;line-height:inherit;
+}
+[data-rolling] .score-digit{display:inline-block;position:relative;vertical-align:baseline}
+[data-rolling] .score-digit::after{content:"\200b"}
+[data-rolling] .score-digit>[data-outgoing]{position:absolute;inset:0;transform:translateY(-120%)}
+[data-rolling="down"] .score-digit>[data-outgoing]{transform:translateY(120%)}
+[data-rolling] [data-outgoing]::before{content:attr(data-outgoing)}
+@media print,(prefers-reduced-motion:reduce),(forced-colors:active){
+  [data-rolling] .score-digit{transform:none!important}
+  [data-rolling] [data-outgoing]{display:none!important}
+}
 @media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none){
   @supports (background-clip:text) or (-webkit-background-clip:text){
     .view.active [data-name-shine]{

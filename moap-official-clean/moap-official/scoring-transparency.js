@@ -132,11 +132,11 @@ export function profileBriefHtml(state,pid){
    <div class="brief-ratings">
      <button class="brief-ovr" type="button" data-ovr-player="${playerKey}" data-ovr-scope="all" aria-haspopup="dialog">
        <span>生涯 OVR <i aria-hidden="true">↗</i></span>
-       <b>${fmt(career?.overallRating,0)}</b><small>${career?.provisional?"暂定评分":"评分明细"}</small>
+       <b${Number.isFinite(career?.overallRating)?` data-score-light="gold" data-roll-key="profile-ovr-${playerKey}"`:""}>${fmt(career?.overallRating,0)}</b><small>${career?.provisional?"暂定评分":"评分明细"}</small>
      </button>
      <button class="brief-goat" type="button" data-goat-detail="${playerKey}" aria-haspopup="dialog" ${goat?"":"disabled"}>
        <span>GOAT 指数 <i aria-hidden="true">↗</i></span>
-       <b>${fmt(goat?.goatIndex)}</b><small>${goat?.rank==null?"暂定指数":goat.rank===1?"当前 GOAT":"历史第 "+esc(goat.rank)+" 名"}</small>
+       <b${Number.isFinite(goat?.goatIndex)?` data-score-light="jade" data-roll-key="profile-goat-${playerKey}"`:""}>${fmt(goat?.goatIndex)}</b><small>${goat?.rank==null?"暂定指数":goat.rank===1?"当前 GOAT":"历史第 "+esc(goat.rank)+" 名"}</small>
      </button>
    </div>
    <div class="brief-comparison">
