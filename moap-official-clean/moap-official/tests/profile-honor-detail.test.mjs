@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {HONOR_CATALOG,OFFICIAL_HONOR_IDS} from "../honor-details.js";
-import {honorTrophyHtml} from "../honor-trophy.js";
+import {honorTrophyHtml,honorTrophyName} from "../honor-trophy.js";
 const app=readFileSync(new URL("../app.js",import.meta.url),"utf8"),css=readFileSync(new URL("../style.css",import.meta.url),"utf8");
 const block=app.slice(app.indexOf("function honorWinnerRow("),app.indexOf("function openProfileHonorModal("));
 const escapeHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
@@ -16,9 +16,9 @@ const table=html=>html.match(/<table>[\s\S]*?<\/table>/)[0];
 const headers=html=>[...table(html).matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(m=>m[1]);
 const galleryBlock=app.slice(app.indexOf("function scopeOrder("),app.indexOf("function ensureProfileHonorModal("))+
   app.slice(app.indexOf("function honorWinnerRow("),app.indexOf("function honorStatHtml("));
-const gallery=new Function("HONOR_CATALOG","OFFICIAL_HONOR_IDS","safeHonorName","escapeHtml","fmtScore","honorTrophyHtml",
+const gallery=new Function("HONOR_CATALOG","OFFICIAL_HONOR_IDS","safeHonorName","escapeHtml","fmtScore","honorTrophyHtml","honorTrophyName",
   galleryBlock+"\nreturn {groupPlayerHonors,profileHonorRowHtml,honorSummaryHtml};"
-)(HONOR_CATALOG,OFFICIAL_HONOR_IDS,item=>item.name,escapeHtml,fmtScore,honorTrophyHtml);
+)(HONOR_CATALOG,OFFICIAL_HONOR_IDS,item=>item.name,escapeHtml,fmtScore,honorTrophyHtml,honorTrophyName);
 test("honor gallery keeps official order and shows the selected player's results by season",()=>{
  const groups=gallery.groupPlayerHonors([
    {honorId:"H003",scope:"S3",ownerPlayerId:"P001",details:{ranking:[
@@ -63,6 +63,26 @@ test("the archive shares the page background and the standard award count highli
  const rows=gallery.groupPlayerHonors([award("H001")]).map(gallery.profileHonorRowHtml);
  assert.match(rows[0],/data-score-light="award">×1</);
  assert.doesNotMatch(rows[1]+rows[2],/data-score-light/);
+});
+test("cup inscriptions use their own lettering, including on locked trophies and in accessible labels",()=>{
+ const names={H001:"大三元 · 三元杯",H002:"幺鸡登顶 · 幺鸡杯",H003:"四风拱星 · 四喜杯"};
+ const groups=gallery.groupPlayerHonors([...OFFICIAL_HONOR_IDS].map(id=>award(id)));
+ for(const group of groups){
+   const name=names[group.honorId];
+   assert.equal(honorTrophyName(group.honorId),name);
+   for(const earned of [true,false]){
+     const figure=honorTrophyHtml(group.honorId,earned);
+     assert.equal(figure.replace(/<[^>]*>/g,"").trim(),name);
+     assert.ok(figure.includes('class="trophy-inscription"'));
+     assert.doesNotMatch(figure,/data-player-ink|data-name-shine/);
+   }
+   const label=gallery.profileHonorRowHtml(group).match(/aria-label="([^"]+)"/)[1];
+   assert.ok(label.includes(name));
+ }
+ assert.equal(honorTrophyName("H004"),"");
+ assert.match(css,/\.trophy-inscription\s*\{[^}]*"MOAP Inscription"/);
+ const font=readFileSync(new URL("../assets/honors/moap-inscription.woff",import.meta.url));
+ assert.equal(font.toString("ascii",0,4),"wOFF");
 });
 test("the earned awards use the approved artworks, muted loops and matching poster frames",()=>{
  const art={H001:"three-dragons",H002:"one-bamboo",H003:"four-winds"};

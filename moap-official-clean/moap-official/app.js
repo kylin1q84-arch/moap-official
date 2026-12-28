@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.7/+esm";
 import { refreshHonorMotion } from "./honor-motion.js";
-import { honorTrophyHtml } from "./honor-trophy.js";
+import { honorTrophyHtml, honorTrophyName } from "./honor-trophy.js";
 import { CERTIFIED_SNAPSHOT } from "./certified-data.js";
 const CERTIFIED_BASELINE_LABEL = `认证基线快照 · 截至 ${CERTIFIED_SNAPSHOT.meta.releaseDate} · ${CERTIFIED_SNAPSHOT.meta.matches} 场`;
 import { HONOR_CATALOG, OFFICIAL_HONOR_IDS } from "./honor-details.js?v=h004-v2-five-criteria";
@@ -119,9 +119,9 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.14.13",
+  version:"v5.14.14",
   releaseStage:"正式维护版",
-  releaseDate:"2026-12-27",
+  releaseDate:"2026-12-28",
   currentStatus:"正式运行",
   certification:"LIVE DATA VERIFIED",
   note:"常规维护版本"
@@ -2067,7 +2067,7 @@ function profileHonorRowHtml(group){
   if(!count)return '<div class="profile-honor-row is-unearned">'+content+'</div>';
   const description=results.map(({season,metric})=>[season,metric].filter(Boolean).join(" ")).join("，");
   return '<button type="button" class="profile-honor-row" data-profile-honor="'+id+
-    '" aria-haspopup="dialog" aria-label="查看'+escapeHtml(name)+'荣誉履历，获得 '+count+' 次，'+escapeHtml(description)+'">'+content+'</button>';
+    '" aria-haspopup="dialog" aria-label="查看'+escapeHtml(name)+'荣誉履历，'+escapeHtml(honorTrophyName(group.honorId))+'，获得 '+count+' 次，'+escapeHtml(description)+'">'+content+'</button>';
 }
 function ensureProfileHonorModal(){
   if($("#profileHonorModalBackdrop"))return;
