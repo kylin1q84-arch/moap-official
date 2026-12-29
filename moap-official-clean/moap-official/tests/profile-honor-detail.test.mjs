@@ -102,6 +102,19 @@ test("the earned awards use the approved artworks, muted loops and matching post
    const videoBase="./assets/honors/"+animation;
    const frame=readFileSync(new URL("."+base+".webp",import.meta.url));
    const loop=readFileSync(new URL("."+videoBase+".mp4",import.meta.url));
+   const hd=readFileSync(new URL("."+videoBase+"-60.mp4",import.meta.url));
+   assert.ok(row.includes('data-hd="'+videoBase+'-60.mp4"'));
+   assert.ok(hd.indexOf("moov")>0 && hd.indexOf("moov")<hd.indexOf("mdat"));
+   const hdAvc=hd.indexOf("avc1",hd.indexOf("stsd"));
+   assert.ok(hdAvc>0);
+   assert.equal(hd.readUInt16BE(hdAvc+28),width*3);
+   assert.equal(hd.readUInt16BE(hdAvc+30),840);
+   for(const [clip,fps] of [[loop,40],[hd,60]]){
+     const clock=clip.indexOf("mdhd"),sizes=clip.indexOf("stsz");
+     assert.ok(clock>0 && sizes>0);
+     assert.equal(clip.readUInt32BE(clock+20)/clip.readUInt32BE(clock+16),8);
+     assert.equal(clip.readUInt32BE(sizes+12),8*fps);
+   }
    const mask=readFileSync(new URL("."+base+"-mask.svg",import.meta.url),"utf8");
    const rule=css.match(new RegExp('\\[data-trophy="'+group.honorId+'"\\]\\s*\\{([^}]*)\\}'))?.[1];
    assert.ok(rule?.includes('url("'+base+'-mask.svg")'),group.honorId+" mask");

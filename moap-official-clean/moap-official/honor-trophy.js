@@ -16,7 +16,7 @@ export function honorTrophyHtml(id, earned = true) {
   const base = "./assets/honors/" + trophy.art;
   const motion = "./assets/honors/" + trophy.turn;
   const loop = earned
-    ? `<video data-motion="${motion}.mp4" muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback data-alpha="split"></video><canvas width="${trophy.width}" height="560"></canvas>`
+    ? `<video data-motion="${motion}.mp4" muted loop playsinline preload="none" data-hd="${motion}-60.mp4" disablepictureinpicture disableremoteplayback data-alpha="split"></video><canvas width="${trophy.width}" height="560"></canvas>`
     : "";
   return `<span class="trophy-figure">
     <span class="honor-trophy" data-trophy="${id}" aria-hidden="true"><span class="trophy-art"><img src="${base}.webp" alt="" decoding="async" loading="lazy">${loop}</span></span>
