@@ -119,9 +119,9 @@ const NAV_GROUPS = [
 ];
 
 const MOAP_RELEASE = Object.freeze({
-  version:"v5.14.14",
+  version:"v5.14.16",
   releaseStage:"正式维护版",
-  releaseDate:"2026-12-28",
+  releaseDate:"2026-12-29",
   currentStatus:"正式运行",
   certification:"LIVE DATA VERIFIED",
   note:"常规维护版本"

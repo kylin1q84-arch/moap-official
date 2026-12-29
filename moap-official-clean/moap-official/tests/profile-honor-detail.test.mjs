@@ -91,12 +91,26 @@ test("the earned awards use the approved artworks, muted loops and matching post
  for(const group of groups){
    const row=gallery.profileHonorRowHtml(group);
    const base="./assets/honors/"+art[group.honorId];
+   const rotating=group.honorId==="H002";
+   const videoBase=rotating?base+"-turn":base;
    const frame=readFileSync(new URL("."+base+".webp",import.meta.url));
-   const loop=readFileSync(new URL("."+base+".mp4",import.meta.url));
+   const loop=readFileSync(new URL("."+videoBase+".mp4",import.meta.url));
    const mask=readFileSync(new URL("."+base+"-mask.svg",import.meta.url),"utf8");
    const rule=css.match(new RegExp('\\[data-trophy="'+group.honorId+'"\\]\\s*\\{([^}]*)\\}'))?.[1];
    assert.ok(rule?.includes('url("'+base+'-mask.svg")'),group.honorId+" mask");
-   assert.match(row,/<span class="trophy-art"><img [^>]+><video [^>]+><\/video><\/span>/);
+   if(rotating){
+     assert.match(row,/<video [^>]*data-alpha="split"><\/video><canvas width="448" height="560"><\/canvas>/);
+     assert.doesNotMatch(row,/trophy-glint|trophy-light|cup-ascent/);
+     assert.match(css,/\[data-trophy="H002"\] \.trophy-art\{[^}]*mask:none/);
+     assert.match(css,/\[data-trophy="H002"\] \.trophy-art img\{[^}]*mask:var\(--trophy-mask\)/);
+     const avc=loop.indexOf("avc1",loop.indexOf("stsd"));
+     assert.ok(avc>0);
+     assert.equal(loop.readUInt16BE(avc+28),896);
+     assert.equal(loop.readUInt16BE(avc+30),560);
+   }else{
+     assert.match(row,/<span class="trophy-art"><img [^>]+><video [^>]+><\/video><\/span>/);
+     assert.doesNotMatch(row,/data-alpha|<canvas|trophy-glint|trophy-light/);
+   }
    assert.match(mask,/fill-rule="evenodd"/);
    assert.ok((mask.match(/M\d/g)||[]).length>=3,"preserve inner openings");
    assert.doesNotMatch(mask,/<(?:image|rect|script)\b/);
@@ -104,12 +118,12 @@ test("the earned awards use the approved artworks, muted loops and matching post
    assert.equal(loop.toString("ascii",4,8),"ftyp");
    assert.ok(loop.indexOf("moov")>0 && loop.indexOf("moov")<loop.indexOf("mdat"));
    assert.ok(row.includes('<img src="'+base+'.webp" alt=""'));
-   assert.ok(row.includes('<video data-motion="'+base+'.mp4" muted loop playsinline preload="none"'));
+   assert.ok(row.includes('<video data-motion="'+videoBase+'.mp4" muted loop playsinline preload="none"'));
    assert.doesNotMatch(row,/<video[^>]*?\ssrc=|autoplay/);
    const empty=gallery.profileHonorRowHtml({...group,awards:[]});
    assert.ok(empty.includes(base+".webp"));
    assert.match(empty,/<span class="trophy-art"><img [^>]+><\/span>/);
-   assert.doesNotMatch(empty,/<video|\.mp4/);
+   assert.doesNotMatch(empty,/<video|<canvas|\.mp4|trophy-light|trophy-glint/);
  }
  assert.ok(css.includes("prefers-reduced-motion:reduce"));
  assert.ok(css.includes(".trophy-art video.is-playing"));

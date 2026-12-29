@@ -6356,8 +6356,8 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
   content:"";position:absolute;top:89%;width:var(--foot-width);height:5%;
   background:radial-gradient(ellipse closest-side,rgba(0,9,6,.48),transparent);
 }
-/* One silhouette per award clips both the still and the loop, including
-   openings within the artwork. Align all three bases at 91% of the stage. */
+/* Fixed artwork shares a mask with its lighting. Only the still frame of
+   the rotating trophy uses that mask. Its loop supplies a changing outline. */
 .trophy-art{
   position:relative;display:block;width:80%;height:100%;
   transform-origin:50% 91%;
@@ -6366,9 +6366,16 @@ body main .view .page-identity .page-identity-description{font-size:13px;line-he
 }
 :is(.profile-honor-list,.season-honor-result) .honor-trophy[data-trophy="H001"]{--foot-width:44%}
 :is(.profile-honor-list,.season-honor-result) .honor-trophy[data-trophy="H001"] .trophy-art{transform:scale(1.15)}
-.honor-trophy[data-trophy="H002"] .trophy-art{transform:translateY(-1%)}
+.honor-trophy[data-trophy="H002"] .trophy-art{
+  transform:translateY(-1%);-webkit-mask:none;mask:none;
+}
+.honor-trophy[data-trophy="H002"] .trophy-art img{
+  -webkit-mask:var(--trophy-mask) center / 100% 100% no-repeat;
+  mask:var(--trophy-mask) center / 100% 100% no-repeat;
+}
+.trophy-art.is-turning img,.trophy-art:not(.is-turning) canvas{visibility:hidden}
 .honor-trophy[data-trophy="H003"] .trophy-art{width:100%;transform:translateY(1.2%) scale(1.027)}
-.trophy-art :is(img,video){
+.trophy-art :is(img,video,canvas){
   display:block;position:absolute;inset:0;object-fit:fill;
   width:100%;height:100%;max-width:none;
 }

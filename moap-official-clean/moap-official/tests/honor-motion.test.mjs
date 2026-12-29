@@ -48,4 +48,45 @@ test("trophy playback follows visibility, overlay, motion preference and player 
   query.matches=true;query.update();assert.ok(v.paused);
   v.isConnected=false;attached.pop();refreshHonorMotion();intersect(v,true);
   assert.equal(observed.size,0);assert.equal(v.src,undefined);
+  query.matches=false;query.update();
+  const blocked=makeVideo();
+  blocked.play=async()=>{throw new Error("Autoplay disabled")};
+  refreshHonorMotion();intersect(blocked,true);await Promise.resolve();
+  assert.equal(blocked.src,blocked.dataset.motion);
+  assert.equal(blocked.playing,false);
+  blocked.isConnected=false;attached.pop();refreshHonorMotion();
+
+  await t.test("rotating artwork reads coverage row by row and releases frame callbacks",()=>{
+    const cup=makeVideo(),frames=new Map(),classes=new Set();
+    let output;
+    document.createElement=()=>({getContext:()=>({
+      drawImage(){},
+      getImageData:()=>({data:new Uint8ClampedArray([
+        50,80,30,255, 20,30,40,255,   2,2,2,255, 129,129,129,255,
+        72,43,10,255, 11,44,55,255, 251,251,251,255, 64,64,64,255
+      ])})
+    })});
+    Object.assign(cup,{
+      dataset:{alpha:"split",motion:"turn.mp4"},readyState:3,videoWidth:4,videoHeight:2,
+      parentElement:{classList:{add:key=>classes.add(key),remove:key=>classes.delete(key)}},
+      nextElementSibling:{width:2,height:2,getContext:()=>({
+        putImageData(frame,...bounds){output={pixels:frame.data,bounds};}
+      })},
+      requestVideoFrameCallback(fn){frames.set(1,fn);return 1;},
+      cancelVideoFrameCallback(id){frames.delete(id);}
+    });
+    refreshHonorMotion();intersect(cup,true);
+    assert.deepEqual(output.bounds,[0,0,0,0,2,2]);
+    assert.deepEqual([3,7,19,23].map(i=>output.pixels[i]),[0,129,255,64]);
+    assert.ok(classes.has("is-turning")&&!cup.playing);
+    assert.equal(frames.size,1);
+    intersect(cup,false);
+    assert.ok(cup.paused&&!classes.has("is-turning"));
+    assert.equal(frames.size,0);
+    intersect(cup,true);
+    assert.equal(frames.size,1);
+    cup.isConnected=false;attached.pop();refreshHonorMotion();
+    assert.ok(!cup.src&&!classes.has("is-turning"));
+    assert.equal(frames.size,0);
+  });
 });
