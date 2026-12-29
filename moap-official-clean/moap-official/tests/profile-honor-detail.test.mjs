@@ -85,32 +85,32 @@ test("cup inscriptions use their own lettering, including on locked trophies and
  assert.equal(font.toString("ascii",0,4),"wOFF");
 });
 test("the earned awards use the approved artworks, muted loops and matching poster frames",()=>{
- const art={H001:"three-dragons",H002:"one-bamboo",H003:"four-winds"};
- assert.match(css,/\.trophy-art\s*\{[^}]*mask:\s*var\(--trophy-mask\)/);
+ const art={
+   H001:["three-dragons","three-dragons-turn",560],
+   H002:["one-bamboo","one-bamboo-turn",448],
+   H003:["four-winds","four-winds-orbit",560]
+ };
+ assert.doesNotMatch(css,/\.trophy-art\s*\{[^}]*mask:\s*var\(--trophy-mask\)/);
+ assert.match(css,/\.trophy-art img\s*\{[^}]*mask:\s*var\(--trophy-mask\)/);
+ assert.match(css,/\[data-trophy="H001"\] \.trophy-art img\{[^}]*width:80%;inset-inline:10%/);
+ assert.match(css,/\[data-trophy="H002"\] \.trophy-art\{[^}]*width:80%/);
  const groups=gallery.groupPlayerHonors([...OFFICIAL_HONOR_IDS].map(id=>award(id)));
  for(const group of groups){
    const row=gallery.profileHonorRowHtml(group);
-   const base="./assets/honors/"+art[group.honorId];
-   const rotating=group.honorId==="H002";
-   const videoBase=rotating?base+"-turn":base;
+   const [poster,animation,width]=art[group.honorId];
+   const base="./assets/honors/"+poster;
+   const videoBase="./assets/honors/"+animation;
    const frame=readFileSync(new URL("."+base+".webp",import.meta.url));
    const loop=readFileSync(new URL("."+videoBase+".mp4",import.meta.url));
    const mask=readFileSync(new URL("."+base+"-mask.svg",import.meta.url),"utf8");
    const rule=css.match(new RegExp('\\[data-trophy="'+group.honorId+'"\\]\\s*\\{([^}]*)\\}'))?.[1];
    assert.ok(rule?.includes('url("'+base+'-mask.svg")'),group.honorId+" mask");
-   if(rotating){
-     assert.match(row,/<video [^>]*data-alpha="split"><\/video><canvas width="448" height="560"><\/canvas>/);
-     assert.doesNotMatch(row,/trophy-glint|trophy-light|cup-ascent/);
-     assert.match(css,/\[data-trophy="H002"\] \.trophy-art\{[^}]*mask:none/);
-     assert.match(css,/\[data-trophy="H002"\] \.trophy-art img\{[^}]*mask:var\(--trophy-mask\)/);
-     const avc=loop.indexOf("avc1",loop.indexOf("stsd"));
-     assert.ok(avc>0);
-     assert.equal(loop.readUInt16BE(avc+28),896);
-     assert.equal(loop.readUInt16BE(avc+30),560);
-   }else{
-     assert.match(row,/<span class="trophy-art"><img [^>]+><video [^>]+><\/video><\/span>/);
-     assert.doesNotMatch(row,/data-alpha|<canvas|trophy-glint|trophy-light/);
-   }
+   assert.ok(row.includes('data-alpha="split"></video><canvas width="'+width+'" height="560"></canvas>'));
+   assert.doesNotMatch(row,/trophy-glint|trophy-light|cup-ascent/);
+   const avc=loop.indexOf("avc1",loop.indexOf("stsd"));
+   assert.ok(avc>0);
+   assert.equal(loop.readUInt16BE(avc+28),width*2);
+   assert.equal(loop.readUInt16BE(avc+30),560);
    assert.match(mask,/fill-rule="evenodd"/);
    assert.ok((mask.match(/M\d/g)||[]).length>=3,"preserve inner openings");
    assert.doesNotMatch(mask,/<(?:image|rect|script)\b/);

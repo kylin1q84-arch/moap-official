@@ -1,6 +1,6 @@
 {
   "name": "moap-data-system",
-  "version": "5.14.16",
+  "version": "5.14.17",
   "private": true,
   "type": "module",
   "scripts": {
