@@ -1,7 +1,7 @@
 // Shared artwork for the season board, player archive and award details.
 const trophies = new Map([
-  ["H001", { art: "three-dragons", name: "大三元 · 三元杯", turn: "three-dragons-turn", width: 560 }],
-  ["H002", { art: "one-bamboo", name: "幺鸡登顶 · 幺鸡杯", turn: "one-bamboo-turn", width: 448 }],
+  ["H001", { art: "three-dragons-satin", name: "大三元 · 三元杯", turn: "three-dragons-satin-turn", width: 560 }],
+  ["H002", { art: "one-bamboo-satin", name: "幺鸡登顶 · 幺鸡杯", turn: "one-bamboo-satin-turn", width: 448 }],
   ["H003", { art: "four-winds", name: "四风拱星 · 四喜杯", turn: "four-winds-orbit", width: 560 }],
 ]);
 
