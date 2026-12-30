@@ -86,7 +86,7 @@ test("cup inscriptions use their own lettering, including on locked trophies and
 });
 test("the earned awards use the approved artworks, muted loops and matching poster frames",()=>{
  const art={
-   H001:["three-dragons-satin","three-dragons-satin-turn",560],
+   H001:["three-dragons-satin","three-dragons-jade-turn",560],
    H002:["one-bamboo-satin","one-bamboo-satin-turn",448],
    H003:["four-winds-star","four-winds-star-turn",336]
  };
