@@ -88,11 +88,10 @@ test("the earned awards use the approved artworks, muted loops and matching post
  const art={
    H001:["three-dragons-satin","three-dragons-satin-turn",560],
    H002:["one-bamboo-satin","one-bamboo-satin-turn",448],
-   H003:["four-winds","four-winds-orbit",560]
+   H003:["four-winds-star","four-winds-star-turn",336]
  };
- assert.doesNotMatch(css,/\.trophy-art\s*\{[^}]*mask:\s*var\(--trophy-mask\)/);
- assert.match(css,/\[data-trophy="H003"\] \.trophy-art img\s*\{[^}]*mask:\s*var\(--trophy-mask\)/);
- assert.doesNotMatch(css,/\[data-trophy="H00[12]"\] \.trophy-art img\s*\{[^}]*(?:width:|mask:)/);
+ assert.doesNotMatch(css,/--trophy-mask|\.trophy-art img\s*\{[^}]*(?:width:|mask:)/);
+ assert.match(css,/\[data-trophy="H003"\] \.trophy-art\{[^}]*width:60%/);
  assert.match(css,/\[data-trophy="H002"\] \.trophy-art\{[^}]*width:80%/);
  const groups=gallery.groupPlayerHonors([...OFFICIAL_HONOR_IDS].map(id=>award(id)));
  for(const group of groups){
@@ -115,20 +114,10 @@ test("the earned awards use the approved artworks, muted loops and matching post
      assert.equal(clip.readUInt32BE(clock+20)/clip.readUInt32BE(clock+16),8);
      assert.equal(clip.readUInt32BE(sizes+12),8*fps);
    }
-   const rule=css.match(new RegExp('\\[data-trophy="'+group.honorId+'"\\]\\s*\\{([^}]*)\\}'))?.[1];
-   if(group.honorId==="H003"){
-     const mask=readFileSync(new URL("."+base+"-mask.svg",import.meta.url),"utf8");
-     assert.ok(rule?.includes('url("'+base+'-mask.svg")'),group.honorId+" mask");
-     assert.match(mask,/fill-rule="evenodd"/);
-     assert.ok((mask.match(/M\d/g)||[]).length>=3,"preserve inner openings");
-     assert.doesNotMatch(mask,/<(?:image|rect|script)\b/);
-   }else{
-     assert.ok(!rule?.includes("--trophy-mask"));
-     assert.equal(frame.toString("ascii",12,16),"VP8X");
-     assert.ok(frame[20]&0x10,"satin poster must have its own transparency");
-     assert.equal(frame.readUIntLE(24,3)+1,width*1.5);
-     assert.equal(frame.readUIntLE(27,3)+1,840);
-   }
+   assert.equal(frame.toString("ascii",12,16),"VP8X");
+   assert.ok(frame[20]&0x10,"poster must have its own transparency");
+   assert.equal(frame.readUIntLE(24,3)+1,width*1.5);
+   assert.equal(frame.readUIntLE(27,3)+1,840);
    assert.ok(row.includes('data-alpha="split"></video><canvas width="'+width+'" height="560"></canvas>'));
    assert.doesNotMatch(row,/trophy-glint|trophy-light|cup-ascent/);
    const avc=loop.indexOf("avc1",loop.indexOf("stsd"));
