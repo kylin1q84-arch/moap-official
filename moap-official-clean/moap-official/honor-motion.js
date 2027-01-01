@@ -10,6 +10,32 @@ const turns = new WeakMap();
 const hdTurns = new WeakMap();
 let preferStandard = false;
 
+// Match the backing buffer to physical screen pixels before presenting the
+// decoded film. Avoid a second, uncontrolled 3–8x reduction at compositing.
+const sizes = new WeakMap();
+const resize = typeof ResizeObserver === "function" && new ResizeObserver(entries => {
+  for (const {target} of entries) sizes.delete(target);
+});
+
+function presentationSize(canvas, sourceWidth, sourceHeight) {
+  const ratio = window.devicePixelRatio || 1;
+  let box = sizes.get(canvas);
+  if (!box && resize) resize.observe(canvas);
+  if (!box) box = canvas.getBoundingClientRect?.();
+  if (!box?.width || !box?.height) return [sourceWidth, sourceHeight];
+  if (resize) sizes.set(canvas, box);
+  return [
+    Math.min(sourceWidth, Math.max(1, Math.round(box.width * ratio))),
+    Math.min(sourceHeight, Math.max(1, Math.round(box.height * ratio)))
+  ];
+}
+
+function forgetSize(canvas) {
+  if (!canvas) return;
+  if (resize) resize.unobserve(canvas);
+  sizes.delete(canvas);
+}
+
 function prepareHD(video) {
   if (!video.dataset.hd || preferStandard || navigator.deviceMemory < 4 ||
       navigator.hardwareConcurrency <= 2 || /^(slow-)?2g$/.test(navigator.connection?.effectiveType)) return;
@@ -17,9 +43,11 @@ function prepareHD(video) {
   const canvas = standard.cloneNode(false);
   canvas.width = standard.width * 1.5;
   canvas.height = standard.height * 1.5;
+  const width = canvas.width, height = canvas.height;
   let gl;
   const lost = () => useStandard(video);
   function dispose() {
+    forgetSize(canvas);
     canvas.removeEventListener("webglcontextlost", lost);
     canvas.replaceWith(standard);
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
@@ -47,10 +75,25 @@ function prepareHD(video) {
       precision highp float;
       uniform sampler2D film;
       varying vec2 uv;
-      void main() {
-        float a = texture2D(film, uv + vec2(.5, 0.)).r;
+      uniform vec2 footprint;
+      uniform float taps;
+      vec4 samplePremul(vec2 st) {
+        float a = texture2D(film, st + vec2(.5,0.)).r;
         a = a < .019 ? 0. : (a > .981 ? 1. : a);
-        gl_FragColor = vec4(texture2D(film, uv).rgb * a, a);
+        return vec4(texture2D(film, st).rgb * a, a);
+      }
+      void main() {
+        // Fractional coverage contributes to both light and opacity.
+        vec4 sum = vec4(0.);
+        for (int j=0; j<5; ++j) {
+          if (float(j) >= taps) break;
+          for (int i=0; i<5; ++i) {
+            if (float(i) >= taps) break;
+            vec2 grid = (vec2(float(i),float(j)) + .5) / taps - .5;
+            sum += samplePremul(uv + footprint * grid);
+          }
+        }
+        gl_FragColor = sum / (taps*taps);
       }`);
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("Trophy shader unavailable");
@@ -64,8 +107,19 @@ function prepareHD(video) {
     for (const axis of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, axis, gl.CLAMP_TO_EDGE);
     for (const filter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, filter, gl.LINEAR);
     if (gl.getError() !== gl.NO_ERROR) throw new Error("Trophy initialization failed");
+    const footprint = gl.getUniformLocation(program, "footprint");
+    const taps = gl.getUniformLocation(program, "taps");
     let first = true;
     function render() {
+      const [w, h] = presentationSize(canvas, width, height);
+      if (first || w !== canvas.width || h !== canvas.height) {
+        if (w !== canvas.width) canvas.width = w;
+        if (h !== canvas.height) canvas.height = h;
+        gl.viewport(0, 0, w, h);
+        gl.uniform2f(footprint, .5 / w, 1 / h);
+        const scale = Math.max(width / w, height / h);
+        gl.uniform1f(taps, scale <= 1.01 ? 1 : Math.min(5, Math.max(2, Math.ceil(scale / 1.58))));
+      }
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (first && gl.getError() !== gl.NO_ERROR) throw new Error("Trophy texture unavailable");
@@ -73,7 +127,7 @@ function prepareHD(video) {
     }
     standard.replaceWith(canvas);
     canvas.addEventListener("webglcontextlost", lost);
-    hdTurns.set(video, { render, dispose });
+    hdTurns.set(video, { render, dispose, width, height });
   } catch {
     dispose();
   }
@@ -93,6 +147,7 @@ function useStandard(video) {
   updatePlayback(video);
 }
 
+const painters = new WeakMap();
 function standardPainter(canvas) {
   const { width, height } = canvas;
   const buffer = document.createElement("canvas");
@@ -100,7 +155,11 @@ function standardPainter(canvas) {
   buffer.height = height;
   const source = buffer.getContext("2d", { willReadFrequently: true });
   const target = canvas.getContext("2d");
-  if (!source || !target) return;
+  const layer = document.createElement("canvas");
+  layer.width = width;
+  layer.height = height;
+  const decoded = layer.getContext("2d", {willReadFrequently: true});
+  if (!source || !target || !decoded) return;
   return video => {
     source.drawImage(video, 0, 0);
     const frame = source.getImageData(0, 0, width * 2, height);
@@ -111,7 +170,18 @@ function standardPainter(canvas) {
         pixels[i + 3] = alpha < 5 ? 0 : alpha > 250 ? 255 : alpha;
       }
     }
-    target.putImageData(frame, 0, 0, 0, 0, width, height);
+    const [w, h] = presentationSize(canvas, width, height);
+    if (w !== canvas.width) canvas.width = w;
+    if (h !== canvas.height) canvas.height = h;
+    if (w === width && h === height) {
+      target.putImageData(frame, 0, 0, 0, 0, width, height);
+      return;
+    }
+    decoded.putImageData(frame, 0, 0, 0, 0, width, height);
+    target.globalCompositeOperation = "copy";
+    target.imageSmoothingEnabled = true;
+    target.imageSmoothingQuality = "high";
+    target.drawImage(layer, 0, 0, w, h);
   };
 }
 
@@ -119,13 +189,25 @@ function startTurn(video) {
   if (turns.has(video)) return;
   const canvas = video.nextElementSibling;
   const hd = hdTurns.get(video);
-  const render = hd?.render ?? standardPainter(canvas);
-  if (!render || video.videoWidth !== canvas.width * 2 || video.videoHeight !== canvas.height) {
+  // Source dimensions stay fixed across CSS resizes and playback pauses.
+  let painter = hd ?? painters.get(canvas);
+  if (!painter) {
+    painter = {width:canvas.width, height:canvas.height, render:standardPainter(canvas)};
+    painters.set(canvas, painter);
+  }
+  const render = painter.render;
+  if (!render || video.videoWidth !== painter.width * 2 || video.videoHeight !== painter.height) {
     useStandard(video);
     return;
   }
   let pending, lastTime = -1, sampleStart = video.currentTime, frames = 0;
   const nativeFrames = typeof video.requestVideoFrameCallback === "function";
+  function resetSample() {
+    // A seek (including a loop restart) skips media time without dropping frames.
+    sampleStart = video.currentTime;
+    frames = 0;
+  }
+  if (hd) video.addEventListener("seeking", resetSample);
   function draw() {
     if (video.paused || !turns.has(video)) return;
     try {
@@ -142,10 +224,7 @@ function startTurn(video) {
             useStandard(video);
             return;
           }
-          if (elapsed < 0 || elapsed >= 4) {
-            sampleStart = lastTime;
-            frames = 0;
-          }
+          if (elapsed < 0 || elapsed >= 4) resetSample();
         }
       }
       pending = nativeFrames ? video.requestVideoFrameCallback(draw) : requestAnimationFrame(draw);
@@ -154,6 +233,7 @@ function startTurn(video) {
     }
   }
   turns.set(video, () => {
+    if (hd) video.removeEventListener("seeking", resetSample);
     if (pending !== undefined) {
       if (nativeFrames) video.cancelVideoFrameCallback(pending);
       else cancelAnimationFrame(pending);
@@ -216,6 +296,7 @@ export function refreshHonorMotion() {
     visible.delete(video);
     video.pause();
     stopTurn(video);
+    if (!hdTurns.has(video)) forgetSize(video.nextElementSibling);
     hdTurns.get(video)?.dispose();
     video.removeAttribute("src");
     video.load();
